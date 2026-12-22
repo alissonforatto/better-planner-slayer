@@ -53,11 +53,7 @@ fn risk_placeholder() -> &'static str {
     )
 }
 
-pub struct ItemEditor {
-    language: Language,
-    pub id: RowId,
-    doc: Entity<Document>,
-    workspace: WeakEntity<Workspace>,
+struct Inputs {
     title: Field<TextareaMode>,
     url: Field<InputMode>,
     minutes: Field<InputMode>,
@@ -65,6 +61,15 @@ pub struct ItemEditor {
     end_state: Field<TextareaMode>,
     validation: Field<TextareaMode>,
     risk: Field<TextareaMode>,
+    _title_events: Subscription,
+}
+
+pub struct ItemEditor {
+    language: Language,
+    pub id: RowId,
+    doc: Entity<Document>,
+    workspace: WeakEntity<Workspace>,
+    inputs: std::cell::OnceCell<Inputs>,
     timebox_focus: FocusHandle,
     pub focus: FocusHandle,
     expanded: bool,
@@ -82,73 +87,8 @@ impl ItemEditor {
         cx: &mut Context<Self>,
     ) -> Self {
         let id = entry.id;
-        let item = &entry.item;
-
-        let title_state = area(&item.title, title_placeholder(), (1, 12), window, cx);
-        title_state.update(cx, |state, cx| state.set_submit_on_enter(true, cx));
-        let title_doc = doc.clone();
-        let title = Field::watch(title_state, window, cx, move |this: &mut Self, mut text, window, cx| {
-            if text.contains(['\r', '\n']) {
-                text = text.replace(['\r', '\n'], " ");
-                this.title.seed(&text, window, cx);
-            }
-            title_doc.update(cx, |doc, cx| set_item(doc, cx, id, |item| item.title = text));
-        });
-        let bind_area = |value: &str, placeholder: &str, apply: fn(&mut Item, String), window: &mut Window, cx: &mut Context<Self>| {
-            let state = area(value, placeholder.to_string(), (2, 8), window, cx);
-            let doc = doc.clone();
-            Field::watch(state, window, cx, move |_: &mut Self, text, _, cx| {
-                doc.update(cx, |doc, cx| set_item(doc, cx, id, |item| apply(item, text)))
-            })
-        };
-        let already_done = bind_area(
-            &item.already_done,
-            already_done_placeholder(),
-            |item, text| item.already_done = text,
-            window,
-            cx,
-        );
-        let end_state = bind_area(
-            &item.end_state,
-            end_state_placeholder(),
-            |item, text| item.end_state = text,
-            window,
-            cx,
-        );
-        let validation = bind_area(
-            &item.validation,
-            validation_placeholder(),
-            |item, text| item.validation = text,
-            window,
-            cx,
-        );
-        let risk = bind_area(&item.risk, risk_placeholder(), |item, text| item.risk = text, window, cx);
-
-        let url_state = line(&item.url, url_placeholder(), window, cx);
-        let url_doc = doc.clone();
-        let url = Field::watch(url_state, window, cx, move |_: &mut Self, text, _, cx| {
-            url_doc.update(cx, |doc, cx| set_item(doc, cx, id, |item| item.url = text))
-        });
-
-        let minutes_state = line(&minutes_text(item.timebox_min), "min", window, cx);
-        minutes_state.update(cx, |state, cx| state.set_validator(digits, cx));
-        let minutes_doc = doc.clone();
-        let minutes = Field::watch(minutes_state, window, cx, move |this: &mut Self, text, _, cx| {
-            // Stays open while empty, so a value can be retyped.
-            this.custom_open = true;
-            minutes_doc.update(cx, |doc, cx| {
-                set_item(doc, cx, id, |item| item.timebox_min = text.parse().unwrap_or(0))
-            })
-        });
-
         let focus = cx.focus_handle();
-        let title_events = cx.subscribe(&title.state, |_, _, event: &InputEvent, cx| {
-            if let InputEvent::PressEnter { .. } = event {
-                cx.notify();
-            }
-        });
         let subscriptions = vec![
-            title_events,
             cx.on_focus_in(&focus, window, |this, _, cx| {
                 if this.is_open(cx) {
                     this.expanded = true;
@@ -170,13 +110,7 @@ impl ItemEditor {
             id,
             doc,
             workspace,
-            title,
-            url,
-            minutes,
-            already_done,
-            end_state,
-            validation,
-            risk,
+            inputs: std::cell::OnceCell::new(),
             timebox_focus: cx.focus_handle().tab_stop(true),
             focus,
             expanded: false,
@@ -184,6 +118,89 @@ impl ItemEditor {
             risk_open: false,
             _subscriptions: subscriptions,
         }
+    }
+
+    fn inputs(&self, entry: &Entry, window: &mut Window, cx: &mut Context<Self>) -> &Inputs {
+        self.inputs.get_or_init(|| {
+            let id = entry.id;
+            let doc = &self.doc;
+            let item = &entry.item;
+
+            let title_state = area(&item.title, title_placeholder(), (1, 12), window, cx);
+            title_state.update(cx, |state, cx| state.set_submit_on_enter(true, cx));
+            let title_doc = doc.clone();
+            let title = Field::watch(title_state, window, cx, move |this: &mut Self, mut text, window, cx| {
+                if text.contains(['\r', '\n']) {
+                    text = text.replace(['\r', '\n'], " ");
+                    if let Some(inputs) = this.inputs.get() {
+                        inputs.title.seed(&text, window, cx);
+                    }
+                }
+                title_doc.update(cx, |doc, cx| set_item(doc, cx, id, |item| item.title = text));
+            });
+            let bind_area = |value: &str, placeholder: &str, apply: fn(&mut Item, String), window: &mut Window, cx: &mut Context<Self>| {
+                let state = area(value, placeholder.to_string(), (2, 8), window, cx);
+                let doc = doc.clone();
+                Field::watch(state, window, cx, move |_: &mut Self, text, _, cx| {
+                    doc.update(cx, |doc, cx| set_item(doc, cx, id, |item| apply(item, text)))
+                })
+            };
+            let already_done = bind_area(
+                &item.already_done,
+                already_done_placeholder(),
+                |item, text| item.already_done = text,
+                window,
+                cx,
+            );
+            let end_state = bind_area(
+                &item.end_state,
+                end_state_placeholder(),
+                |item, text| item.end_state = text,
+                window,
+                cx,
+            );
+            let validation = bind_area(
+                &item.validation,
+                validation_placeholder(),
+                |item, text| item.validation = text,
+                window,
+                cx,
+            );
+            let risk = bind_area(&item.risk, risk_placeholder(), |item, text| item.risk = text, window, cx);
+
+            let url_state = line(&item.url, url_placeholder(), window, cx);
+            let url_doc = doc.clone();
+            let url = Field::watch(url_state, window, cx, move |_: &mut Self, text, _, cx| {
+                url_doc.update(cx, |doc, cx| set_item(doc, cx, id, |item| item.url = text))
+            });
+
+            let minutes_state = line(&minutes_text(item.timebox_min), "min", window, cx);
+            minutes_state.update(cx, |state, cx| state.set_validator(digits, cx));
+            let minutes_doc = doc.clone();
+            let minutes = Field::watch(minutes_state, window, cx, move |this: &mut Self, text, _, cx| {
+                // Stays open while empty, so a value can be retyped.
+                this.custom_open = true;
+                minutes_doc.update(cx, |doc, cx| {
+                    set_item(doc, cx, id, |item| item.timebox_min = text.parse().unwrap_or(0))
+                })
+            });
+
+            let title_events = cx.subscribe(&title.state, |_, _, event: &InputEvent, cx| {
+                if let InputEvent::PressEnter { .. } = event {
+                    cx.notify();
+                }
+            });
+            Inputs {
+                title,
+                url,
+                minutes,
+                already_done,
+                end_state,
+                validation,
+                risk,
+                _title_events: title_events,
+            }
+        })
     }
 
     fn entry<'a>(&self, cx: &'a gpui_kit::App) -> Option<&'a Entry> {
@@ -195,7 +212,11 @@ impl ItemEditor {
         self.entry(cx).is_some_and(|entry| {
             self.expanded
                 || entry.item.is_blank()
-                || checks::check_item(entry)
+                || self
+                    .doc
+                    .read(cx)
+                    .checks()
+                    .of(self.id)
                     .iter()
                     .any(|check| check.field != Some(checks::Field::Url))
         }) || self.ai_note(cx).is_some()
@@ -216,17 +237,20 @@ impl ItemEditor {
     /// Opens the row and puts the caret in one of its fields.
     pub fn focus_field(&mut self, field: checks::Field, window: &mut Window, cx: &mut Context<Self>) {
         use checks::Field as F;
+        let Some(plan) = self.doc.read(cx).snapshot() else { return };
+        let Some(entry) = plan.entry(self.id) else { return };
         self.expanded = true;
+        self.risk_open |= field == F::Risk;
+        let inputs = self.inputs(entry, window, cx);
         match field {
-            F::Url => self.url.focus(window, cx),
+            F::Url => inputs.url.focus(window, cx),
             F::Timebox => self.timebox_focus.focus(window, cx),
-            F::EndState => self.end_state.focus(window, cx),
-            F::Validation => self.validation.focus(window, cx),
+            F::EndState => inputs.end_state.focus(window, cx),
+            F::Validation => inputs.validation.focus(window, cx),
             F::Risk => {
-                self.risk_open = true;
-                self.risk.focus(window, cx);
+                inputs.risk.focus(window, cx);
             }
-            F::Greeting | F::Title | F::Status | F::Note | F::Next | F::Learning => self.title.focus(window, cx),
+            F::Greeting | F::Title | F::Status | F::Note | F::Next | F::Learning => inputs.title.focus(window, cx),
         }
         cx.notify();
     }
@@ -234,15 +258,16 @@ impl ItemEditor {
     /// The field with the caret, to put it back after the rows are rebuilt.
     pub fn focused_field(&self, window: &Window, cx: &gpui_kit::App) -> Option<checks::Field> {
         use checks::Field as F;
-        if self.title.is_focused(window, cx) {
+        let inputs = self.inputs.get()?;
+        if inputs.title.is_focused(window, cx) {
             Some(F::Title)
-        } else if self.url.is_focused(window, cx) {
+        } else if inputs.url.is_focused(window, cx) {
             Some(F::Url)
-        } else if self.end_state.is_focused(window, cx) {
+        } else if inputs.end_state.is_focused(window, cx) {
             Some(F::EndState)
-        } else if self.validation.is_focused(window, cx) {
+        } else if inputs.validation.is_focused(window, cx) {
             Some(F::Validation)
-        } else if self.risk.is_focused(window, cx) {
+        } else if inputs.risk.is_focused(window, cx) {
             Some(F::Risk)
         } else {
             None
@@ -251,7 +276,9 @@ impl ItemEditor {
 
     fn set_timebox(&mut self, minutes: u32, window: &mut Window, cx: &mut Context<Self>) {
         let id = self.id;
-        self.minutes.seed(&minutes_text(minutes), window, cx);
+        if let Some(inputs) = self.inputs.get() {
+            inputs.minutes.seed(&minutes_text(minutes), window, cx);
+        }
         self.custom_open = false;
         self.doc
             .update(cx, |doc, cx| set_item(doc, cx, id, |item| item.timebox_min = minutes));
@@ -362,7 +389,11 @@ impl ItemEditor {
                             )
                             .child(
                                 if entry.item.url.trim().is_empty()
-                                    && checks::check_item(entry)
+                                    && self
+                                        .doc
+                                        .read(cx)
+                                        .checks()
+                                        .of(self.id)
                                         .iter()
                                         .any(|check| check.field == Some(checks::Field::Url))
                                 {
@@ -424,27 +455,29 @@ impl Render for ItemEditor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if self.language != language() {
             self.language = language();
-            self.title.placeholder(title_placeholder(), window, cx);
-            self.url.placeholder(url_placeholder(), window, cx);
-            self.already_done.placeholder(already_done_placeholder(), window, cx);
-            self.end_state.placeholder(end_state_placeholder(), window, cx);
-            self.validation.placeholder(validation_placeholder(), window, cx);
-            self.risk.placeholder(risk_placeholder(), window, cx);
+            if let Some(inputs) = self.inputs.get() {
+                inputs.title.placeholder(title_placeholder(), window, cx);
+                inputs.url.placeholder(url_placeholder(), window, cx);
+                inputs.already_done.placeholder(already_done_placeholder(), window, cx);
+                inputs.end_state.placeholder(end_state_placeholder(), window, cx);
+                inputs.validation.placeholder(validation_placeholder(), window, cx);
+                inputs.risk.placeholder(risk_placeholder(), window, cx);
+            }
         }
         let p = Palette::of(cx);
-        let Some(plan) = self.doc.read(cx).plan() else {
+        let Some(plan) = self.doc.read(cx).snapshot() else {
             return div().into_any_element();
         };
         let count = plan.entries.len();
         let Some(index) = plan.entries.iter().position(|e| e.id == self.id) else {
             return div().into_any_element();
         };
-        let entry = plan.entries[index].clone();
+        let entry = &plan.entries[index];
         let open = self.is_open(cx);
         let body = if open {
-            self.render_fields(&entry, index, count, window, cx)
+            self.render_fields(entry, index, count, window, cx)
         } else {
-            self.render_read_row(&entry, index, count, window, cx)
+            self.render_read_row(entry, index, count, window, cx)
         };
         div()
             .id(("item", self.id.as_u64()))

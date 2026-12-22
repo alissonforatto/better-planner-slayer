@@ -57,8 +57,8 @@ pub struct Workspace {
     pub day_seq: u64,
     pub copy_feedback: Option<(bool, Task<()>)>,
     pub plan: Entity<PlanView>,
-    pub todo: Entity<TodoView>,
-    pub review: Entity<ReviewView>,
+    todo: Option<Entity<TodoView>>,
+    review: Option<Entity<ReviewView>>,
     pub history: Entity<HistoryView>,
     pub setup: Option<(Entity<SetupView>, Subscription)>,
     pub calendar: Entity<CalendarState>,
@@ -99,8 +99,6 @@ impl Workspace {
         let doc = cx.new(|_| Document::new(store.clone(), now.date()));
         let this = cx.weak_entity();
         let plan = cx.new(|cx| PlanView::new(doc.clone(), this.clone(), window, cx));
-        let todo = cx.new(|cx| TodoView::new(doc.clone(), this.clone(), window, cx));
-        let review = cx.new(|cx| ReviewView::new(doc.clone(), this.clone(), window, cx));
         let history = cx.new(|_| HistoryView::new(this.clone()));
         let calendar = cx.new(|cx| CalendarState::new(window, cx));
         let focus = cx.focus_handle();
@@ -190,8 +188,8 @@ impl Workspace {
             day_seq: 0,
             copy_feedback: None,
             plan,
-            todo,
-            review,
+            todo: None,
+            review: None,
             history,
             setup: None,
             calendar,
@@ -255,8 +253,12 @@ impl Workspace {
         self.draft = DraftState::default();
         self.copy_feedback = None;
         self.plan.update(cx, |view, _| view.reset_scroll());
-        self.todo.update(cx, |view, cx| view.reset(cx));
-        self.review.update(cx, |view, _| view.reset_scroll());
+        if let Some(todo) = &self.todo {
+            todo.update(cx, |view, cx| view.reset(cx));
+        }
+        if let Some(review) = &self.review {
+            review.update(cx, |view, _| view.reset_scroll());
+        }
         self.context.value = None;
         self.load_context(cx);
         cx.notify();

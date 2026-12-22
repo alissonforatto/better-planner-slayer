@@ -141,18 +141,22 @@ desktop or AI accounts.
 
 Geist is licensed under the SIL Open Font License (`crates/app/assets/fonts/OFL.txt`).
 
-### Measure focused idle CPU on Linux
+### Measure CPU and memory on Linux
 
 Build with `cargo build --release --locked -p plannerslayer`. With Xvfb and xdotool installed, run
 
 ```sh
 python3 tools/ui/idle.py target/release/plannerslayer --duration 45
+python3 tools/ui/idle.py target/release/plannerslayer --typing --items 20
 ```
 
 Add `--wayland` to use a nested Weston compositor (requires Weston with the X11 backend and kiosk shell).
 The benchmark creates a temporary plan, types a task, waits for autosave and settles for five seconds.
-It measures process CPU as a percentage of one logical core, excluding the display server and compositor.
-It checks that typing resumes in the same field after sampling. Compare optimized binaries on the same
+The first command measures idle CPU. The second starts with 20 sample items, types eight characters
+per second into a new task and checks the saved title. During typing it samples resident memory (RSS)
+and the process’s proportional share of resident memory (PSS) every half second. Both commands report
+process CPU as a percentage of one logical core, excluding the display server and compositor.
+Each run checks that typing resumes in the same field after sampling. Compare optimized binaries on the same
 machine and display backend, and repeat runs in reverse order to check for drift.
 
 ## Build and share releases

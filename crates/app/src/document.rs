@@ -1,10 +1,14 @@
 //! The shown day's plan: the only place that changes it and writes it to disk.
 
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use gpui_kit::{AppContext as _, Context, EventEmitter, SharedString, Task};
 use jiff::civil::Date;
+use planner_core::checks::{Pending, check_plan};
+use planner_core::i18n::{Language, language};
 use planner_core::plan::{Plan, Removed};
 use planner_core::store::{Loaded, Revision, Store, StoreError};
 
@@ -52,7 +56,7 @@ fn write(store: &Store, disk: &SharedDisk, plan: &Plan, generation: u64) -> Resu
 
 enum Content {
     Open {
-        plan: Box<Plan>,
+        plan: Arc<Plan>,
         disk: SharedDisk,
     },
     /// The file exists and cannot be read: there is no plan to edit, so nothing can overwrite it.
@@ -69,6 +73,7 @@ pub struct Document {
     store: Store,
     date: Date,
     content: Content,
+    checks: RefCell<Option<(Language, Rc<Pending>)>>,
     save: SaveState,
     generation: u64,
     debounce: Option<Task<()>>,
@@ -83,6 +88,7 @@ impl Document {
     pub fn new(store: Store, date: Date) -> Self {
         let mut document = Self {
             content: Content::Unreadable(SharedString::default()),
+            checks: RefCell::default(),
             save: SaveState::Saved,
             generation: 0,
             debounce: None,
@@ -98,6 +104,26 @@ impl Document {
 
     pub fn date(&self) -> Date {
         self.date
+    }
+
+    pub fn checks(&self) -> Rc<Pending> {
+        let locale = language();
+        let mut cache = self.checks.borrow_mut();
+        if let Some((cached_locale, pending)) = &*cache
+            && *cached_locale == locale
+        {
+            return pending.clone();
+        }
+        let pending = Rc::new(self.plan().map(check_plan).unwrap_or_default());
+        *cache = Some((locale, pending.clone()));
+        pending
+    }
+
+    pub fn snapshot(&self) -> Option<Arc<Plan>> {
+        match &self.content {
+            Content::Open { plan, .. } => Some(Arc::clone(plan)),
+            Content::Unreadable(_) => None,
+        }
     }
 
     pub fn plan(&self) -> Option<&Plan> {
@@ -120,7 +146,8 @@ impl Document {
             && let Content::Open { plan, .. } = &mut self.content
             && plan.greeting == previous
         {
-            plan.greeting = planner_core::plan::default_greeting().into();
+            self.checks.take();
+            Arc::make_mut(plan).greeting = planner_core::plan::default_greeting().into();
             cx.emit(DocumentEvent::Replaced);
             cx.notify();
         }
@@ -143,7 +170,7 @@ impl Document {
 
     pub fn edit(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Plan)) {
         let Content::Open { plan, .. } = &mut self.content else { return };
-        change(plan);
+        change(Arc::make_mut(plan));
         self.touched(cx);
         cx.emit(DocumentEvent::Edited);
     }
@@ -151,13 +178,14 @@ impl Document {
     /// Swaps in another plan for the same day (an AI draft, or its undo) and saves it.
     pub fn replace(&mut self, new: Plan, cx: &mut Context<Self>) {
         let Content::Open { plan, .. } = &mut self.content else { return };
-        **plan = new;
+        *plan = Arc::new(new);
         self.removals.clear();
         self.touched(cx);
         cx.emit(DocumentEvent::Replaced);
     }
 
     fn touched(&mut self, cx: &mut Context<Self>) {
+        self.checks.take();
         self.generation += 1;
         if self.save != SaveState::Conflict {
             self.save = SaveState::Dirty;
@@ -246,7 +274,7 @@ impl Document {
     fn content_of(&self, loaded: Result<Loaded, StoreError>) -> Content {
         match loaded {
             Ok(Loaded { plan, revision }) => Content::Open {
-                plan: Box::new(plan),
+                plan: Arc::new(plan),
                 disk: Arc::new(Mutex::new(Disk {
                     revision,
                     written: self.generation,
@@ -257,6 +285,7 @@ impl Document {
     }
 
     fn show(&mut self, content: Content, cx: &mut Context<Self>) {
+        self.checks.take();
         self.content = content;
         self.save = SaveState::Saved;
         self.debounce = None;

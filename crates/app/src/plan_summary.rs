@@ -4,7 +4,7 @@ use gpui_kit::component::Disableable as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Entity, FontWeight, Role, SharedString, TestSupportExt as _, Window, div, px};
 use planner_core::ai::GradeQuality;
-use planner_core::checks::{self, Check, Severity, check_plan};
+use planner_core::checks::{self, Check, Severity};
 use planner_core::i18n::tr;
 use planner_core::message::plan_message;
 use planner_core::plan::Plan;
@@ -26,10 +26,10 @@ impl PlanView {
         cx: &mut Context<Self>,
     ) -> (Vec<AnyElement>, AnyElement) {
         let p = Palette::of(cx);
-        let Some(plan) = self.doc.read(cx).plan().cloned() else {
+        let Some(plan) = self.doc.read(cx).snapshot() else {
             return (Vec::new(), div().into_any_element());
         };
-        let pending = check_plan(&plan);
+        let pending = self.doc.read(cx).checks();
         let message = plan_message(&plan);
         let count = pending.count();
         let copy_text = match count {
@@ -49,7 +49,7 @@ impl PlanView {
 
         let mut sections = Vec::new();
         sections.extend(deadline_block(workspace.read(cx), cx));
-        sections.push(self.render_pending(workspace, &plan, cx));
+        sections.push(self.render_pending(workspace, &plan, &pending, cx));
         let open = self.coaching_open;
         sections.extend(coaching(
             workspace,
@@ -159,9 +159,14 @@ impl PlanView {
         (sections, footer)
     }
 
-    fn render_pending(&mut self, workspace: &Entity<Workspace>, plan: &Plan, cx: &mut Context<Self>) -> AnyElement {
+    fn render_pending(
+        &mut self,
+        workspace: &Entity<Workspace>,
+        plan: &Plan,
+        pending: &checks::Pending,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let p = Palette::of(cx);
-        let pending = check_plan(plan);
         let count = pending.count();
         let state = workspace.read(cx);
         let ai = state.ai_enabled();
@@ -284,7 +289,7 @@ impl PlanView {
 
         let open = self.bot_check;
         let report = open.then(|| {
-            let report = checks::bot_report(plan, &pending);
+            let report = checks::bot_report(plan, pending);
             let mut panel = div()
                 .id("bot-report")
                 .test_support()

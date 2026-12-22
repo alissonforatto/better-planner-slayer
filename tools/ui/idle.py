@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Measure focused post-typing CPU usage on a private Linux X display."""
+"""Measure focused idle or active typing resource usage on a private Linux X display."""
 
 import argparse
 from contextlib import ExitStack
 import ctypes
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import json
 import os
 from pathlib import Path
@@ -45,7 +47,7 @@ def process_clock(pid):
     return clock_id.value
 
 
-def benchmark(executable, duration, settle, wayland):
+def benchmark(executable, duration, settle, wayland, typing, items):
     with tempfile.TemporaryDirectory(prefix="planner-idle-") as directory:
         root = Path(directory)
         home = root / "home"
@@ -55,6 +57,14 @@ def benchmark(executable, duration, settle, wayland):
         (plans / ".plannerslayer.json").write_text(
             json.dumps({"user": "Benchmark", "repo": "", "provider": "none"})
         )
+        if items:
+            cases = Path(__file__).resolve().parents[2] / "crates/core/tests/golden/cases.json"
+            plan = json.loads(json.loads(cases.read_text())["strong"]["saved"])
+            day = datetime.now(ZoneInfo("America/Sao_Paulo")).date().isoformat()
+            plan["date"] = day
+            plan["items"] = [dict(plan["items"][0], title=f"Report {i}") for i in range(items)]
+            plan["review"]["items"] = []
+            (plans / f"{day}.json").write_text(json.dumps(plan))
         env = os.environ.copy()
         for key in list(env):
             if key.startswith("XDG_") or key in {
@@ -93,10 +103,10 @@ def benchmark(executable, duration, settle, wayland):
                 env["WAYLAND_DISPLAY"] = "wayland-test"
 
             app = launch(executable)
-            return measure(app, env, plans, duration, settle, wayland)
+            return measure(app, env, plans, duration, settle, wayland, typing)
 
 
-def measure(app, env, plans, duration, settle, wayland):
+def measure(app, env, plans, duration, settle, wayland, typing):
     def xdotool(*args, check=True):
         return subprocess.run(
             ["xdotool", *args], env=env, check=check, timeout=5,
@@ -137,15 +147,39 @@ def measure(app, env, plans, duration, settle, wayland):
             raise RuntimeError("Application lost keyboard focus")
 
     check_focus()
+    def main_thread_ns():
+        return int(Path(f"/proc/{app.pid}/schedstat").read_text().split()[0])
+
     clock = process_clock(app.pid)
+    main_start = main_thread_ns() if typing else 0
     start = time.monotonic()
     before = time.clock_gettime_ns(clock)
-    time.sleep(duration)
+    extra = ""
+    memory = []
+    if typing:
+        extra = " organize report revisions and verify delivery" * 2
+        for i, char in enumerate(extra):
+            time.sleep(max(0, start + i / 8 - time.monotonic()))
+            xdotool("key", "space" if char == " " else char)
+            if i % 4 == 0:
+                lines = Path(f"/proc/{app.pid}/smaps_rollup").read_text().splitlines()
+                memory.append({line.split(":")[0]: int(line.split()[1]) for line in lines
+                               if line.startswith(("Rss:", "Pss:"))})
+        time.sleep(max(0, start + len(extra) / 8 - time.monotonic()))
+    else:
+        time.sleep(duration)
     cpu = time.clock_gettime_ns(clock) - before
     elapsed = time.monotonic() - start
+    if typing:
+        print(f"Main thread CPU: {(main_thread_ns() - main_start) / 1e7 / elapsed:.3f}% of one core")
     check_focus()
+    if typing:
+        wait_for(lambda: persisted(TITLE + extra), "all typed characters to be saved")
+        for key in ("Rss", "Pss"):
+            mean = sum(sample[key] for sample in memory) / len(memory) / 1024
+            print(f"Mean {key.upper()}: {mean:.2f} MiB")
     xdotool("type", " again")
-    wait_for(lambda: persisted(TITLE + " again"), "typing to resume in the same field")
+    wait_for(lambda: persisted(TITLE + extra + " again"), "typing to resume in the same field")
     return 100 * (cpu / 1e9) / elapsed, elapsed
 
 
@@ -153,16 +187,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
     parser.add_argument("--wayland", action="store_true", help="run under Weston nested in Xvfb")
-    parser.add_argument("--duration", type=float, default=30)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--duration", type=float, default=30)
+    mode.add_argument("--typing", action="store_true", help="type at eight characters per second and sample RAM")
+    parser.add_argument("--items", type=int, default=0, help="seed this many completed plan entries")
     parser.add_argument("--settle", type=float, default=5)
     args = parser.parse_args()
+    if args.items < 0:
+        parser.error("items must be nonnegative")
     if not 0 < args.duration < float("inf") or not 0 <= args.settle < float("inf"):
         parser.error("duration must be finite and positive, and settle must be finite and nonnegative")
     try:
-        cpu, elapsed = benchmark(args.executable.resolve(), args.duration, args.settle, args.wayland)
+        cpu, elapsed = benchmark(args.executable.resolve(), args.duration, args.settle, args.wayland, args.typing, args.items)
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")
-    print(f"Focused idle CPU: {cpu:.3f}% of one core over {elapsed:.2f}s")
+    label = "Typing" if args.typing else "Focused idle"
+    print(f"{label} CPU: {cpu:.3f}% of one core over {elapsed:.2f}s")
 
 
 if __name__ == "__main__":

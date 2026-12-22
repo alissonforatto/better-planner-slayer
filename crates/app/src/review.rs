@@ -131,7 +131,8 @@ impl ReviewView {
     }
 
     fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let entries: Vec<Entry> = self.doc.read(cx).plan().map(|plan| plan.entries.clone()).unwrap_or_default();
+        let plan = self.doc.read(cx).snapshot();
+        let entries = plan.as_ref().map_or(&[][..], |plan| plan.entries.as_slice());
         self.rows.retain(|id, _| entries.iter().any(|e| e.id == *id));
         for entry in entries.iter().filter(|e| e.has_title()) {
             let id = entry.id;
@@ -449,7 +450,7 @@ impl Render for ReviewView {
         let Some(workspace) = self.workspace.upgrade() else {
             return div().into_any_element();
         };
-        let Some(plan) = self.doc.read(cx).plan().cloned() else {
+        let Some(plan) = self.doc.read(cx).snapshot() else {
             return div().into_any_element();
         };
         self.update_placeholders(window, cx);

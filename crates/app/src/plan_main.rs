@@ -18,7 +18,7 @@ use crate::workspace::{Tab, Workspace};
 impl PlanView {
     pub fn render_main(&mut self, workspace: &Entity<Workspace>, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let p = Palette::of(cx);
-        let Some(plan) = self.doc.read(cx).plan().cloned() else {
+        let Some(plan) = self.doc.read(cx).snapshot() else {
             return div().into_any_element();
         };
         let totals = plan.totals();

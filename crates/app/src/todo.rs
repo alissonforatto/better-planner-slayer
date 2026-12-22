@@ -118,22 +118,16 @@ impl TodoView {
     }
 
     fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let (date, entries): (_, Vec<Entry>) = match self.doc.read(cx).plan() {
-            Some(plan) => (Some(plan.date), plan.titled().map(|(_, entry)| entry.clone()).collect()),
-            None => (None, Vec::new()),
+        let Some(plan) = self.doc.read(cx).snapshot() else {
+            self.rows.clear();
+            cx.notify();
+            return;
         };
         // A row outlives a title that is briefly empty, and with it the subtask being typed.
-        let kept: Vec<RowId> = self
-            .doc
-            .read(cx)
-            .plan()
-            .map(|plan| plan.entries.iter().map(|e| e.id).collect())
-            .unwrap_or_default();
-        self.rows.retain(|id, _| kept.contains(id));
-        for entry in &entries {
+        self.rows.retain(|id, _| plan.entry(*id).is_some());
+        for (_, entry) in plan.titled() {
             let id = entry.id;
-            let Some(date) = date else { break };
-            let key = (date, entry.item.title.clone());
+            let key = (plan.date, entry.item.title.clone());
             if !self.rows.contains_key(&id) {
                 let row = self.new_row(key.clone(), entry, window, cx);
                 if let Some(draft) = self.drafts.remove(&key) {
@@ -143,6 +137,14 @@ impl TodoView {
             }
             let Some(row) = self.rows.get_mut(&id) else { continue };
             row.key = key;
+            if row
+                .subtasks
+                .iter()
+                .map(|row| &row.id)
+                .eq(entry.review.subtasks.iter().map(|task| &task.id))
+            {
+                continue;
+            }
             let mut old: HashMap<String, SubtaskRow> = row.subtasks.drain(..).map(|task| (task.id.clone(), task)).collect();
             let mut subtasks = Vec::new();
             for task in &entry.review.subtasks {
@@ -309,7 +311,7 @@ impl Render for TodoView {
         let Some(workspace) = self.workspace.upgrade() else {
             return div().into_any_element();
         };
-        let Some(plan) = self.doc.read(cx).plan().cloned() else {
+        let Some(plan) = self.doc.read(cx).snapshot() else {
             return div().into_any_element();
         };
         let main = self.render_main(&plan, window, cx);

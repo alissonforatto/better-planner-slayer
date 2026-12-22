@@ -116,16 +116,28 @@ impl PlanView {
 
     /// Adds and drops row inputs to match the plan, leaving the text of the ones that stay alone.
     fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(plan) = self.plan(cx) else {
+        let Some(plan) = self.doc.read(cx).snapshot() else {
             self.rows.clear();
             self.meetings.clear();
             return;
         };
-        let entries = plan.entries.clone();
-        let meetings = plan.meetings.clone();
+        if self
+            .rows
+            .iter()
+            .map(|row| row.read(cx).id)
+            .eq(plan.entries.iter().map(|entry| entry.id))
+            && self
+                .meetings
+                .iter()
+                .map(|row| row.id)
+                .eq(plan.meetings.iter().map(|meeting| meeting.id))
+        {
+            cx.notify();
+            return;
+        }
 
         let mut old: HashMap<RowId, Entity<ItemEditor>> = self.rows.drain(..).map(|row| (row.read(cx).id, row)).collect();
-        for entry in &entries {
+        for entry in &plan.entries {
             let row = old.remove(&entry.id).unwrap_or_else(|| {
                 let (doc, workspace) = (self.doc.clone(), self.workspace.clone());
                 cx.new(|cx| ItemEditor::new(doc, workspace, entry, window, cx))
@@ -134,7 +146,7 @@ impl PlanView {
         }
 
         let mut old: HashMap<RowId, MeetingRow> = self.meetings.drain(..).map(|row| (row.id, row)).collect();
-        for meeting in &meetings {
+        for meeting in &plan.meetings {
             let id = meeting.id;
             let row = old.remove(&id).unwrap_or_else(|| {
                 let name = line(&meeting.name, "Daily, Refinement…", window, cx);

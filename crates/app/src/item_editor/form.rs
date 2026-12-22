@@ -17,11 +17,13 @@ impl ItemEditor {
         let indent = px(if indented { 32. } else { 0. });
         let n = index + 1;
         let key = self.id.as_u64();
+        let inputs = self.inputs(entry, window, cx);
         let item = &entry.item;
-        let pending = checks::check_item(entry);
+        let checks = self.doc.read(cx).checks();
+        let pending = checks.of(self.id);
         use checks::Field as F;
         let [title_issues, url_issues, timebox_issues, end_issues, validation_issues, risk_issues] =
-            [F::Title, F::Url, F::Timebox, F::EndState, F::Validation, F::Risk].map(|field| issue_list(&pending, field, cx));
+            [F::Title, F::Url, F::Timebox, F::EndState, F::Validation, F::Risk].map(|field| issue_list(pending, field, cx));
         let custom_value = item.timebox_min > 0 && !TIMEBOXES.contains(&item.timebox_min);
         let show_custom = self.custom_open || custom_value;
         let show_risk = self.risk_open || !item.risk.is_empty() || pending.iter().any(|c| c.field == Some(checks::Field::Risk));
@@ -50,8 +52,8 @@ impl ItemEditor {
             .font_weight(FontWeight::SEMIBOLD)
             .child(
                 // Pulls the field's inset back so an open title lines up with a collapsed one.
-                quiet(self.title.is_focused(window, cx), cx).ml(px(-5.)).child(
-                    Textarea::new(&self.title.state)
+                quiet(inputs.title.is_focused(window, cx), cx).ml(px(-5.)).child(
+                    Textarea::new(&inputs.title.state)
                         .appearance(false)
                         .xsmall()
                         .py(px(6.))
@@ -110,13 +112,13 @@ impl ItemEditor {
             .gap(px(8.))
             .child(icon("link", 16.).text_color(p.subtle))
             .child(
-                quiet(self.url.is_focused(window, cx), cx)
+                quiet(inputs.url.is_focused(window, cx), cx)
                     .id(("item-url", key))
                     .test_support()
                     .flex_1()
                     .min_w_0()
                     .child(
-                        Input::new(&self.url.state)
+                        Input::new(&inputs.url.state)
                             .appearance(false)
                             .id(("url-input", key))
                             .aria_label(planner_core::trf!(
@@ -178,8 +180,10 @@ impl ItemEditor {
             .child(label(None, tr("Outro", "Other")))
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.custom_open = custom_value || !this.custom_open;
-                if this.custom_open {
-                    this.minutes.focus(window, cx);
+                if this.custom_open
+                    && let Some(inputs) = this.inputs.get()
+                {
+                    inputs.minutes.focus(window, cx);
                 }
                 cx.notify();
             })),
@@ -187,7 +191,7 @@ impl ItemEditor {
         if show_custom {
             chips = chips.child(
                 div().id(("item-minutes", key)).test_support().w(px(80.)).child(
-                    Input::new(&self.minutes.state)
+                    Input::new(&inputs.minutes.state)
                         .bg(p.field)
                         .id(("minutes-input", key))
                         .aria_label(planner_core::trf!(
@@ -245,7 +249,7 @@ impl ItemEditor {
                 None,
                 text(
                     "item-done",
-                    &self.already_done,
+                    &inputs.already_done,
                     planner_core::trf!("Já feito do item {n}", "Already done for item {n}"),
                 ),
                 None,
@@ -257,7 +261,7 @@ impl ItemEditor {
                 Some(tr("o resultado, não a atividade", "the expected outcome")),
                 text(
                     "item-end",
-                    &self.end_state,
+                    &inputs.end_state,
                     planner_core::trf!("Fim do dia do item {n}", "End-of-day outcome for item {n}"),
                 ),
                 end_issues,
@@ -267,7 +271,7 @@ impl ItemEditor {
                 Some(tr("como alguém confere amanhã", "how someone can verify it tomorrow")),
                 text(
                     "item-validation",
-                    &self.validation,
+                    &inputs.validation,
                     planner_core::trf!("Validação do item {n}", "Validation for item {n}"),
                 ),
                 validation_issues,
@@ -278,7 +282,7 @@ impl ItemEditor {
                 Some(tr("opcional", "optional")),
                 text(
                     "item-risk",
-                    &self.risk,
+                    &inputs.risk,
                     planner_core::trf!("Dependência/risco do item {n}", "Dependency or risk for item {n}"),
                 ),
                 risk_issues,
