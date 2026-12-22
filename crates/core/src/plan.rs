@@ -180,6 +180,7 @@ pub struct Plan {
 
 /// Something taken out of a plan, held so it can be put back where it was.
 #[derive(Clone, Debug)]
+#[allow(clippy::large_enum_variant)]
 pub enum Removed {
     Entry { index: usize, entry: Entry },
     Meeting { index: usize, meeting: Meeting },

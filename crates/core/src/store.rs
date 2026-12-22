@@ -1,11 +1,20 @@
 //! Plans and settings on disk. Writes are atomic, and a save never overwrites a change made by another program.
 
+use std::fs;
+use std::hash::{DefaultHasher, Hasher};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use jiff::civil::Date;
 
-use crate::plan::Plan;
-use crate::settings::{AppState, Settings};
+use crate::message::{plan_message, review_message};
+use crate::plan::{Plan, Status};
+use crate::settings::{AppState, Provider, Settings};
+
+const DEFAULT_DIR: &str = "~/.local/share/daily-plan";
+const SETTINGS_FILE: &str = ".plannerslayer.json";
+const STATE_FILE: &str = ".plannerslayer-native.json";
 
 /// What the plan file contained when it was read or written. Differs as soon as another program changes the file.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,40 +61,249 @@ impl Store {
     }
     /// `$PLANS_DIR`, else `~/.local/share/daily-plan`.
     pub fn from_env() -> Self {
-        todo!()
+        let dir = non_empty_env("PLANS_DIR").unwrap_or_else(|| DEFAULT_DIR.into());
+        Self::new(resolve_path(&dir))
     }
     pub fn dir(&self) -> &Path {
         &self.dir
     }
 
     /// An existing file that does not parse is an error, never an empty plan: saving over it would lose it.
-    pub fn load(&self, _date: Date) -> Result<Loaded, StoreError> {
-        todo!()
+    pub fn load(&self, date: Date) -> Result<Loaded, StoreError> {
+        let path = self.plan_path(date);
+        let Some(bytes) = read(&path)? else {
+            return Ok(Loaded {
+                plan: Plan::empty(date),
+                revision: Revision(None),
+            });
+        };
+        let mut plan: Plan = serde_json::from_slice(&bytes).map_err(|e| unreadable(&path, json_reason(&e)))?;
+        // The file name says which day this is. A file copied from another day must not save over that day.
+        plan.date = date;
+        Ok(Loaded {
+            plan,
+            revision: Revision::of(&bytes),
+        })
     }
-    pub fn revision(&self, _date: Date) -> Result<Revision, StoreError> {
-        todo!()
+    pub fn revision(&self, date: Date) -> Result<Revision, StoreError> {
+        Ok(read(&self.plan_path(date))?.map_or(Revision(None), |bytes| Revision::of(&bytes)))
     }
     /// Saves unless the file changed since `base`, in which case it is a `Conflict` and nothing is written.
-    pub fn save(&self, _plan: &Plan, _base: &Revision) -> Result<Revision, StoreError> {
-        todo!()
+    pub fn save(&self, plan: &Plan, base: &Revision) -> Result<Revision, StoreError> {
+        if self.revision(plan.date)? != *base {
+            return Err(StoreError::Conflict(plan.date));
+        }
+        let path = self.plan_path(plan.date);
+        let json = serde_json::to_string_pretty(plan).map_err(|e| unwritable(&path, json_reason(&e)))?;
+        // The copies go first: the JSON is the commit point, so an error always leaves `base` valid for a retry.
+        self.write(&format!("{}.md", plan.date), &plan_message(plan).mrkdwn(), None)?;
+        if plan.entries.iter().any(|e| e.review.status != Status::Unset) {
+            let review = review_message(plan).map(|m| m.mrkdwn()).unwrap_or_default();
+            self.write(&format!("{}-review.md", plan.date), &review, None)?;
+        }
+        self.write(&format!("{}.json", plan.date), &json, None)?;
+        Ok(Revision::of(json.as_bytes()))
     }
     /// The most recent readable plan strictly before `date`.
-    pub fn previous(&self, _date: Date) -> Option<Plan> {
-        todo!()
+    pub fn previous(&self, date: Date) -> Option<Plan> {
+        let mut earlier: Vec<Date> = fs::read_dir(&self.dir)
+            .ok()?
+            .filter_map(|file| {
+                let name = file.ok()?.file_name().into_string().ok()?;
+                let day = name.strip_suffix(".json").filter(|day| day.len() == 10)?;
+                day.parse().ok().filter(|d| *d < date)
+            })
+            .collect();
+        earlier.sort_unstable_by(|a, b| b.cmp(a));
+        earlier.into_iter().find_map(|day| self.load(day).ok().map(|loaded| loaded.plan))
     }
 
     pub fn load_settings(&self) -> Result<SettingsLoaded, StoreError> {
-        todo!()
+        let path = self.dir.join(SETTINGS_FILE);
+        let Some(bytes) = read(&path)? else {
+            return Ok(SettingsLoaded {
+                settings: first_run(&non_empty_env),
+                configured: false,
+            });
+        };
+        let mut settings: Settings = serde_json::from_slice(&bytes).map_err(|e| unreadable(&path, json_reason(&e)))?;
+        settings.user = settings.user.trim().into();
+        settings.repo = settings.repo.trim().into();
+        Ok(SettingsLoaded {
+            settings,
+            configured: true,
+        })
     }
-    pub fn save_settings(&self, _settings: &Settings) -> Result<(), StoreError> {
-        todo!()
+    pub fn save_settings(&self, settings: &Settings) -> Result<(), StoreError> {
+        let path = self.dir.join(SETTINGS_FILE);
+        let settings = Settings {
+            user: settings.user.trim().into(),
+            repo: settings.repo.trim().into(),
+            provider: settings.provider,
+        };
+        // The web app rejects the file without a name.
+        if settings.user.is_empty() {
+            return Err(unwritable(&path, "informe seu nome ou ID do Slack".into()));
+        }
+        let json = serde_json::to_string_pretty(&settings).map_err(|e| unwritable(&path, json_reason(&e)))?;
+        self.write(SETTINGS_FILE, &json, Some(0o600))
     }
 
     /// Missing or unreadable state is the default state.
     pub fn load_state(&self) -> AppState {
-        todo!()
+        fs::read(self.dir.join(STATE_FILE))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default()
     }
-    pub fn save_state(&self, _state: &AppState) -> Result<(), StoreError> {
-        todo!()
+    pub fn save_state(&self, state: &AppState) -> Result<(), StoreError> {
+        let json = serde_json::to_string_pretty(state).map_err(|e| unwritable(&self.dir.join(STATE_FILE), json_reason(&e)))?;
+        self.write(STATE_FILE, &json, None)
+    }
+
+    fn plan_path(&self, date: Date) -> PathBuf {
+        self.dir.join(format!("{date}.json"))
+    }
+
+    fn write(&self, name: &str, contents: &str, mode: Option<u32>) -> Result<(), StoreError> {
+        let path = self.dir.join(name);
+        fs::create_dir_all(&self.dir)
+            .and_then(|()| write_atomic(&path, contents.as_bytes(), mode))
+            .map_err(|e| unwritable(&path, io_reason(&e)))
+    }
+}
+
+impl Revision {
+    fn of(bytes: &[u8]) -> Self {
+        let mut hasher = DefaultHasher::new();
+        hasher.write(bytes);
+        Self(Some(hasher.finish()))
+    }
+}
+
+/// `None` when the file does not exist.
+fn read(path: &Path) -> Result<Option<Vec<u8>>, StoreError> {
+    match fs::read(path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(unreadable(path, io_reason(&e))),
+    }
+}
+
+/// Readers see the old contents or the new ones, never part of a file. `mode` of `None` keeps the file's own.
+fn write_atomic(path: &Path, contents: &[u8], mode: Option<u32>) -> io::Result<()> {
+    let dir = path.parent().ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
+    let mut builder = tempfile::Builder::new();
+    builder.prefix(".").suffix(".tmp");
+    #[cfg(unix)]
+    builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(mode.unwrap_or(0o666)));
+    let mut temp = builder.tempfile_in(dir)?;
+    if mode.is_none()
+        && let Ok(existing) = fs::metadata(path)
+    {
+        temp.as_file().set_permissions(existing.permissions())?;
+    }
+    temp.write_all(contents)?;
+    temp.as_file().sync_all()?;
+    temp.persist(path).map_err(|e| e.error)?;
+    // Makes the rename itself survive a power cut. Not every filesystem allows it, and the data is already safe.
+    let _ = fs::File::open(dir).and_then(|dir| dir.sync_all());
+    Ok(())
+}
+
+fn unreadable(path: &Path, reason: String) -> StoreError {
+    StoreError::Unreadable { path: path.into(), reason }
+}
+
+fn unwritable(path: &Path, reason: String) -> StoreError {
+    StoreError::Unwritable { path: path.into(), reason }
+}
+
+pub(crate) fn io_reason(error: &io::Error) -> String {
+    match error.kind() {
+        io::ErrorKind::NotFound => "arquivo ou pasta não encontrado".into(),
+        io::ErrorKind::PermissionDenied => "sem permissão".into(),
+        io::ErrorKind::StorageFull => "disco cheio".into(),
+        io::ErrorKind::ReadOnlyFilesystem => "sistema de arquivos somente leitura".into(),
+        io::ErrorKind::NotADirectory => "um dos itens do caminho não é uma pasta".into(),
+        io::ErrorKind::IsADirectory => "o caminho é uma pasta".into(),
+        _ => match error.raw_os_error() {
+            Some(code) => format!("erro de E/S {code}"),
+            None => "erro de E/S".into(),
+        },
+    }
+}
+
+pub(crate) fn json_reason(error: &serde_json::Error) -> String {
+    format!("conteúdo JSON inválido (linha {}, coluna {})", error.line(), error.column())
+}
+
+pub(crate) fn non_empty_env(name: &str) -> Option<String> {
+    std::env::var(name).ok().map(|v| v.trim().to_string()).filter(|v| !v.is_empty())
+}
+
+/// Expands a leading `~` and makes the path absolute.
+pub(crate) fn resolve_path(path: &str) -> PathBuf {
+    let expanded = match (path.strip_prefix('~'), std::env::var_os("HOME")) {
+        (Some(rest), Some(home)) => Path::new(&home).join(rest.trim_start_matches('/')),
+        _ => PathBuf::from(path),
+    };
+    std::path::absolute(&expanded).unwrap_or(expanded)
+}
+
+fn git_user_name(repo: Option<&Path>) -> Option<String> {
+    let mut git = Command::new("git");
+    if let Some(repo) = repo {
+        git.arg("-C").arg(repo);
+    }
+    let output = git.args(["config", "user.name"]).output().ok().filter(|o| o.status.success())?;
+    Some(String::from_utf8_lossy(&output.stdout).trim().to_string()).filter(|name| !name.is_empty())
+}
+
+/// The settings offered before any were saved. `env` yields only non-empty values.
+fn first_run(env: &dyn Fn(&str) -> Option<String>) -> Settings {
+    let repo = env("PLAN_REVIEWS_REPO").map(|repo| resolve_path(&repo));
+    let tracked = repo.as_deref().filter(|repo| repo.join("portfolio.json").exists());
+    let user = env("PLANNER_USER")
+        .or_else(|| tracked.and_then(|repo| git_user_name(Some(repo))))
+        .or_else(|| git_user_name(None))
+        .unwrap_or_default();
+    Settings {
+        user,
+        repo: repo.map(|repo| repo.display().to_string()).unwrap_or_default(),
+        provider: if env("ANTHROPIC_API_KEY").is_some() {
+            Provider::Anthropic
+        } else {
+            Provider::None
+        },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn first_run_reads_the_environment() {
+        let settings = first_run(&|name| match name {
+            "PLAN_REVIEWS_REPO" => Some("/tmp/synthetic-reviews".into()),
+            "PLANNER_USER" => Some("Pessoa Exemplo".into()),
+            "ANTHROPIC_API_KEY" => Some("test-key".into()),
+            _ => None,
+        });
+        assert_eq!(
+            settings,
+            Settings {
+                user: "Pessoa Exemplo".into(),
+                repo: "/tmp/synthetic-reviews".into(),
+                provider: Provider::Anthropic
+            }
+        );
+    }
+
+    #[test]
+    fn first_run_without_variables_connects_nothing() {
+        let settings = first_run(&|_| None);
+        assert_eq!((settings.repo.as_str(), settings.provider), ("", Provider::None));
     }
 }
