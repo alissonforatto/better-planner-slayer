@@ -141,6 +141,20 @@ desktop or AI accounts.
 
 Geist is licensed under the SIL Open Font License (`crates/app/assets/fonts/OFL.txt`).
 
+### Measure focused idle CPU on Linux
+
+Build with `cargo build --release --locked -p plannerslayer`. With Xvfb and xdotool installed, run
+
+```sh
+python3 tools/ui/idle.py target/release/plannerslayer --duration 45
+```
+
+Add `--wayland` to use a nested Weston compositor (requires Weston with the X11 backend and kiosk shell).
+The benchmark creates a temporary plan, types a task, waits for autosave and settles for five seconds.
+It measures process CPU as a percentage of one logical core, excluding the display server and compositor.
+It checks that typing resumes in the same field after sampling. Compare optimized binaries on the same
+machine and display backend, and repeat runs in reverse order to check for drift.
+
 ## Build and share releases
 
 The [release workflow](.github/workflows/release.yml) and local builds use the same scripts.

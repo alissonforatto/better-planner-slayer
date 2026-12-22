@@ -12,7 +12,7 @@ use gpui_kit::{
 };
 use jiff::ToSpan as _;
 use jiff::civil::{Date, DateTime};
-use planner_core::clock::{self, Reminder};
+use planner_core::clock::{self, DeadlineState, Reminder};
 use planner_core::settings::{AppState, Settings, ThemeChoice};
 use planner_core::store::Store;
 
@@ -352,10 +352,17 @@ impl Workspace {
     }
 
     pub fn tick(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let previous = self.clock;
         self.clock = clock::now();
         self.remind(cx);
         self.update_title(window);
-        cx.notify();
+        if previous.date() != self.clock.date()
+            || (self.is_today(cx)
+                && !self.copied_today()
+                && DeadlineState::at(previous.time()).label() != DeadlineState::at(self.clock.time()).label())
+        {
+            cx.notify();
+        }
     }
 }
 
