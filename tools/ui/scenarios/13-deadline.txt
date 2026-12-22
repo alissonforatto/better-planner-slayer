@@ -1,0 +1,29 @@
+# The countdown in three states, on a Tuesday. A reminder is sent for each, and the title carries the time left.
+notifications
+at 2026-03-10 09:20:00
+plan 2026-03-10 strong
+expect faltam\s40\smin => id:deadline
+title ^PLANNERSLAYER · faltam 40 min
+screenshot 13-0920.png
+at 2026-03-10 09:50:00
+restart
+expect faltam\s10\smin => id:deadline
+expect Poste\so\sque\sestá\spronto => id:deadline-block
+notified PLANNERSLAYER \| PLANNERSLAYER \| Faltam 10 min para as 10:00
+screenshot 13-0950.png
+at 2026-03-10 10:20:00
+restart
+expect 10:00\spassou\shá\s20\smin => id:deadline
+expect Um\splano\satrasado => id:deadline-block
+title ^PLANNERSLAYER · 10:00 passou há 20 min
+notified Passou das 10:00
+screenshot 13-1020.png
+# Clicking the notification brings the plan tab back.
+key secondary-4
+click-notification
+expect Plano\sda\smanhã => id:tab-plan
+expect "selected":true => id:tab-plan
+# Copying ends both.
+key secondary-enter
+expect Plano\scopiado => id:deadline
+title ^PLANNERSLAYER\s*$

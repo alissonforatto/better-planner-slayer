@@ -1,0 +1,30 @@
+# No settings file: the wizard opens, finds only the stand-in Claude Code, and saves what was picked.
+at 2026-03-10 09:20:00
+firstrun
+fakeclaude
+expect Boas-vindas\sao\sPLANNERSLAYER\s·\s1/3 => role:dialog
+screenshot 12-wizard-1.png
+type Ana Teste
+key enter
+expect 2/3 => role:dialog
+wait 1500
+expect Login\sdetectado => id:provider-claude
+expect Não\sdetectado => id:provider-codex
+expect "Claude\sCode:\sLogin\sdetectado" => id:provider-claude
+screenshot 12-wizard-2.png
+# The dialog keeps the keyboard: shortcuts behind it do nothing.
+key secondary-2
+click id:setup-next
+expect 3/3 => role:dialog
+click id:test-connection
+expect Conexão\sconfirmada\scom\sClaude\sCode => id:verified
+screenshot 12-wizard-3.png
+click id:setup-next
+gone role:dialog
+expect Plano\sda\smanhã => id:tab-plan
+json .plannerslayer.json d.user === "Ana Teste" && d.provider === "claude" && d.repo === ""
+# Reopened from the keyboard, Escape leaves without saving.
+key secondary-,
+expect Configurações\s·\s1/3 => role:dialog
+key escape
+gone role:dialog

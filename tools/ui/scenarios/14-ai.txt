@@ -1,0 +1,29 @@
+# Draft and grade with a stand-in assistant: apply, undo, grade, and the stale marker after an edit.
+at 2026-03-10 09:20:00
+fakeclaude
+provider claude
+plan 2026-03-10 strong
+scroll 400 500 0 -3000
+click label:"Rascunho com IA"
+click label:"Notas para o rascunho com IA"
+type exportar o relatório hoje
+click id:run-draft
+expect Gerando => id:run-draft
+expect Desfazer => id:undo-draft
+wait 1500
+json 2026-03-10.json d.items[0].title === "EXEMPLO-1: exportar o relatório" && d.meetings[0].minutes === 15
+screenshot 14-draft.png
+click id:undo-draft
+wait 1500
+json 2026-03-10.json d.items[0].title === "ABC-123: exportar relatório" && d.meetings[0].minutes === 30
+click id:grade
+expect adequate => id:grade-result
+expect Falta\sdizer\so\splano\sB => role:note
+screenshot 14-grade.png
+scroll 400 500 0 3000
+click label:"Título do item 1"
+key end
+type " agora"
+expect desatualizada => id:grade-result
+expect desatualizada => role:note
+screenshot 14-stale.png

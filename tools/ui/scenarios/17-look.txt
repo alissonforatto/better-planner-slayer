@@ -1,0 +1,105 @@
+# Every tab at three window sizes, light and dark, and the wizard: screenshots to look at.
+at 2026-03-10 09:50:00
+repo tools/ui/fixtures/reviews
+plan 2026-03-09 review_mixed
+plan 2026-03-10 progress
+# The theme button cycles system, light, dark; the choice is saved.
+click id:theme
+file .plannerslayer-native.json "theme":\s*"light"
+resize 1440 900
+key secondary-1
+wait 300
+screenshot plan-light-1440x900.png
+key secondary-2
+wait 300
+screenshot todo-light-1440x900.png
+key secondary-3
+wait 300
+screenshot review-light-1440x900.png
+key secondary-4
+wait 300
+screenshot history-light-1440x900.png
+resize 1024 768
+key secondary-1
+wait 300
+screenshot plan-light-1024x768.png
+key secondary-2
+wait 300
+screenshot todo-light-1024x768.png
+key secondary-3
+wait 300
+screenshot review-light-1024x768.png
+key secondary-4
+wait 300
+screenshot history-light-1024x768.png
+resize 480 800
+key secondary-1
+wait 300
+screenshot plan-light-480x800.png
+key secondary-2
+wait 300
+screenshot todo-light-480x800.png
+key secondary-3
+wait 300
+screenshot review-light-480x800.png
+key secondary-4
+wait 300
+screenshot history-light-480x800.png
+click id:theme
+file .plannerslayer-native.json "theme":\s*"dark"
+resize 1440 900
+key secondary-1
+wait 300
+screenshot plan-dark-1440x900.png
+key secondary-2
+wait 300
+screenshot todo-dark-1440x900.png
+key secondary-3
+wait 300
+screenshot review-dark-1440x900.png
+key secondary-4
+wait 300
+screenshot history-dark-1440x900.png
+resize 1024 768
+key secondary-1
+wait 300
+screenshot plan-dark-1024x768.png
+key secondary-2
+wait 300
+screenshot todo-dark-1024x768.png
+key secondary-3
+wait 300
+screenshot review-dark-1024x768.png
+key secondary-4
+wait 300
+screenshot history-dark-1024x768.png
+resize 480 800
+key secondary-1
+wait 300
+screenshot plan-dark-480x800.png
+key secondary-2
+wait 300
+screenshot todo-dark-480x800.png
+key secondary-3
+wait 300
+screenshot review-dark-480x800.png
+key secondary-4
+wait 300
+screenshot history-dark-480x800.png
+resize 1440 900
+key secondary-1
+key secondary-,
+# The theme button cycles system, light, dark; the choice is saved.
+click id:theme
+click id:theme
+file .plannerslayer-native.json "theme":\s*"light"
+resize 1440 900
+screenshot wizard-light-1440x900.png
+resize 480 800
+screenshot wizard-light-480x800.png
+click id:theme
+file .plannerslayer-native.json "theme":\s*"dark"
+resize 1440 900
+screenshot wizard-dark-1440x900.png
+resize 480 800
+screenshot wizard-dark-480x800.png

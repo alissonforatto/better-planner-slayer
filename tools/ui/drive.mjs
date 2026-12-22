@@ -25,6 +25,7 @@
 //   notified <regex>              a desktop notification matched
 //   click-notification            the last notification is clicked
 //   restart                       quits the app and starts it again on the same files
+//   close-window / exited         asks the window to close as Alt+F4 does / the process must have ended
 // Never touches real plans or the desktop: PLANS_DIR, HOME and the display are private and temporary.
 // Needs Xvfb, xclip, xdotool, (for --at) libfaketime and (for notifications) dbus-daemon with python3-dbus.
 import { spawn, spawnSync } from "node:child_process";
@@ -100,7 +101,6 @@ async function send(command) {
 
 const before = {
   size: (value) => (size = value),
-  at: (...value) => (at = value.join(" ")),
   notifications: async () => {
     bus = spawn("dbus-daemon", ["--session", "--nofork", "--print-address=1"], { stdio: ["ignore", "pipe", "ignore"] });
     const address = String(await new Promise((r) => bus.stdout.once("data", r))).trim();
@@ -115,6 +115,7 @@ const before = {
 };
 
 const local = {
+  at: (...value) => (at = value.join(" ")),
   plan: (date, name) => writeFileSync(inPlans(`${date}.json`), golden[name].saved.replace(/"date": "[^"]+"/, `"date": "${date}"`)),
   fixture: (file, name) => copyFileSync(path.join(here, "fixtures", file), inPlans(name)),
   repo: (dir) => {
@@ -180,6 +181,16 @@ const local = {
       if (grabbed.status) throw new Error(`screenshot: ${grabbed.stderr}\n${found}`);
       console.log(`screenshot ${file}`);
     }),
+  "close-window": async () => {
+    const ids = spawnSync("xdotool", ["search", "--name", "PLANNERSLAYER"], { env, encoding: "utf8" }).stdout.trim().split("\n");
+    const sent = spawnSync("/usr/bin/python3", ["-I", path.join(here, "close.py"), ids[0]], { env, encoding: "utf8" });
+    if (sent.status) throw new Error(`close-window: ${sent.stderr}`);
+    await sleep(500);
+  },
+  exited: async () => {
+    const result = await Promise.race([exited, sleep(5000)]);
+    if (!result || result.code || result.signal) throw new Error(`the app did not exit cleanly: ${JSON.stringify(result)}`);
+  },
   restart: async () => {
     await quit();
     await launch();

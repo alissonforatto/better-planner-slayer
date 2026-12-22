@@ -1,0 +1,20 @@
+# The review repository: history, memory, coaching, the last posted plan and carry-overs.
+at 2026-03-10 09:20:00
+repo tools/ui/fixtures/reviews
+plan 2026-03-09 review_mixed
+expect Bom\srecorte => id:coaching-text
+click label:"Ver tudo"
+click label:"Seu último plano postado"
+expect plano\sjá\spostado => id:posted-text
+click label:"Adicionar ao plano: Migrar deploy (fase 2)"
+wait 1500
+json 2026-03-10.json d.items.length === 1 && d.items[0].title === "Migrar deploy (fase 2)" && d.items[0].carryOver === true
+expect Migrar\sdeploy => label:"Título do item 1"
+screenshot 15-plan-repo.png
+key secondary-4
+expect 3\savaliações\sdo\sbot\s·\s1\sno\sprazo => id:heading-summary
+screenshot 15-history.png
+expect equipe-exemplo => id:data-source
+click id:refresh
+expect \S => id:refresh-error
+screenshot 15-refresh-error.png

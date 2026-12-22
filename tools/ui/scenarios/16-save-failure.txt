@@ -1,0 +1,25 @@
+# When the file cannot be written the text stays on screen, the day does not change and the app neither quits nor closes.
+at 2026-03-10 09:20:00
+plan 2026-03-10 strong
+mode 500
+click label:"Editar item 1: ABC-123: exportar relatório"
+type " importante"
+expect Há\salterações\snão\ssalvas => id:save-failed
+expect Não\ssalvou => id:save-state
+screenshot 16-save-failed.png
+key secondary-pageup
+gone id:not-today
+key secondary-q
+wait 800
+expect importante => label:"Título do item 1"
+close-window
+expect importante => label:"Título do item 1"
+mode 700
+click id:retry-save
+gone id:save-failed
+json 2026-03-10.json d.items[0].title === "ABC-123: exportar relatório importante"
+# Closing the window before the debounce fires still writes the last keys.
+type " mesmo"
+close-window
+exited
+json 2026-03-10.json d.items[0].title === "ABC-123: exportar relatório importante mesmo"
