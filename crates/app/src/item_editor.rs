@@ -60,7 +60,7 @@ impl ItemEditor {
         let id = entry.id;
         let item = &entry.item;
 
-        let title_state = area(&item.title, "Título da tarefa", (1, 4), window, cx);
+        let title_state = area(&item.title, "Título da tarefa", (1, 12), window, cx);
         title_state.update(cx, |state, cx| state.set_submit_on_enter(true, cx));
         let title_doc = doc.clone();
         let title = Field::watch(title_state, window, cx, move |this: &mut Self, mut text, window, cx| {
@@ -291,7 +291,6 @@ impl ItemEditor {
                 .child(title.clone())
                 .into_any_element()
         };
-        let title_box = if roomy { div().min_w_0().truncate() } else { div().min_w_0() };
         let head = div()
             .w_full()
             .flex()
@@ -306,7 +305,7 @@ impl ItemEditor {
                     .min_w_0()
                     .text_size(px(15.))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(title_box.child(title_view)),
+                    .child(div().min_w_0().child(title_view)),
             )
             .child(
                 div()

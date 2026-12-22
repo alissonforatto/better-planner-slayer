@@ -81,10 +81,14 @@ impl ItemEditor {
                     // The controls are drawn last, over this gap, so Tab goes from the title to the fields.
                     .child(div().flex_none().w(px(CONTROLS)).h(px(28.))),
             );
+        // Shares the head's grid cell, so the buttons follow the head however far the title wraps.
         let controls = div()
-            .absolute()
-            .right_0()
-            .top(px(if roomy { 20. } else { 60. }))
+            .row_start(1)
+            .col_start(1)
+            .flex()
+            .justify_end()
+            .when(roomy, |this| this.items_center())
+            .when(!roomy, |this| this.items_end())
             .child(self.controls(index, count, cx));
 
         let link = div()
@@ -288,10 +292,11 @@ impl ItemEditor {
         });
 
         div()
-            .relative()
             .w_full()
             .py(px(16.))
-            .child(head)
+            .grid()
+            .grid_cols(1)
+            .child(head.row_start(1).col_start(1))
             .children(title_issues.map(|list| list.pl(indent)))
             .child(link)
             .children(url_issues.map(|list| list.pl(px(if indented { 56. } else { 24. }))))
