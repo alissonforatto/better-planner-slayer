@@ -6268,6 +6268,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rich-clipboard"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "arboard",
+ "x11rb",
+]
+
+[[package]]
 name = "ring"
 version = "0.17.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
