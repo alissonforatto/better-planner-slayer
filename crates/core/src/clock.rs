@@ -1,12 +1,13 @@
 //! Brasília time, the 10:00 deadline and pt-BR formatting.
 
-use jiff::civil::{Date, Time};
+use jiff::civil::{Date, Time, Weekday};
 
 pub const TZ: &str = "America/Sao_Paulo";
 pub const DEADLINE: Time = jiff::civil::time(10, 0, 0, 0);
 
 pub fn now() -> jiff::civil::DateTime {
-    todo!()
+    let zone = jiff::tz::TimeZone::get(TZ).expect("the time zone database is bundled");
+    jiff::Timestamp::now().to_zoned(zone).datetime()
 }
 
 pub fn today() -> Date {
@@ -14,26 +15,46 @@ pub fn today() -> Date {
 }
 
 /// Whole minutes until the deadline; zero or negative once it has passed. Seconds are ignored.
-pub fn minutes_to_deadline(_now: Time) -> i64 {
-    todo!()
+pub fn minutes_to_deadline(now: Time) -> i64 {
+    minute_of_day(DEADLINE) - minute_of_day(now)
+}
+
+fn minute_of_day(time: Time) -> i64 {
+    i64::from(time.hour()) * 60 + i64::from(time.minute())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DeadlineState {
     /// More than 15 minutes left.
-    Ahead { left: u32 },
+    Ahead {
+        left: u32,
+    },
     /// 1 to 15 minutes left.
-    Close { left: u32 },
-    Late { by: u32 },
+    Close {
+        left: u32,
+    },
+    Late {
+        by: u32,
+    },
 }
 
 impl DeadlineState {
-    pub fn at(_now: Time) -> Self {
-        todo!()
+    pub fn at(now: Time) -> Self {
+        let left = minutes_to_deadline(now);
+        let abs = left.unsigned_abs() as u32;
+        match left {
+            16.. => Self::Ahead { left: abs },
+            1..=15 => Self::Close { left: abs },
+            _ => Self::Late { by: abs },
+        }
     }
     /// Short text for the top bar: "faltam 1h20", "10:00 passou há 25 min", "10:00 passou".
     pub fn label(self) -> String {
-        todo!()
+        match self {
+            Self::Ahead { left } | Self::Close { left } => format!("faltam {}", fmt_minutes(left)),
+            Self::Late { by: 0 | 120.. } => "10:00 passou".into(),
+            Self::Late { by } => format!("10:00 passou há {}", fmt_minutes(by)),
+        }
     }
 }
 
@@ -47,21 +68,78 @@ pub enum Reminder {
 
 /// The reminder to show now, if any. Weekdays only, from 09:30 to 10:30, each at most once
 /// (`last` is the latest one shown today). Opening the app at 09:55 shows only `TenMinutes`.
-pub fn reminder_due(_now: jiff::civil::DateTime, _last: Option<Reminder>) -> Option<Reminder> {
-    todo!()
+pub fn reminder_due(now: jiff::civil::DateTime, last: Option<Reminder>) -> Option<Reminder> {
+    if matches!(now.date().weekday(), Weekday::Saturday | Weekday::Sunday) {
+        return None;
+    }
+    let due = match -minutes_to_deadline(now.time()) {
+        -30..=-11 => Reminder::ThirtyMinutes,
+        -10..=-1 => Reminder::TenMinutes,
+        0..=30 => Reminder::Late,
+        _ => return None,
+    };
+    last.is_none_or(|shown| due > shown).then_some(due)
 }
 
 /// "45 min", "2h", "2h30". Zero is "0 min".
-pub fn fmt_minutes(_min: u32) -> String {
-    todo!()
+pub fn fmt_minutes(min: u32) -> String {
+    match (min / 60, min % 60) {
+        (0, m) => format!("{m} min"),
+        (h, 0) => format!("{h}h"),
+        (h, m) => format!("{h}h{m:02}"),
+    }
 }
 
 /// "seg., 21 de dez."; adds " de 2025" when the year is not `today`'s.
-pub fn fmt_day_short(_date: Date, _today: Date) -> String {
-    todo!()
+pub fn fmt_day_short(date: Date, today: Date) -> String {
+    let (weekday, month) = (WEEKDAYS[weekday_index(date)].0, MONTHS[month_index(date)].0);
+    format!("{weekday}, {} de {month}{}", date.day(), year_suffix(date, today))
 }
 
 /// "segunda-feira, 21 de dezembro"; adds " de 2025" when the year is not `today`'s.
-pub fn fmt_day_long(_date: Date, _today: Date) -> String {
-    todo!()
+pub fn fmt_day_long(date: Date, today: Date) -> String {
+    let (weekday, month) = (WEEKDAYS[weekday_index(date)].1, MONTHS[month_index(date)].1);
+    format!("{weekday}, {} de {month}{}", date.day(), year_suffix(date, today))
+}
+
+/// Short and long forms, Monday first.
+const WEEKDAYS: [(&str, &str); 7] = [
+    ("seg.", "segunda-feira"),
+    ("ter.", "terça-feira"),
+    ("qua.", "quarta-feira"),
+    ("qui.", "quinta-feira"),
+    ("sex.", "sexta-feira"),
+    ("sáb.", "sábado"),
+    ("dom.", "domingo"),
+];
+
+const MONTHS: [(&str, &str); 12] = [
+    ("jan.", "janeiro"),
+    ("fev.", "fevereiro"),
+    ("mar.", "março"),
+    ("abr.", "abril"),
+    ("mai.", "maio"),
+    ("jun.", "junho"),
+    ("jul.", "julho"),
+    ("ago.", "agosto"),
+    ("set.", "setembro"),
+    ("out.", "outubro"),
+    ("nov.", "novembro"),
+    ("dez.", "dezembro"),
+];
+
+fn weekday_index(date: Date) -> usize {
+    date.weekday().to_monday_zero_offset() as usize
+}
+
+fn month_index(date: Date) -> usize {
+    date.month() as usize - 1
+}
+
+fn year_suffix(date: Date, today: Date) -> String {
+    if date.year() == today.year() {
+        String::new()
+    } else {
+        format!(" de {}", date.year())
+    }
 }

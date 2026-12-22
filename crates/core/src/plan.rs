@@ -44,7 +44,14 @@ pub struct Item {
 impl Item {
     /// Nothing typed and no timebox. A blank item is not judged and is not part of the message.
     pub fn is_blank(&self) -> bool {
-        let texts = [&self.title, &self.url, &self.already_done, &self.end_state, &self.validation, &self.risk];
+        let texts = [
+            &self.title,
+            &self.url,
+            &self.already_done,
+            &self.end_state,
+            &self.validation,
+            &self.risk,
+        ];
         texts.iter().all(|t| t.trim().is_empty()) && self.timebox_min == 0 && !self.carry_over
     }
 
@@ -74,7 +81,11 @@ pub struct Subtask {
 impl Subtask {
     pub fn new(title: impl Into<String>) -> Self {
         let now = jiff::Timestamp::now().as_nanosecond();
-        Self { id: format!("n{now:x}{:x}", RowId::fresh().0), title: title.into(), done: false }
+        Self {
+            id: format!("n{now:x}{:x}", RowId::fresh().0),
+            title: title.into(),
+            done: false,
+        }
     }
 }
 
@@ -108,7 +119,12 @@ impl Entry {
     }
 
     fn with_review(item: Item, review: ItemReview) -> Self {
-        Self { id: RowId::fresh(), item, review, before_done: Status::Unset }
+        Self {
+            id: RowId::fresh(),
+            item,
+            review,
+            before_done: Status::Unset,
+        }
     }
 
     pub fn set_status(&mut self, status: Status) {
@@ -140,7 +156,11 @@ pub struct Meeting {
 
 impl Meeting {
     pub fn new(name: impl Into<String>, minutes: u32) -> Self {
-        Self { id: RowId::fresh(), name: name.into(), minutes }
+        Self {
+            id: RowId::fresh(),
+            name: name.into(),
+            minutes,
+        }
     }
 }
 
@@ -234,7 +254,12 @@ impl Plan {
     /// Adds a suggestion from an earlier day, replacing rows the owner never started.
     pub fn add_carry_over(&mut self, title: &str, url: &str) -> RowId {
         self.entries.retain(|e| e.item.is_posted());
-        self.add_item(Item { title: title.into(), url: url.into(), carry_over: true, ..Item::default() })
+        self.add_item(Item {
+            title: title.into(),
+            url: url.into(),
+            carry_over: true,
+            ..Item::default()
+        })
     }
 
     pub fn has_title(&self, title: &str) -> bool {
@@ -244,7 +269,9 @@ impl Plan {
 
     /// Moves an entry up (`-1`) or down (`1`). Returns false at the ends of the list.
     pub fn move_entry(&mut self, id: RowId, by: isize) -> bool {
-        let Some(from) = self.entries.iter().position(|e| e.id == id) else { return false };
+        let Some(from) = self.entries.iter().position(|e| e.id == id) else {
+            return false;
+        };
         match from.checked_add_signed(by) {
             Some(to) if to < self.entries.len() => {
                 let entry = self.entries.remove(from);
@@ -257,12 +284,18 @@ impl Plan {
 
     pub fn remove_entry(&mut self, id: RowId) -> Option<Removed> {
         let index = self.entries.iter().position(|e| e.id == id)?;
-        Some(Removed::Entry { index, entry: self.entries.remove(index) })
+        Some(Removed::Entry {
+            index,
+            entry: self.entries.remove(index),
+        })
     }
 
     pub fn remove_meeting(&mut self, id: RowId) -> Option<Removed> {
         let index = self.meetings.iter().position(|m| m.id == id)?;
-        Some(Removed::Meeting { index, meeting: self.meetings.remove(index) })
+        Some(Removed::Meeting {
+            index,
+            meeting: self.meetings.remove(index),
+        })
     }
 
     pub fn restore(&mut self, removed: Removed) {
@@ -329,7 +362,11 @@ impl From<PlanFile> for Plan {
             greeting: file.greeting,
             review_heading: file.review_heading,
             update_heading: file.update_heading,
-            entries: file.items.into_iter().map(|item| Entry::with_review(item, reviews.next().unwrap_or_default())).collect(),
+            entries: file
+                .items
+                .into_iter()
+                .map(|item| Entry::with_review(item, reviews.next().unwrap_or_default()))
+                .collect(),
             meetings: file.meetings,
             unplanned: file.review.unplanned,
             learning: file.review.learning,
@@ -347,7 +384,11 @@ impl From<Plan> for PlanFile {
             update_heading: plan.update_heading,
             items,
             meetings: plan.meetings,
-            review: ReviewFile { items: reviews, unplanned: plan.unplanned, learning: plan.learning },
+            review: ReviewFile {
+                items: reviews,
+                unplanned: plan.unplanned,
+                learning: plan.learning,
+            },
         }
     }
 }
