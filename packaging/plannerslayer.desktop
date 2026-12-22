@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PLANNERSLAYER
+Comment=Plano da manhã e revisão do dia para o Slack
+Exec=@BIN@
+Icon=plannerslayer
+Terminal=false
+Categories=Office;ProjectManagement;
+StartupWMClass=plannerslayer
