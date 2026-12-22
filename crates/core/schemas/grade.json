@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "quality": {
+      "type": "string",
+      "enum": [
+        "strong",
+        "adequate",
+        "weak"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "description": "One sentence in Portuguese: why this grade"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "0-based item index"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What the bot would flag, in Portuguese; empty if ok"
+          },
+          "suggestion": {
+            "type": "string",
+            "description": "A concrete rewrite of the weakest field, or empty string"
+          }
+        },
+        "required": [
+          "index",
+          "ok",
+          "issues",
+          "suggestion"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "coaching": {
+      "type": "string",
+      "description": "The single most useful improvement, in Portuguese, as the bot's Planning coaching would say it"
+    }
+  },
+  "required": [
+    "quality",
+    "summary",
+    "items",
+    "coaching"
+  ],
+  "additionalProperties": false
+}

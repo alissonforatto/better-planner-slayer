@@ -1,0 +1,20 @@
+[package]
+name = "plannerslayer"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Lets tools/ui drive the running app over stdin. Development only.
+driver = ["gpui-kit/driver"]
+
+[dependencies]
+anyhow = "1"
+arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
+gpui-kit = "=1.1.0"
+jiff = "0.2"
+planner-core = { path = "../core" }
+rust-embed = "8"

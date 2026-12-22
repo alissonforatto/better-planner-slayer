@@ -1,0 +1,1047 @@
+{
+ "empty": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\",\n  \"items\": [\n    {\n      \"title\": \"\",\n      \"url\": \"\",\n      \"timeboxMin\": 0,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"\",\n      \"validation\": \"\",\n      \"risk\": \"\"\n    }\n  ],\n  \"meetings\": [\n    {\n      \"name\": \"Daily\",\n      \"minutes\": 30\n    }\n  ],\n  \"review\": {\n    \"items\": [\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      }\n    ],\n    \"unplanned\": \"\",\n    \"learning\": \"\"\n  }\n}",
+  "plan": {
+   "html": "<div>Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:</div><div>Reuniões (30 min no total):</div><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Daily: 30 min</li></ul>",
+   "mrkdwn": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\n\nReuniões (30 min no total):\n• Daily: 30 min\n",
+   "plain": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\nReuniões (30 min no total):\nDaily: 30 min"
+  },
+  "review": null,
+  "progress": null,
+  "pending": {
+   "general": [
+    {
+     "level": "warn",
+     "text": "Total de 30 min: sobra tempo sem plano (ok se for intencional)."
+    },
+    {
+     "level": "error",
+     "text": "Nenhum item no plano: adicione ao menos um item de trabalho."
+    }
+   ],
+   "items": [],
+   "count": 2
+  },
+  "checkReview": [
+   {
+    "level": "error",
+    "text": "Nenhum item com título no plano: não há o que revisar."
+   }
+  ],
+  "todo": {
+   "done": 0,
+   "total": 0,
+   "doneMin": 0,
+   "totalMin": 0
+  }
+ },
+ "no_items": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\",\n  \"items\": [],\n  \"meetings\": [],\n  \"review\": {\n    \"items\": [],\n    \"unplanned\": \"\",\n    \"learning\": \"\"\n  }\n}",
+  "plan": {
+   "html": "<div>Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:</div>",
+   "mrkdwn": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\n",
+   "plain": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:"
+  },
+  "review": null,
+  "progress": null,
+  "pending": {
+   "general": [
+    {
+     "level": "error",
+     "text": "Nenhum item no plano: adicione ao menos um item de trabalho."
+    }
+   ],
+   "items": [],
+   "count": 1
+  },
+  "checkReview": [
+   {
+    "level": "error",
+    "text": "Nenhum item com título no plano: não há o que revisar."
+   }
+  ],
+  "todo": {
+   "done": 0,
+   "total": 0,
+   "doneMin": 0,
+   "totalMin": 0
+  }
+ },
+ "strong": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\",\n  \"items\": [\n    {\n      \"title\": \"ABC-123: exportar relatório\",\n      \"url\": \"https://example.com/browse/ABC-123?a=1&b=\\\"2\\\"\",\n      \"timeboxMin\": 150,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"PR aberto com o `export.rs` e testes verdes\",\n      \"validation\": \"CI verde no PR\",\n      \"risk\": \"\"\n    }\n  ],\n  \"meetings\": [\n    {\n      \"name\": \"Daily\",\n      \"minutes\": 30\n    }\n  ],\n  \"review\": {\n    \"items\": [\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      }\n    ],\n    \"unplanned\": \"\",\n    \"learning\": \"\"\n  }\n}",
+  "plan": {
+   "html": "<div>Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:</div><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a> | timebox: 2h30<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>PR aberto com o <code>export.rs</code> e testes verdes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>CI verde no PR</li></ul></li></ol><div>Reuniões (30 min no total):</div><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Daily: 30 min</li></ul>",
+   "mrkdwn": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\n\n1. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório> | timebox: 2h30\n    • *Fim do dia:* PR aberto com o `export.rs` e testes verdes\n    • *Validação:* CI verde no PR\n\nReuniões (30 min no total):\n• Daily: 30 min\n",
+   "plain": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\nABC-123: exportar relatório | timebox: 2h30\nFim do dia: PR aberto com o export.rs e testes verdes\nValidação: CI verde no PR\nReuniões (30 min no total):\nDaily: 30 min"
+  },
+  "review": null,
+  "progress": null,
+  "pending": {
+   "general": [
+    {
+     "level": "warn",
+     "text": "Total de 3h: sobra tempo sem plano (ok se for intencional)."
+    }
+   ],
+   "items": [],
+   "count": 1
+  },
+  "checkReview": [
+   {
+    "level": "error",
+    "text": "1. ABC-123: exportar relatório: sem status.",
+    "index": 0,
+    "field": "status"
+   }
+  ],
+  "todo": {
+   "done": 0,
+   "total": 1,
+   "doneMin": 0,
+   "totalMin": 150
+  }
+ },
+ "full": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\",\n  \"items\": [\n    {\n      \"title\": \"ABC-123: exportar relatório\",\n      \"url\": \"https://example.com/browse/ABC-123?a=1&b=\\\"2\\\"\",\n      \"timeboxMin\": 150,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"PR aberto com o `export.rs` e testes verdes\",\n      \"validation\": \"CI verde no PR\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"Migrar deploy (fase 2)\",\n      \"url\": \"example.com/pr/9\",\n      \"timeboxMin\": 60,\n      \"carryOver\": true,\n      \"alreadyDone\": \"fase 1 em prod\",\n      \"endState\": \"Se aprovado até 14h: em produção; se não, runbook revisado\",\n      \"validation\": \"página <status> & log\\nsegunda linha\",\n      \"risk\": \"depende do time de infra\"\n    },\n    {\n      \"title\": \"\",\n      \"url\": \"\",\n      \"timeboxMin\": 0,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"só resultado\",\n      \"validation\": \"\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"\",\n      \"url\": \"\",\n      \"timeboxMin\": 0,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"\",\n      \"validation\": \"\",\n      \"risk\": \"\"\n    }\n  ],\n  \"meetings\": [\n    {\n      \"name\": \"Daily\",\n      \"minutes\": 30\n    },\n    {\n      \"name\": \" Refinement \",\n      \"minutes\": 75\n    },\n    {\n      \"name\": \"\",\n      \"minutes\": 15\n    },\n    {\n      \"name\": \"1:1\",\n      \"minutes\": 0\n    }\n  ],\n  \"review\": {\n    \"items\": [\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      }\n    ],\n    \"unplanned\": \"\",\n    \"learning\": \"\"\n  }\n}",
+  "plan": {
+   "html": "<div>Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:</div><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a> | timebox: 2h30<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>PR aberto com o <code>export.rs</code> e testes verdes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>CI verde no PR</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/pr/9\" data-stringify-link=\"https://example.com/pr/9\">Migrar deploy (fase 2)</a> | timebox: 1h<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Já feito: </b>fase 1 em prod</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>Se aprovado até 14h: em produção; se não, runbook revisado</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>página &lt;status&gt; &amp; log<br>segunda linha</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Dependência/risco: </b>depende do time de infra</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>só resultado</li></ul></li></ol><div>Reuniões (1h45 no total):</div><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Daily: 30 min</li><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Refinement: 1h15</li><li data-stringify-indent=\"0\" data-stringify-border=\"0\">1:1</li></ul>",
+   "mrkdwn": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\n\n1. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório> | timebox: 2h30\n    • *Fim do dia:* PR aberto com o `export.rs` e testes verdes\n    • *Validação:* CI verde no PR\n2. <example.com/pr/9|Migrar deploy (fase 2)> | timebox: 1h\n    • *Já feito:* fase 1 em prod\n    • *Fim do dia:* Se aprovado até 14h: em produção; se não, runbook revisado\n    • *Validação:* página <status> & log\nsegunda linha\n    • *Dependência/risco:* depende do time de infra\n3. \n    • *Fim do dia:* só resultado\n\nReuniões (1h45 no total):\n• Daily: 30 min\n• Refinement: 1h15\n• 1:1\n",
+   "plain": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\nABC-123: exportar relatório | timebox: 2h30\nFim do dia: PR aberto com o export.rs e testes verdes\nValidação: CI verde no PR\nMigrar deploy (fase 2) | timebox: 1h\nJá feito: fase 1 em prod\nFim do dia: Se aprovado até 14h: em produção; se não, runbook revisado\nValidação: página <status> & log\nsegunda linha\nDependência/risco: depende do time de infra\nFim do dia: só resultado\nReuniões (1h45 no total):\nDaily: 30 min\nRefinement: 1h15\n1:1"
+  },
+  "review": null,
+  "progress": null,
+  "pending": {
+   "general": [
+    {
+     "level": "warn",
+     "text": "Total de 5h30: sobra tempo sem plano (ok se for intencional)."
+    }
+   ],
+   "items": [
+    {
+     "index": 2,
+     "checks": [
+      {
+       "level": "error",
+       "text": "Sem título.",
+       "field": "title"
+      },
+      {
+       "level": "warn",
+       "text": "Sem ticket/PR/link: nomeie o entregável concreto.",
+       "field": "url"
+      },
+      {
+       "level": "error",
+       "text": "Falta 'Validação' (como alguém confere amanhã).",
+       "field": "validation"
+      },
+      {
+       "level": "error",
+       "text": "Falta timebox.",
+       "field": "timeboxMin"
+      }
+     ]
+    }
+   ],
+   "count": 2
+  },
+  "checkReview": [
+   {
+    "level": "error",
+    "text": "1. ABC-123: exportar relatório: sem status.",
+    "index": 0,
+    "field": "status"
+   },
+   {
+    "level": "error",
+    "text": "2. Migrar deploy (fase 2): sem status.",
+    "index": 1,
+    "field": "status"
+   }
+  ],
+  "todo": {
+   "done": 0,
+   "total": 2,
+   "doneMin": 0,
+   "totalMin": 210
+  }
+ },
+ "bad_links": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\",\n  \"items\": [\n    {\n      \"title\": \"Link inválido\",\n      \"url\": \"http://\",\n      \"timeboxMin\": 30,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"x\",\n      \"validation\": \"y\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"\",\n      \"url\": \"https://example.com/a_(b)\",\n      \"timeboxMin\": 45,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"sem título\",\n      \"validation\": \"\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"Com [colchetes] e *asteriscos*\",\n      \"url\": \"HTTPS://Example.com/x\",\n      \"timeboxMin\": 0,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"ok\",\n      \"validation\": \"\",\n      \"risk\": \"\"\n    }\n  ],\n  \"meetings\": [\n    {\n      \"name\": \"Daily\",\n      \"minutes\": 30\n    }\n  ],\n  \"review\": {\n    \"items\": [\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      }\n    ],\n    \"unplanned\": \"\",\n    \"learning\": \"\"\n  }\n}",
+  "plan": {
+   "html": "<div>Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:</div><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Link inválido | timebox: 30 min<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>x</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>y</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/a_(b)\" data-stringify-link=\"https://example.com/a_(b)\">https://example.com/a_(b)</a> | timebox: 45 min<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>sem título</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"HTTPS://Example.com/x\" data-stringify-link=\"HTTPS://Example.com/x\">Com [colchetes] e *asteriscos*</a><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>ok</li></ul></li></ol><div>Reuniões (30 min no total):</div><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Daily: 30 min</li></ul>",
+   "mrkdwn": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\n\n1. <http://|Link inválido> | timebox: 30 min\n    • *Fim do dia:* x\n    • *Validação:* y\n2. <https://example.com/a_(b)|https://example.com/a_(b)> | timebox: 45 min\n    • *Fim do dia:* sem título\n3. <HTTPS://Example.com/x|Com [colchetes] e *asteriscos*>\n    • *Fim do dia:* ok\n\nReuniões (30 min no total):\n• Daily: 30 min\n",
+   "plain": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\nLink inválido | timebox: 30 min\nFim do dia: x\nValidação: y\nhttps://example.com/a_(b) | timebox: 45 min\nFim do dia: sem título\nCom [colchetes] e *asteriscos*\nFim do dia: ok\nReuniões (30 min no total):\nDaily: 30 min"
+  },
+  "review": null,
+  "progress": null,
+  "pending": {
+   "general": [
+    {
+     "level": "warn",
+     "text": "Total de 1h45: sobra tempo sem plano (ok se for intencional)."
+    }
+   ],
+   "items": [
+    {
+     "index": 1,
+     "checks": [
+      {
+       "level": "error",
+       "text": "Sem título.",
+       "field": "title"
+      },
+      {
+       "level": "error",
+       "text": "Falta 'Validação' (como alguém confere amanhã).",
+       "field": "validation"
+      }
+     ]
+    },
+    {
+     "index": 2,
+     "checks": [
+      {
+       "level": "warn",
+       "text": "'Fim do dia' vago demais para verificar.",
+       "field": "endState"
+      },
+      {
+       "level": "error",
+       "text": "Falta 'Validação' (como alguém confere amanhã).",
+       "field": "validation"
+      },
+      {
+       "level": "error",
+       "text": "Falta timebox.",
+       "field": "timeboxMin"
+      }
+     ]
+    }
+   ],
+   "count": 3
+  },
+  "checkReview": [
+   {
+    "level": "error",
+    "text": "1. Link inválido: sem status.",
+    "index": 0,
+    "field": "status"
+   },
+   {
+    "level": "error",
+    "text": "3. Com [colchetes] e *asteriscos*: sem status.",
+    "index": 2,
+    "field": "status"
+   }
+  ],
+  "todo": {
+   "done": 0,
+   "total": 2,
+   "doneMin": 0,
+   "totalMin": 30
+  }
+ },
+ "greeting_bad": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"  Bom dia\\ntime & cia  \",\n  \"items\": [\n    {\n      \"title\": \"ABC-123: exportar relatório\",\n      \"url\": \"https://example.com/browse/ABC-123?a=1&b=\\\"2\\\"\",\n      \"timeboxMin\": 150,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"PR aberto com o `export.rs` e testes verdes\",\n      \"validation\": \"CI verde no PR\",\n      \"risk\": \"\"\n    }\n  ],\n  \"meetings\": [\n    {\n      \"name\": \"Daily\",\n      \"minutes\": 30\n    }\n  ],\n  \"review\": {\n    \"items\": [\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      }\n    ],\n    \"unplanned\": \"\",\n    \"learning\": \"\"\n  }\n}",
+  "plan": {
+   "html": "<div>Bom dia<br>time &amp; cia</div><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a> | timebox: 2h30<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>PR aberto com o <code>export.rs</code> e testes verdes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>CI verde no PR</li></ul></li></ol><div>Reuniões (30 min no total):</div><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Daily: 30 min</li></ul>",
+   "mrkdwn": "Bom dia\ntime & cia\n\n1. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório> | timebox: 2h30\n    • *Fim do dia:* PR aberto com o `export.rs` e testes verdes\n    • *Validação:* CI verde no PR\n\nReuniões (30 min no total):\n• Daily: 30 min\n",
+   "plain": "Bom dia\ntime & cia\nABC-123: exportar relatório | timebox: 2h30\nFim do dia: PR aberto com o export.rs e testes verdes\nValidação: CI verde no PR\nReuniões (30 min no total):\nDaily: 30 min"
+  },
+  "review": null,
+  "progress": null,
+  "pending": {
+   "general": [
+    {
+     "level": "error",
+     "text": "A saudação precisa conter 'planejamento' para o bot detectar o plano.",
+     "field": "greeting"
+    },
+    {
+     "level": "warn",
+     "text": "Total de 3h: sobra tempo sem plano (ok se for intencional)."
+    }
+   ],
+   "items": [],
+   "count": 2
+  },
+  "checkReview": [
+   {
+    "level": "error",
+    "text": "1. ABC-123: exportar relatório: sem status.",
+    "index": 0,
+    "field": "status"
+   }
+  ],
+  "todo": {
+   "done": 0,
+   "total": 1,
+   "doneMin": 0,
+   "totalMin": 150
+  }
+ },
+ "greeting_blank": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"   \",\n  \"items\": [\n    {\n      \"title\": \"ABC-123: exportar relatório\",\n      \"url\": \"https://example.com/browse/ABC-123?a=1&b=\\\"2\\\"\",\n      \"timeboxMin\": 150,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"PR aberto com o `export.rs` e testes verdes\",\n      \"validation\": \"CI verde no PR\",\n      \"risk\": \"\"\n    }\n  ],\n  \"meetings\": [\n    {\n      \"name\": \"Daily\",\n      \"minutes\": 30\n    }\n  ],\n  \"review\": {\n    \"items\": [\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      }\n    ],\n    \"unplanned\": \"\",\n    \"learning\": \"\"\n  }\n}",
+  "plan": {
+   "html": "<ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a> | timebox: 2h30<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>PR aberto com o <code>export.rs</code> e testes verdes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>CI verde no PR</li></ul></li></ol><div>Reuniões (30 min no total):</div><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Daily: 30 min</li></ul>",
+   "mrkdwn": "1. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório> | timebox: 2h30\n    • *Fim do dia:* PR aberto com o `export.rs` e testes verdes\n    • *Validação:* CI verde no PR\n\nReuniões (30 min no total):\n• Daily: 30 min\n",
+   "plain": "ABC-123: exportar relatório | timebox: 2h30\nFim do dia: PR aberto com o export.rs e testes verdes\nValidação: CI verde no PR\nReuniões (30 min no total):\nDaily: 30 min"
+  },
+  "review": null,
+  "progress": null,
+  "pending": {
+   "general": [
+    {
+     "level": "error",
+     "text": "A saudação precisa conter 'planejamento' para o bot detectar o plano.",
+     "field": "greeting"
+    },
+    {
+     "level": "warn",
+     "text": "Total de 3h: sobra tempo sem plano (ok se for intencional)."
+    }
+   ],
+   "items": [],
+   "count": 2
+  },
+  "checkReview": [
+   {
+    "level": "error",
+    "text": "1. ABC-123: exportar relatório: sem status.",
+    "index": 0,
+    "field": "status"
+   }
+  ],
+  "todo": {
+   "done": 0,
+   "total": 1,
+   "doneMin": 0,
+   "totalMin": 150
+  }
+ },
+ "activity": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\",\n  \"items\": [\n    {\n      \"title\": \"olhar logs\",\n      \"url\": \"\",\n      \"timeboxMin\": 15,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"Investigar o erro\",\n      \"validation\": \"a\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"T\",\n      \"url\": \"\",\n      \"timeboxMin\": 15,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"Investigar o erro e publicar um documento com causa, evidência e correção\",\n      \"validation\": \"a\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"T\",\n      \"url\": \"\",\n      \"timeboxMin\": 15,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"estou aguardando aprovação\",\n      \"validation\": \"a\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"T\",\n      \"url\": \"\",\n      \"timeboxMin\": 15,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"Pronto.\",\n      \"validation\": \"a\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"T\",\n      \"url\": \"\",\n      \"timeboxMin\": 15,\n      \"carryOver\": false,\n      \"alreadyDone\": \"bloqueado por acesso\",\n      \"endState\": \"acesso liberado\",\n      \"validation\": \"a\",\n      \"risk\": \"\"\n    }\n  ],\n  \"meetings\": [\n    {\n      \"name\": \"Daily\",\n      \"minutes\": 30\n    }\n  ],\n  \"review\": {\n    \"items\": [\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      }\n    ],\n    \"unplanned\": \"\",\n    \"learning\": \"\"\n  }\n}",
+  "plan": {
+   "html": "<div>Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:</div><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">olhar logs | timebox: 15 min<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>Investigar o erro</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>a</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\">T | timebox: 15 min<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>Investigar o erro e publicar um documento com causa, evidência e correção</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>a</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\">T | timebox: 15 min<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>estou aguardando aprovação</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>a</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\">T | timebox: 15 min<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>Pronto.</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>a</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\">T | timebox: 15 min<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>acesso liberado</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>a</li></ul></li></ol><div>Reuniões (30 min no total):</div><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Daily: 30 min</li></ul>",
+   "mrkdwn": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\n\n1. olhar logs | timebox: 15 min\n    • *Fim do dia:* Investigar o erro\n    • *Validação:* a\n2. T | timebox: 15 min\n    • *Fim do dia:* Investigar o erro e publicar um documento com causa, evidência e correção\n    • *Validação:* a\n3. T | timebox: 15 min\n    • *Fim do dia:* estou aguardando aprovação\n    • *Validação:* a\n4. T | timebox: 15 min\n    • *Fim do dia:* Pronto.\n    • *Validação:* a\n5. T | timebox: 15 min\n    • *Fim do dia:* acesso liberado\n    • *Validação:* a\n\nReuniões (30 min no total):\n• Daily: 30 min\n",
+   "plain": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\nolhar logs | timebox: 15 min\nFim do dia: Investigar o erro\nValidação: a\nT | timebox: 15 min\nFim do dia: Investigar o erro e publicar um documento com causa, evidência e correção\nValidação: a\nT | timebox: 15 min\nFim do dia: estou aguardando aprovação\nValidação: a\nT | timebox: 15 min\nFim do dia: Pronto.\nValidação: a\nT | timebox: 15 min\nFim do dia: acesso liberado\nValidação: a\nReuniões (30 min no total):\nDaily: 30 min"
+  },
+  "review": null,
+  "progress": null,
+  "pending": {
+   "general": [
+    {
+     "level": "warn",
+     "text": "Total de 1h45: sobra tempo sem plano (ok se for intencional)."
+    }
+   ],
+   "items": [
+    {
+     "index": 0,
+     "checks": [
+      {
+       "level": "warn",
+       "text": "Sem ticket/PR/link: nomeie o entregável concreto.",
+       "field": "url"
+      },
+      {
+       "level": "warn",
+       "text": "'Fim do dia' descreve uma atividade, não um resultado.",
+       "field": "endState"
+      }
+     ]
+    },
+    {
+     "index": 1,
+     "checks": [
+      {
+       "level": "warn",
+       "text": "Sem ticket/PR/link: nomeie o entregável concreto.",
+       "field": "url"
+      }
+     ]
+    },
+    {
+     "index": 2,
+     "checks": [
+      {
+       "level": "warn",
+       "text": "Sem ticket/PR/link: nomeie o entregável concreto.",
+       "field": "url"
+      },
+      {
+       "level": "warn",
+       "text": "'Fim do dia' parece status/espera; escreva o resultado (e o plano B se não acontecer).",
+       "field": "endState"
+      },
+      {
+       "level": "warn",
+       "text": "Menciona dependência mas não preenche 'Dependência/risco'.",
+       "field": "risk"
+      }
+     ]
+    },
+    {
+     "index": 3,
+     "checks": [
+      {
+       "level": "warn",
+       "text": "Sem ticket/PR/link: nomeie o entregável concreto.",
+       "field": "url"
+      },
+      {
+       "level": "warn",
+       "text": "'Fim do dia' vago demais para verificar.",
+       "field": "endState"
+      }
+     ]
+    },
+    {
+     "index": 4,
+     "checks": [
+      {
+       "level": "warn",
+       "text": "Sem ticket/PR/link: nomeie o entregável concreto.",
+       "field": "url"
+      },
+      {
+       "level": "warn",
+       "text": "Menciona dependência mas não preenche 'Dependência/risco'.",
+       "field": "risk"
+      }
+     ]
+    }
+   ],
+   "count": 6
+  },
+  "checkReview": [
+   {
+    "level": "error",
+    "text": "1. olhar logs: sem status.",
+    "index": 0,
+    "field": "status"
+   },
+   {
+    "level": "error",
+    "text": "2. T: sem status.",
+    "index": 1,
+    "field": "status"
+   },
+   {
+    "level": "error",
+    "text": "3. T: sem status.",
+    "index": 2,
+    "field": "status"
+   },
+   {
+    "level": "error",
+    "text": "4. T: sem status.",
+    "index": 3,
+    "field": "status"
+   },
+   {
+    "level": "error",
+    "text": "5. T: sem status.",
+    "index": 4,
+    "field": "status"
+   }
+  ],
+  "todo": {
+   "done": 0,
+   "total": 5,
+   "doneMin": 0,
+   "totalMin": 75
+  }
+ },
+ "too_much": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\",\n  \"items\": [\n    {\n      \"title\": \"ABC-0\",\n      \"url\": \"https://example.com/browse/ABC-123?a=1&b=\\\"2\\\"\",\n      \"timeboxMin\": 150,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"PR aberto com o `export.rs` e testes verdes\",\n      \"validation\": \"CI verde no PR\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"ABC-1\",\n      \"url\": \"https://example.com/browse/ABC-123?a=1&b=\\\"2\\\"\",\n      \"timeboxMin\": 150,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"PR aberto com o `export.rs` e testes verdes\",\n      \"validation\": \"CI verde no PR\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"ABC-2\",\n      \"url\": \"https://example.com/browse/ABC-123?a=1&b=\\\"2\\\"\",\n      \"timeboxMin\": 150,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"PR aberto com o `export.rs` e testes verdes\",\n      \"validation\": \"CI verde no PR\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"ABC-3\",\n      \"url\": \"https://example.com/browse/ABC-123?a=1&b=\\\"2\\\"\",\n      \"timeboxMin\": 150,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"PR aberto com o `export.rs` e testes verdes\",\n      \"validation\": \"CI verde no PR\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"ABC-4\",\n      \"url\": \"https://example.com/browse/ABC-123?a=1&b=\\\"2\\\"\",\n      \"timeboxMin\": 150,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"PR aberto com o `export.rs` e testes verdes\",\n      \"validation\": \"CI verde no PR\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"ABC-5\",\n      \"url\": \"https://example.com/browse/ABC-123?a=1&b=\\\"2\\\"\",\n      \"timeboxMin\": 150,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"PR aberto com o `export.rs` e testes verdes\",\n      \"validation\": \"CI verde no PR\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"ABC-6\",\n      \"url\": \"https://example.com/browse/ABC-123?a=1&b=\\\"2\\\"\",\n      \"timeboxMin\": 150,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"PR aberto com o `export.rs` e testes verdes\",\n      \"validation\": \"CI verde no PR\",\n      \"risk\": \"\"\n    }\n  ],\n  \"meetings\": [\n    {\n      \"name\": \"Daily\",\n      \"minutes\": 30\n    }\n  ],\n  \"review\": {\n    \"items\": [\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      }\n    ],\n    \"unplanned\": \"\",\n    \"learning\": \"\"\n  }\n}",
+  "plan": {
+   "html": "<div>Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:</div><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-0</a> | timebox: 2h30<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>PR aberto com o <code>export.rs</code> e testes verdes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>CI verde no PR</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-1</a> | timebox: 2h30<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>PR aberto com o <code>export.rs</code> e testes verdes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>CI verde no PR</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-2</a> | timebox: 2h30<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>PR aberto com o <code>export.rs</code> e testes verdes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>CI verde no PR</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-3</a> | timebox: 2h30<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>PR aberto com o <code>export.rs</code> e testes verdes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>CI verde no PR</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-4</a> | timebox: 2h30<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>PR aberto com o <code>export.rs</code> e testes verdes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>CI verde no PR</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-5</a> | timebox: 2h30<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>PR aberto com o <code>export.rs</code> e testes verdes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>CI verde no PR</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-6</a> | timebox: 2h30<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>PR aberto com o <code>export.rs</code> e testes verdes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>CI verde no PR</li></ul></li></ol><div>Reuniões (30 min no total):</div><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Daily: 30 min</li></ul>",
+   "mrkdwn": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\n\n1. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-0> | timebox: 2h30\n    • *Fim do dia:* PR aberto com o `export.rs` e testes verdes\n    • *Validação:* CI verde no PR\n2. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-1> | timebox: 2h30\n    • *Fim do dia:* PR aberto com o `export.rs` e testes verdes\n    • *Validação:* CI verde no PR\n3. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-2> | timebox: 2h30\n    • *Fim do dia:* PR aberto com o `export.rs` e testes verdes\n    • *Validação:* CI verde no PR\n4. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-3> | timebox: 2h30\n    • *Fim do dia:* PR aberto com o `export.rs` e testes verdes\n    • *Validação:* CI verde no PR\n5. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-4> | timebox: 2h30\n    • *Fim do dia:* PR aberto com o `export.rs` e testes verdes\n    • *Validação:* CI verde no PR\n6. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-5> | timebox: 2h30\n    • *Fim do dia:* PR aberto com o `export.rs` e testes verdes\n    • *Validação:* CI verde no PR\n7. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-6> | timebox: 2h30\n    • *Fim do dia:* PR aberto com o `export.rs` e testes verdes\n    • *Validação:* CI verde no PR\n\nReuniões (30 min no total):\n• Daily: 30 min\n",
+   "plain": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\nABC-0 | timebox: 2h30\nFim do dia: PR aberto com o export.rs e testes verdes\nValidação: CI verde no PR\nABC-1 | timebox: 2h30\nFim do dia: PR aberto com o export.rs e testes verdes\nValidação: CI verde no PR\nABC-2 | timebox: 2h30\nFim do dia: PR aberto com o export.rs e testes verdes\nValidação: CI verde no PR\nABC-3 | timebox: 2h30\nFim do dia: PR aberto com o export.rs e testes verdes\nValidação: CI verde no PR\nABC-4 | timebox: 2h30\nFim do dia: PR aberto com o export.rs e testes verdes\nValidação: CI verde no PR\nABC-5 | timebox: 2h30\nFim do dia: PR aberto com o export.rs e testes verdes\nValidação: CI verde no PR\nABC-6 | timebox: 2h30\nFim do dia: PR aberto com o export.rs e testes verdes\nValidação: CI verde no PR\nReuniões (30 min no total):\nDaily: 30 min"
+  },
+  "review": null,
+  "progress": null,
+  "pending": {
+   "general": [
+    {
+     "level": "warn",
+     "text": "Total de 18h: não cabe em um dia de trabalho."
+    },
+    {
+     "level": "warn",
+     "text": "Muitos itens: priorize e corte o que não cabe hoje."
+    }
+   ],
+   "items": [],
+   "count": 2
+  },
+  "checkReview": [
+   {
+    "level": "error",
+    "text": "1. ABC-0: sem status.",
+    "index": 0,
+    "field": "status"
+   },
+   {
+    "level": "error",
+    "text": "2. ABC-1: sem status.",
+    "index": 1,
+    "field": "status"
+   },
+   {
+    "level": "error",
+    "text": "3. ABC-2: sem status.",
+    "index": 2,
+    "field": "status"
+   },
+   {
+    "level": "error",
+    "text": "4. ABC-3: sem status.",
+    "index": 3,
+    "field": "status"
+   },
+   {
+    "level": "error",
+    "text": "5. ABC-4: sem status.",
+    "index": 4,
+    "field": "status"
+   },
+   {
+    "level": "error",
+    "text": "6. ABC-5: sem status.",
+    "index": 5,
+    "field": "status"
+   },
+   {
+    "level": "error",
+    "text": "7. ABC-6: sem status.",
+    "index": 6,
+    "field": "status"
+   }
+  ],
+  "todo": {
+   "done": 0,
+   "total": 7,
+   "doneMin": 0,
+   "totalMin": 1050
+  }
+ },
+ "meetings_only": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\",\n  \"items\": [],\n  \"meetings\": [\n    {\n      \"name\": \"Planning\",\n      \"minutes\": 120\n    }\n  ],\n  \"review\": {\n    \"items\": [],\n    \"unplanned\": \"\",\n    \"learning\": \"\"\n  }\n}",
+  "plan": {
+   "html": "<div>Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:</div><div>Reuniões (2h no total):</div><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Planning: 2h</li></ul>",
+   "mrkdwn": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\n\nReuniões (2h no total):\n• Planning: 2h\n",
+   "plain": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\nReuniões (2h no total):\nPlanning: 2h"
+  },
+  "review": null,
+  "progress": null,
+  "pending": {
+   "general": [
+    {
+     "level": "warn",
+     "text": "Total de 2h: sobra tempo sem plano (ok se for intencional)."
+    },
+    {
+     "level": "error",
+     "text": "Nenhum item no plano: adicione ao menos um item de trabalho."
+    }
+   ],
+   "items": [],
+   "count": 2
+  },
+  "checkReview": [
+   {
+    "level": "error",
+    "text": "Nenhum item com título no plano: não há o que revisar."
+   }
+  ],
+  "todo": {
+   "done": 0,
+   "total": 0,
+   "doneMin": 0,
+   "totalMin": 0
+  }
+ },
+ "review_mixed": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\",\n  \"items\": [\n    {\n      \"title\": \"ABC-123: exportar relatório\",\n      \"url\": \"https://example.com/browse/ABC-123?a=1&b=\\\"2\\\"\",\n      \"timeboxMin\": 150,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"PR aberto com o `export.rs` e testes verdes\",\n      \"validation\": \"CI verde no PR\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"Migrar deploy (fase 2)\",\n      \"url\": \"example.com/pr/9\",\n      \"timeboxMin\": 60,\n      \"carryOver\": true,\n      \"alreadyDone\": \"fase 1 em prod\",\n      \"endState\": \"Se aprovado até 14h: em produção; se não, runbook revisado\",\n      \"validation\": \"página <status> & log\\nsegunda linha\",\n      \"risk\": \"depende do time de infra\"\n    },\n    {\n      \"title\": \"Uma tarefa com um título bem longo que precisa ser cortado no meio\",\n      \"url\": \"\",\n      \"timeboxMin\": 0,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"\",\n      \"validation\": \"\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"Sem status\",\n      \"url\": \"\",\n      \"timeboxMin\": 0,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"\",\n      \"validation\": \"\",\n      \"risk\": \"\"\n    }\n  ],\n  \"meetings\": [\n    {\n      \"name\": \"Daily\",\n      \"minutes\": 30\n    }\n  ],\n  \"review\": {\n    \"items\": [\n      {\n        \"status\": \"done\",\n        \"note\": \"PR #12 com merge\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"partial\",\n        \"note\": \"faltou o deploy\",\n        \"next\": \"deploy amanhã 10h\"\n      },\n      {\n        \"status\": \"not_done\",\n        \"note\": \"\",\n        \"next\": \"remarcar\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      }\n    ],\n    \"unplanned\": \"incidente, 1h\",\n    \"learning\": \"reservar folga\"\n  }\n}",
+  "plan": {
+   "html": "<div>Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:</div><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a> | timebox: 2h30<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>PR aberto com o <code>export.rs</code> e testes verdes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>CI verde no PR</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/pr/9\" data-stringify-link=\"https://example.com/pr/9\">Migrar deploy (fase 2)</a> | timebox: 1h<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Já feito: </b>fase 1 em prod</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>Se aprovado até 14h: em produção; se não, runbook revisado</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>página &lt;status&gt; &amp; log<br>segunda linha</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Dependência/risco: </b>depende do time de infra</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Uma tarefa com um título bem longo que precisa ser cortado no meio</li><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Sem status</li></ol><div>Reuniões (30 min no total):</div><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Daily: 30 min</li></ul>",
+   "mrkdwn": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\n\n1. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório> | timebox: 2h30\n    • *Fim do dia:* PR aberto com o `export.rs` e testes verdes\n    • *Validação:* CI verde no PR\n2. <example.com/pr/9|Migrar deploy (fase 2)> | timebox: 1h\n    • *Já feito:* fase 1 em prod\n    • *Fim do dia:* Se aprovado até 14h: em produção; se não, runbook revisado\n    • *Validação:* página <status> & log\nsegunda linha\n    • *Dependência/risco:* depende do time de infra\n3. Uma tarefa com um título bem longo que precisa ser cortado no meio\n4. Sem status\n\nReuniões (30 min no total):\n• Daily: 30 min\n",
+   "plain": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\nABC-123: exportar relatório | timebox: 2h30\nFim do dia: PR aberto com o export.rs e testes verdes\nValidação: CI verde no PR\nMigrar deploy (fase 2) | timebox: 1h\nJá feito: fase 1 em prod\nFim do dia: Se aprovado até 14h: em produção; se não, runbook revisado\nValidação: página <status> & log\nsegunda linha\nDependência/risco: depende do time de infra\nUma tarefa com um título bem longo que precisa ser cortado no meio\nSem status\nReuniões (30 min no total):\nDaily: 30 min"
+  },
+  "review": {
+   "html": "<p>Revisão do dia:</p><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a>: ✅ feito — PR #12 com merge</li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/pr/9\" data-stringify-link=\"https://example.com/pr/9\">Migrar deploy (fase 2)</a>: ⏳ parcial — faltou o deploy Próximo passo: deploy amanhã 10h</li><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Uma tarefa com um título bem longo que precisa ser cortado no meio: ❌ não feito Próximo passo: remarcar</li></ol><p><b>Não planejado: </b>incidente, 1h</p><p><b>Aprendizado: </b>reservar folga</p>",
+   "mrkdwn": "Revisão do dia:\n1. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório>: ✅ feito — PR #12 com merge\n2. <example.com/pr/9|Migrar deploy (fase 2)>: ⏳ parcial — faltou o deploy Próximo passo: deploy amanhã 10h\n3. Uma tarefa com um título bem longo que precisa ser cortado no meio: ❌ não feito Próximo passo: remarcar\n\n*Não planejado:* incidente, 1h\n*Aprendizado:* reservar folga\n",
+   "plain": "Revisão do dia:\n\nABC-123: exportar relatório: ✅ feito — PR #12 com merge\nMigrar deploy (fase 2): ⏳ parcial — faltou o deploy Próximo passo: deploy amanhã 10h\nUma tarefa com um título bem longo que precisa ser cortado no meio: ❌ não feito Próximo passo: remarcar\nNão planejado: incidente, 1h\n\nAprendizado: reservar folga"
+  },
+  "progress": {
+   "html": "<p>Atualização do plano:</p><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a>: ✅ feito</li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/pr/9\" data-stringify-link=\"https://example.com/pr/9\">Migrar deploy (fase 2)</a>: ⏳ parcial</li><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Uma tarefa com um título bem longo que precisa ser cortado no meio: ❌ não feito</li></ul>",
+   "mrkdwn": "Atualização do plano:\n\n• <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório>: ✅ feito\n• <example.com/pr/9|Migrar deploy (fase 2)>: ⏳ parcial\n• Uma tarefa com um título bem longo que precisa ser cortado no meio: ❌ não feito\n",
+   "plain": "Atualização do plano:\n\nABC-123: exportar relatório: ✅ feito\nMigrar deploy (fase 2): ⏳ parcial\nUma tarefa com um título bem longo que precisa ser cortado no meio: ❌ não feito"
+  },
+  "pending": {
+   "general": [
+    {
+     "level": "warn",
+     "text": "Total de 4h: sobra tempo sem plano (ok se for intencional)."
+    }
+   ],
+   "items": [
+    {
+     "index": 2,
+     "checks": [
+      {
+       "level": "warn",
+       "text": "Sem ticket/PR/link: nomeie o entregável concreto.",
+       "field": "url"
+      },
+      {
+       "level": "error",
+       "text": "Falta o 'Fim do dia' (estado final esperado hoje).",
+       "field": "endState"
+      },
+      {
+       "level": "error",
+       "text": "Falta 'Validação' (como alguém confere amanhã).",
+       "field": "validation"
+      },
+      {
+       "level": "error",
+       "text": "Falta timebox.",
+       "field": "timeboxMin"
+      }
+     ]
+    },
+    {
+     "index": 3,
+     "checks": [
+      {
+       "level": "warn",
+       "text": "Sem ticket/PR/link: nomeie o entregável concreto.",
+       "field": "url"
+      },
+      {
+       "level": "error",
+       "text": "Falta o 'Fim do dia' (estado final esperado hoje).",
+       "field": "endState"
+      },
+      {
+       "level": "error",
+       "text": "Falta 'Validação' (como alguém confere amanhã).",
+       "field": "validation"
+      },
+      {
+       "level": "error",
+       "text": "Falta timebox.",
+       "field": "timeboxMin"
+      }
+     ]
+    }
+   ],
+   "count": 3
+  },
+  "checkReview": [
+   {
+    "level": "warn",
+    "text": "3. Uma tarefa com um título bem longo que…: diga o que mudou, por quê, e o próximo passo.",
+    "index": 2,
+    "field": "note"
+   },
+   {
+    "level": "error",
+    "text": "4. Sem status: sem status.",
+    "index": 3,
+    "field": "status"
+   }
+  ],
+  "todo": {
+   "done": 1,
+   "total": 4,
+   "doneMin": 150,
+   "totalMin": 210
+  }
+ },
+ "review_no_evidence": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\",\n  \"reviewHeading\": \"  Fechamento do dia: \",\n  \"items\": [\n    {\n      \"title\": \"ABC-123: exportar relatório\",\n      \"url\": \"https://example.com/browse/ABC-123?a=1&b=\\\"2\\\"\",\n      \"timeboxMin\": 150,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"PR aberto com o `export.rs` e testes verdes\",\n      \"validation\": \"CI verde no PR\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"Migrar deploy (fase 2)\",\n      \"url\": \"example.com/pr/9\",\n      \"timeboxMin\": 60,\n      \"carryOver\": true,\n      \"alreadyDone\": \"fase 1 em prod\",\n      \"endState\": \"Se aprovado até 14h: em produção; se não, runbook revisado\",\n      \"validation\": \"página <status> & log\\nsegunda linha\",\n      \"risk\": \"depende do time de infra\"\n    }\n  ],\n  \"meetings\": [\n    {\n      \"name\": \"Daily\",\n      \"minutes\": 30\n    }\n  ],\n  \"review\": {\n    \"items\": [\n      {\n        \"status\": \"done\",\n        \"note\": \"feito\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"not_done\",\n        \"note\": \"\",\n        \"next\": \"\"\n      }\n    ],\n    \"unplanned\": \"\",\n    \"learning\": \"\"\n  }\n}",
+  "plan": {
+   "html": "<div>Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:</div><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a> | timebox: 2h30<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>PR aberto com o <code>export.rs</code> e testes verdes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>CI verde no PR</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/pr/9\" data-stringify-link=\"https://example.com/pr/9\">Migrar deploy (fase 2)</a> | timebox: 1h<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Já feito: </b>fase 1 em prod</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>Se aprovado até 14h: em produção; se não, runbook revisado</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>página &lt;status&gt; &amp; log<br>segunda linha</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Dependência/risco: </b>depende do time de infra</li></ul></li></ol><div>Reuniões (30 min no total):</div><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Daily: 30 min</li></ul>",
+   "mrkdwn": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\n\n1. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório> | timebox: 2h30\n    • *Fim do dia:* PR aberto com o `export.rs` e testes verdes\n    • *Validação:* CI verde no PR\n2. <example.com/pr/9|Migrar deploy (fase 2)> | timebox: 1h\n    • *Já feito:* fase 1 em prod\n    • *Fim do dia:* Se aprovado até 14h: em produção; se não, runbook revisado\n    • *Validação:* página <status> & log\nsegunda linha\n    • *Dependência/risco:* depende do time de infra\n\nReuniões (30 min no total):\n• Daily: 30 min\n",
+   "plain": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\nABC-123: exportar relatório | timebox: 2h30\nFim do dia: PR aberto com o export.rs e testes verdes\nValidação: CI verde no PR\nMigrar deploy (fase 2) | timebox: 1h\nJá feito: fase 1 em prod\nFim do dia: Se aprovado até 14h: em produção; se não, runbook revisado\nValidação: página <status> & log\nsegunda linha\nDependência/risco: depende do time de infra\nReuniões (30 min no total):\nDaily: 30 min"
+  },
+  "review": {
+   "html": "<p>Fechamento do dia:</p><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a>: ✅ feito — feito</li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/pr/9\" data-stringify-link=\"https://example.com/pr/9\">Migrar deploy (fase 2)</a>: ❌ não feito</li></ol>",
+   "mrkdwn": "Fechamento do dia:\n1. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório>: ✅ feito — feito\n2. <example.com/pr/9|Migrar deploy (fase 2)>: ❌ não feito\n",
+   "plain": "Fechamento do dia:\n\nABC-123: exportar relatório: ✅ feito — feito\nMigrar deploy (fase 2): ❌ não feito"
+  },
+  "progress": {
+   "html": "<p>Atualização do plano:</p><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a>: ✅ feito</li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/pr/9\" data-stringify-link=\"https://example.com/pr/9\">Migrar deploy (fase 2)</a>: ❌ não feito</li></ul>",
+   "mrkdwn": "Atualização do plano:\n\n• <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório>: ✅ feito\n• <example.com/pr/9|Migrar deploy (fase 2)>: ❌ não feito\n",
+   "plain": "Atualização do plano:\n\nABC-123: exportar relatório: ✅ feito\nMigrar deploy (fase 2): ❌ não feito"
+  },
+  "pending": {
+   "general": [
+    {
+     "level": "warn",
+     "text": "Total de 4h: sobra tempo sem plano (ok se for intencional)."
+    }
+   ],
+   "items": [],
+   "count": 1
+  },
+  "checkReview": [
+   {
+    "level": "warn",
+    "text": "1. ABC-123: exportar relatório: adicione a evidência (link do PR/ticket/deploy).",
+    "index": 0,
+    "field": "note"
+   },
+   {
+    "level": "warn",
+    "text": "2. Migrar deploy (fase 2): diga o que mudou, por quê, e o próximo passo.",
+    "index": 1,
+    "field": "note"
+   },
+   {
+    "level": "warn",
+    "text": "Houve desvio: adicione um aprendizado para o próximo plano.",
+    "field": "learning"
+   }
+  ],
+  "todo": {
+   "done": 1,
+   "total": 2,
+   "doneMin": 150,
+   "totalMin": 210
+  }
+ },
+ "review_done": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\",\n  \"reviewHeading\": \"\",\n  \"items\": [\n    {\n      \"title\": \"ABC-123: exportar relatório\",\n      \"url\": \"https://example.com/browse/ABC-123?a=1&b=\\\"2\\\"\",\n      \"timeboxMin\": 150,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"PR aberto com o `export.rs` e testes verdes\",\n      \"validation\": \"CI verde no PR\",\n      \"risk\": \"\"\n    }\n  ],\n  \"meetings\": [\n    {\n      \"name\": \"Daily\",\n      \"minutes\": 30\n    }\n  ],\n  \"review\": {\n    \"items\": [\n      {\n        \"status\": \"done\",\n        \"note\": \"https://example.com/pr/1\",\n        \"next\": \"ignorado\"\n      }\n    ],\n    \"unplanned\": \"\",\n    \"learning\": \"\"\n  }\n}",
+  "plan": {
+   "html": "<div>Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:</div><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a> | timebox: 2h30<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>PR aberto com o <code>export.rs</code> e testes verdes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>CI verde no PR</li></ul></li></ol><div>Reuniões (30 min no total):</div><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Daily: 30 min</li></ul>",
+   "mrkdwn": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\n\n1. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório> | timebox: 2h30\n    • *Fim do dia:* PR aberto com o `export.rs` e testes verdes\n    • *Validação:* CI verde no PR\n\nReuniões (30 min no total):\n• Daily: 30 min\n",
+   "plain": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\nABC-123: exportar relatório | timebox: 2h30\nFim do dia: PR aberto com o export.rs e testes verdes\nValidação: CI verde no PR\nReuniões (30 min no total):\nDaily: 30 min"
+  },
+  "review": {
+   "html": "<ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a>: ✅ feito — https://example.com/pr/1</li></ol>",
+   "mrkdwn": "1. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório>: ✅ feito — https://example.com/pr/1\n",
+   "plain": "ABC-123: exportar relatório: ✅ feito — https://example.com/pr/1"
+  },
+  "progress": {
+   "html": "<p>Atualização do plano:</p><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a>: ✅ feito</li></ul>",
+   "mrkdwn": "Atualização do plano:\n\n• <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório>: ✅ feito\n",
+   "plain": "Atualização do plano:\n\nABC-123: exportar relatório: ✅ feito"
+  },
+  "pending": {
+   "general": [
+    {
+     "level": "warn",
+     "text": "Total de 3h: sobra tempo sem plano (ok se for intencional)."
+    }
+   ],
+   "items": [],
+   "count": 1
+  },
+  "checkReview": [
+   {
+    "level": "ok",
+    "text": "Revisão completa."
+   }
+  ],
+  "todo": {
+   "done": 1,
+   "total": 1,
+   "doneMin": 150,
+   "totalMin": 150
+  }
+ },
+ "review_tail_only": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\",\n  \"items\": [\n    {\n      \"title\": \"ABC-123: exportar relatório\",\n      \"url\": \"https://example.com/browse/ABC-123?a=1&b=\\\"2\\\"\",\n      \"timeboxMin\": 150,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"PR aberto com o `export.rs` e testes verdes\",\n      \"validation\": \"CI verde no PR\",\n      \"risk\": \"\"\n    }\n  ],\n  \"meetings\": [\n    {\n      \"name\": \"Daily\",\n      \"minutes\": 30\n    }\n  ],\n  \"review\": {\n    \"items\": [\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      }\n    ],\n    \"unplanned\": \"suporte\\nao time\",\n    \"learning\": \"\"\n  }\n}",
+  "plan": {
+   "html": "<div>Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:</div><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a> | timebox: 2h30<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>PR aberto com o <code>export.rs</code> e testes verdes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>CI verde no PR</li></ul></li></ol><div>Reuniões (30 min no total):</div><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Daily: 30 min</li></ul>",
+   "mrkdwn": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\n\n1. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório> | timebox: 2h30\n    • *Fim do dia:* PR aberto com o `export.rs` e testes verdes\n    • *Validação:* CI verde no PR\n\nReuniões (30 min no total):\n• Daily: 30 min\n",
+   "plain": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\nABC-123: exportar relatório | timebox: 2h30\nFim do dia: PR aberto com o export.rs e testes verdes\nValidação: CI verde no PR\nReuniões (30 min no total):\nDaily: 30 min"
+  },
+  "review": {
+   "html": "<p>Revisão do dia:</p><p><b>Não planejado: </b>suporte<br>ao time</p>",
+   "mrkdwn": "Revisão do dia:\n*Não planejado:* suporte\nao time\n",
+   "plain": "Revisão do dia:\n\nNão planejado: suporte\nao time"
+  },
+  "progress": null,
+  "pending": {
+   "general": [
+    {
+     "level": "warn",
+     "text": "Total de 3h: sobra tempo sem plano (ok se for intencional)."
+    }
+   ],
+   "items": [],
+   "count": 1
+  },
+  "checkReview": [
+   {
+    "level": "error",
+    "text": "1. ABC-123: exportar relatório: sem status.",
+    "index": 0,
+    "field": "status"
+   }
+  ],
+  "todo": {
+   "done": 0,
+   "total": 1,
+   "doneMin": 0,
+   "totalMin": 150
+  }
+ },
+ "review_long_word": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\",\n  \"items\": [\n    {\n      \"title\": \"Supercalifragilisticexpialidocious_supercalifragilistic\",\n      \"url\": \"\",\n      \"timeboxMin\": 0,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"\",\n      \"validation\": \"\",\n      \"risk\": \"\"\n    }\n  ],\n  \"meetings\": [\n    {\n      \"name\": \"Daily\",\n      \"minutes\": 30\n    }\n  ],\n  \"review\": {\n    \"items\": [\n      {\n        \"status\": \"partial\",\n        \"note\": \"\",\n        \"next\": \"\"\n      }\n    ],\n    \"unplanned\": \"\",\n    \"learning\": \"\"\n  }\n}",
+  "plan": {
+   "html": "<div>Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:</div><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Supercalifragilisticexpialidocious_supercalifragilistic</li></ol><div>Reuniões (30 min no total):</div><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Daily: 30 min</li></ul>",
+   "mrkdwn": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\n\n1. Supercalifragilisticexpialidocious_supercalifragilistic\n\nReuniões (30 min no total):\n• Daily: 30 min\n",
+   "plain": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\nSupercalifragilisticexpialidocious_supercalifragilistic\nReuniões (30 min no total):\nDaily: 30 min"
+  },
+  "review": {
+   "html": "<p>Revisão do dia:</p><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Supercalifragilisticexpialidocious_supercalifragilistic: ⏳ parcial</li></ol>",
+   "mrkdwn": "Revisão do dia:\n1. Supercalifragilisticexpialidocious_supercalifragilistic: ⏳ parcial\n",
+   "plain": "Revisão do dia:\n\nSupercalifragilisticexpialidocious_supercalifragilistic: ⏳ parcial"
+  },
+  "progress": {
+   "html": "<p>Atualização do plano:</p><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Supercalifragilisticexpialidocious_supercalifragilistic: ⏳ parcial</li></ul>",
+   "mrkdwn": "Atualização do plano:\n\n• Supercalifragilisticexpialidocious_supercalifragilistic: ⏳ parcial\n",
+   "plain": "Atualização do plano:\n\nSupercalifragilisticexpialidocious_supercalifragilistic: ⏳ parcial"
+  },
+  "pending": {
+   "general": [
+    {
+     "level": "warn",
+     "text": "Total de 30 min: sobra tempo sem plano (ok se for intencional)."
+    }
+   ],
+   "items": [
+    {
+     "index": 0,
+     "checks": [
+      {
+       "level": "error",
+       "text": "Falta o 'Fim do dia' (estado final esperado hoje).",
+       "field": "endState"
+      },
+      {
+       "level": "error",
+       "text": "Falta 'Validação' (como alguém confere amanhã).",
+       "field": "validation"
+      },
+      {
+       "level": "error",
+       "text": "Falta timebox.",
+       "field": "timeboxMin"
+      }
+     ]
+    }
+   ],
+   "count": 2
+  },
+  "checkReview": [
+   {
+    "level": "warn",
+    "text": "1. Supercalifragilisticexpialidocious_super…: diga o que mudou, por quê, e o próximo passo.",
+    "index": 0,
+    "field": "note"
+   },
+   {
+    "level": "warn",
+    "text": "Houve desvio: adicione um aprendizado para o próximo plano.",
+    "field": "learning"
+   }
+  ],
+  "todo": {
+   "done": 0,
+   "total": 1,
+   "doneMin": 0,
+   "totalMin": 0
+  }
+ },
+ "progress": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\",\n  \"updateHeading\": \"Parcial:\",\n  \"items\": [\n    {\n      \"title\": \"ABC-123: exportar relatório\",\n      \"url\": \"https://example.com/browse/ABC-123?a=1&b=\\\"2\\\"\",\n      \"timeboxMin\": 150,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"PR aberto com o `export.rs` e testes verdes\",\n      \"validation\": \"CI verde no PR\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"Migrar deploy (fase 2)\",\n      \"url\": \"example.com/pr/9\",\n      \"timeboxMin\": 60,\n      \"carryOver\": true,\n      \"alreadyDone\": \"fase 1 em prod\",\n      \"endState\": \"Se aprovado até 14h: em produção; se não, runbook revisado\",\n      \"validation\": \"página <status> & log\\nsegunda linha\",\n      \"risk\": \"depende do time de infra\"\n    },\n    {\n      \"title\": \"Excluído\",\n      \"url\": \"\",\n      \"timeboxMin\": 0,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"\",\n      \"validation\": \"\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"Nada\",\n      \"url\": \"\",\n      \"timeboxMin\": 0,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"\",\n      \"validation\": \"\",\n      \"risk\": \"\"\n    },\n    {\n      \"title\": \"Só nota\",\n      \"url\": \"\",\n      \"timeboxMin\": 0,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"\",\n      \"validation\": \"\",\n      \"risk\": \"\"\n    }\n  ],\n  \"meetings\": [\n    {\n      \"name\": \"Daily\",\n      \"minutes\": 30\n    }\n  ],\n  \"review\": {\n    \"items\": [\n      {\n        \"subtasks\": [\n          {\n            \"id\": \"a\",\n            \"title\": \" escrever testes \",\n            \"done\": true\n          },\n          {\n            \"id\": \"b\",\n            \"title\": \"abrir PR\",\n            \"done\": false\n          },\n          {\n            \"id\": \"c\",\n            \"title\": \"  \",\n            \"done\": false\n          }\n        ],\n        \"progressNote\": \" quase lá \",\n        \"status\": \"done\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"partial\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"excludeFromUpdate\": true,\n        \"status\": \"done\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      },\n      {\n        \"progressNote\": \"aguardando `CR`\",\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      }\n    ],\n    \"unplanned\": \"\",\n    \"learning\": \"\"\n  }\n}",
+  "plan": {
+   "html": "<div>Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:</div><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a> | timebox: 2h30<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>PR aberto com o <code>export.rs</code> e testes verdes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>CI verde no PR</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/pr/9\" data-stringify-link=\"https://example.com/pr/9\">Migrar deploy (fase 2)</a> | timebox: 1h<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Já feito: </b>fase 1 em prod</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>Se aprovado até 14h: em produção; se não, runbook revisado</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>página &lt;status&gt; &amp; log<br>segunda linha</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Dependência/risco: </b>depende do time de infra</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Excluído</li><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Nada</li><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Só nota</li></ol><div>Reuniões (30 min no total):</div><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Daily: 30 min</li></ul>",
+   "mrkdwn": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\n\n1. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório> | timebox: 2h30\n    • *Fim do dia:* PR aberto com o `export.rs` e testes verdes\n    • *Validação:* CI verde no PR\n2. <example.com/pr/9|Migrar deploy (fase 2)> | timebox: 1h\n    • *Já feito:* fase 1 em prod\n    • *Fim do dia:* Se aprovado até 14h: em produção; se não, runbook revisado\n    • *Validação:* página <status> & log\nsegunda linha\n    • *Dependência/risco:* depende do time de infra\n3. Excluído\n4. Nada\n5. Só nota\n\nReuniões (30 min no total):\n• Daily: 30 min\n",
+   "plain": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\nABC-123: exportar relatório | timebox: 2h30\nFim do dia: PR aberto com o export.rs e testes verdes\nValidação: CI verde no PR\nMigrar deploy (fase 2) | timebox: 1h\nJá feito: fase 1 em prod\nFim do dia: Se aprovado até 14h: em produção; se não, runbook revisado\nValidação: página <status> & log\nsegunda linha\nDependência/risco: depende do time de infra\nExcluído\nNada\nSó nota\nReuniões (30 min no total):\nDaily: 30 min"
+  },
+  "review": {
+   "html": "<p>Revisão do dia:</p><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a>: ✅ feito</li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/pr/9\" data-stringify-link=\"https://example.com/pr/9\">Migrar deploy (fase 2)</a>: ⏳ parcial</li><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Excluído: ✅ feito</li></ol>",
+   "mrkdwn": "Revisão do dia:\n1. <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório>: ✅ feito\n2. <example.com/pr/9|Migrar deploy (fase 2)>: ⏳ parcial\n3. Excluído: ✅ feito\n",
+   "plain": "Revisão do dia:\n\nABC-123: exportar relatório: ✅ feito\nMigrar deploy (fase 2): ⏳ parcial\nExcluído: ✅ feito"
+  },
+  "progress": {
+   "html": "<p>Parcial:</p><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\" data-stringify-link=\"https://example.com/browse/ABC-123?a=1&amp;b=&quot;2&quot;\">ABC-123: exportar relatório</a>: ✅ feito — quase lá<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\">✅ escrever testes</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\">◻️ abrir PR</li></ul></li><li data-stringify-indent=\"0\" data-stringify-border=\"0\"><a href=\"https://example.com/pr/9\" data-stringify-link=\"https://example.com/pr/9\">Migrar deploy (fase 2)</a>: ⏳ parcial</li><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Só nota — aguardando <code>CR</code></li></ul>",
+   "mrkdwn": "Parcial:\n\n• <https://example.com/browse/ABC-123?a=1&b=\"2\"|ABC-123: exportar relatório>: ✅ feito — quase lá\n    • ✅ escrever testes\n    • ◻️ abrir PR\n• <example.com/pr/9|Migrar deploy (fase 2)>: ⏳ parcial\n• Só nota — aguardando `CR`\n",
+   "plain": "Parcial:\n\nABC-123: exportar relatório: ✅ feito — quase lá\n✅ escrever testes\n◻️ abrir PR\nMigrar deploy (fase 2): ⏳ parcial\nSó nota — aguardando CR"
+  },
+  "pending": {
+   "general": [
+    {
+     "level": "warn",
+     "text": "Total de 4h: sobra tempo sem plano (ok se for intencional)."
+    }
+   ],
+   "items": [
+    {
+     "index": 2,
+     "checks": [
+      {
+       "level": "warn",
+       "text": "Sem ticket/PR/link: nomeie o entregável concreto.",
+       "field": "url"
+      },
+      {
+       "level": "error",
+       "text": "Falta o 'Fim do dia' (estado final esperado hoje).",
+       "field": "endState"
+      },
+      {
+       "level": "error",
+       "text": "Falta 'Validação' (como alguém confere amanhã).",
+       "field": "validation"
+      },
+      {
+       "level": "error",
+       "text": "Falta timebox.",
+       "field": "timeboxMin"
+      }
+     ]
+    },
+    {
+     "index": 3,
+     "checks": [
+      {
+       "level": "warn",
+       "text": "Sem ticket/PR/link: nomeie o entregável concreto.",
+       "field": "url"
+      },
+      {
+       "level": "error",
+       "text": "Falta o 'Fim do dia' (estado final esperado hoje).",
+       "field": "endState"
+      },
+      {
+       "level": "error",
+       "text": "Falta 'Validação' (como alguém confere amanhã).",
+       "field": "validation"
+      },
+      {
+       "level": "error",
+       "text": "Falta timebox.",
+       "field": "timeboxMin"
+      }
+     ]
+    },
+    {
+     "index": 4,
+     "checks": [
+      {
+       "level": "warn",
+       "text": "Sem ticket/PR/link: nomeie o entregável concreto.",
+       "field": "url"
+      },
+      {
+       "level": "error",
+       "text": "Falta o 'Fim do dia' (estado final esperado hoje).",
+       "field": "endState"
+      },
+      {
+       "level": "error",
+       "text": "Falta 'Validação' (como alguém confere amanhã).",
+       "field": "validation"
+      },
+      {
+       "level": "error",
+       "text": "Falta timebox.",
+       "field": "timeboxMin"
+      }
+     ]
+    }
+   ],
+   "count": 4
+  },
+  "checkReview": [
+   {
+    "level": "warn",
+    "text": "1. ABC-123: exportar relatório: adicione a evidência (link do PR/ticket/deploy).",
+    "index": 0,
+    "field": "note"
+   },
+   {
+    "level": "warn",
+    "text": "2. Migrar deploy (fase 2): diga o que mudou, por quê, e o próximo passo.",
+    "index": 1,
+    "field": "note"
+   },
+   {
+    "level": "warn",
+    "text": "3. Excluído: adicione a evidência (link do PR/ticket/deploy).",
+    "index": 2,
+    "field": "note"
+   },
+   {
+    "level": "error",
+    "text": "4. Nada: sem status.",
+    "index": 3,
+    "field": "status"
+   },
+   {
+    "level": "error",
+    "text": "5. Só nota: sem status.",
+    "index": 4,
+    "field": "status"
+   },
+   {
+    "level": "warn",
+    "text": "Houve desvio: adicione um aprendizado para o próximo plano.",
+    "field": "learning"
+   }
+  ],
+  "todo": {
+   "done": 2,
+   "total": 5,
+   "doneMin": 150,
+   "totalMin": 210
+  }
+ },
+ "crlf": {
+  "saved": "{\n  \"date\": \"2026-03-10\",\n  \"greeting\": \"Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\",\n  \"items\": [\n    {\n      \"title\": \"CR/LF\",\n      \"url\": \"\",\n      \"timeboxMin\": 120,\n      \"carryOver\": false,\n      \"alreadyDone\": \"\",\n      \"endState\": \"linha 1\\r\\nlinha 2\",\n      \"validation\": \"tab\\te \\\"aspas\\\"\",\n      \"risk\": \"\"\n    }\n  ],\n  \"meetings\": [\n    {\n      \"name\": \"Daily\",\n      \"minutes\": 30\n    }\n  ],\n  \"review\": {\n    \"items\": [\n      {\n        \"status\": \"unset\",\n        \"note\": \"\",\n        \"next\": \"\"\n      }\n    ],\n    \"unplanned\": \"\",\n    \"learning\": \"\"\n  }\n}",
+  "plan": {
+   "html": "<div>Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:</div><ol data-stringify-type=\"ordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">CR/LF | timebox: 2h<ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"1\" data-border=\"0\"><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Fim do dia: </b>linha 1<br>linha 2</li><li data-stringify-indent=\"1\" data-stringify-border=\"0\"><b>Validação: </b>tab\te &quot;aspas&quot;</li></ul></li></ol><div>Reuniões (30 min no total):</div><ul data-stringify-type=\"unordered-list\" data-list-tree=\"true\" data-indent=\"0\" data-border=\"0\"><li data-stringify-indent=\"0\" data-stringify-border=\"0\">Daily: 30 min</li></ul>",
+   "mrkdwn": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\n\n1. CR/LF | timebox: 2h\n    • *Fim do dia:* linha 1\r\nlinha 2\n    • *Validação:* tab\te \"aspas\"\n\nReuniões (30 min no total):\n• Daily: 30 min\n",
+   "plain": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:\nCR/LF | timebox: 2h\nFim do dia: linha 1\nlinha 2\nValidação: tab e \"aspas\"\nReuniões (30 min no total):\nDaily: 30 min"
+  },
+  "review": null,
+  "progress": null,
+  "pending": {
+   "general": [
+    {
+     "level": "warn",
+     "text": "Total de 2h30: sobra tempo sem plano (ok se for intencional)."
+    }
+   ],
+   "items": [],
+   "count": 1
+  },
+  "checkReview": [
+   {
+    "level": "error",
+    "text": "1. CR/LF: sem status.",
+    "index": 0,
+    "field": "status"
+   }
+  ],
+  "todo": {
+   "done": 0,
+   "total": 1,
+   "doneMin": 0,
+   "totalMin": 120
+  }
+ }
+}

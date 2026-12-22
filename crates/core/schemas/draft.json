@@ -1,0 +1,107 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "greeting": {
+      "type": "string",
+      "description": "Opening line; must contain the word 'planejamento'"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Ticket title or short task name"
+          },
+          "url": {
+            "type": "string",
+            "description": "Link to the ticket/PR/doc, or empty string"
+          },
+          "timeboxMin": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Timebox in minutes, 0 if unknown"
+          },
+          "carryOver": {
+            "type": "boolean",
+            "description": "True when the item continues from a previous day"
+          },
+          "alreadyDone": {
+            "type": "string",
+            "description": "What is already done (carry-overs only), or empty string"
+          },
+          "endState": {
+            "type": "string",
+            "description": "Concrete end state expected by the end of today"
+          },
+          "validation": {
+            "type": "string",
+            "description": "How anyone can verify the end state later"
+          },
+          "risk": {
+            "type": "string",
+            "description": "Dependencies, blockers or risks and the fallback, or empty string"
+          }
+        },
+        "required": [
+          "title",
+          "url",
+          "timeboxMin",
+          "carryOver",
+          "alreadyDone",
+          "endState",
+          "validation",
+          "risk"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Work items in priority order"
+    },
+    "meetings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "name",
+          "minutes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Short list, in Portuguese, of what you changed and why"
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Facts you need from the engineer to make the plan strong, in Portuguese"
+    }
+  },
+  "required": [
+    "greeting",
+    "items",
+    "meetings",
+    "changes",
+    "questions"
+  ],
+  "additionalProperties": false
+}
