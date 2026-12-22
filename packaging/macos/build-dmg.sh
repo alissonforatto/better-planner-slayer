@@ -36,7 +36,7 @@ fi
 
 cargo build --release --locked --package plannerslayer --target "$target"
 executable="$target_dir/$target/release/plannerslayer"
-lipo -verify_arch "$arch" "$executable"
+lipo "$executable" -verify_arch "$arch"
 
 mkdir -p dist
 work=$(mktemp -d "$PWD/dist/.macos.XXXXXXXX")

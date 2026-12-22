@@ -47,7 +47,7 @@ jobs:
           - runner: ubuntu-24.04
             platform: linux-amd64
             extension: deb
-          - runner: macos-15
+          - runner: macos-15-intel
             platform: macos-arm64
             extension: dmg
             arch: arm64
