@@ -1,0 +1,25 @@
+# A very long title wraps in every list, open and collapsed, at both widths. Look at the screenshots.
+at 2026-03-10 09:20:00
+plan 2026-03-10 strong
+click label:"Editar item 1: ABC-123: exportar relatório"
+type " com um título muito comprido que precisa quebrar em várias linhas sem nunca passar da borda, inclusive https://example.com/um/caminho/enorme/sem/nenhum/espaco/para/quebrar/aqui/nem/ali/nem/acola/fim"
+wait 1500
+json 2026-03-10.json d.items[0].title.endsWith("/acola/fim")
+screenshot 18-open-1440.png
+resize 480 800
+wait 300
+screenshot 18-open-480.png
+key secondary-2
+wait 300
+screenshot 18-todo-480.png
+key secondary-3
+wait 300
+screenshot 18-review-480.png
+# A restart is what collapses a clean item again.
+key secondary-1
+restart
+expect "expanded":false => label:"Editar item 1: ABC-123: exportar relatório com um título muito comprido que precisa quebrar em várias linhas sem nunca passar da borda, inclusive https://example.com/um/caminho/enorme/sem/nenhum/espaco/para/quebrar/aqui/nem/ali/nem/acola/fim"
+screenshot 18-closed-1440.png
+resize 480 800
+wait 300
+screenshot 18-closed-480.png
