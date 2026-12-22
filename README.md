@@ -28,6 +28,68 @@ packaging/install.sh --autostart
 `--autostart` opens the app at login. Reminders only work while the app is open. Leave the flag out to start it
 yourself, or run `packaging/install.sh --uninstall` to remove it. Your plans are never deleted.
 
+## Build and share releases
+
+The [release workflow](.github/workflows/release.yml) and local builds use the same scripts.
+They write installers to `dist/`. Colleagues do not need Rust to install them.
+
+### Build locally without GitHub Actions
+
+Use stable Rust and run `cargo test --locked --workspace` before packaging.
+The scripts read the workspace version from Cargo by default.
+
+**Ubuntu or Debian on amd64.** Install the dependencies under Install above, then run
+
+```sh
+sudo apt install dpkg-dev python3 clang
+packaging/linux/build-deb.sh
+```
+
+Build on the oldest distribution you intend to support. The package depends on the library
+versions detected on the build machine. To install the downloaded package, run
+`sudo apt install ./plannerslayer-0.1.0-linux-amd64.deb` from the download folder.
+If you used the source installer before, run `packaging/install.sh --uninstall` first
+to remove the old per-user launcher and autostart entry. The package installs a system
+launcher. Enable login startup separately in your desktop settings if you want reminders.
+
+**macOS.** Install full Xcode, Python 3 and Rust via rustup. Build for the current Mac
+with `packaging/macos/build-dmg.sh`. To build both architectures on a Mac, run
+
+```sh
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+packaging/macos/build-dmg.sh 0.1.0 arm64
+packaging/macos/build-dmg.sh 0.1.0 x86_64
+```
+
+Choose arm64 for Apple silicon and x86_64 for Intel. Open the DMG and drag PLANNERSLAYER
+to Applications. The app has an ad hoc signature and no Apple notarization. Gatekeeper
+or company policy may block it.
+
+To share a local build without running Actions, send the installer from `dist/` directly.
+For a checksum file, run `sha256sum *.deb > SHA256SUMS.txt` on Linux or
+`shasum -a 256 *.dmg > SHA256SUMS.txt` on macOS from that folder.
+Pushing a release tag triggers Actions even if you already built the installers locally.
+
+### Build with GitHub Actions
+
+After the workflow lands on the default branch, use **Actions → Release → Run workflow**
+for a test build. Download the three artifacts from the run. This leaves Releases unchanged.
+
+To publish, set the workspace version in `Cargo.toml`, refresh `Cargo.lock` with
+`cargo check --workspace`, and commit both changes. Push the release commit to GitHub.
+For version 0.1.0, run these commands from that commit
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The tag must match the Cargo version exactly and use `vMAJOR.MINOR.PATCH`. The workflow
+runs workspace tests on Linux, builds all three packages, then publishes them with
+`SHA256SUMS.txt` on [GitHub Releases](https://github.com/alissonforatto/better-planner-slayer/releases).
+To check one download, compare its `sha256sum` (Linux) or `shasum -a 256` (macOS)
+output with the matching line in the checksum file.
+
 ## Recurring tasks and meetings
 
 Under **Planejamento** or **Configurações**, open **Tarefas recorrentes** or **Reuniões recorrentes**. Choose **Adicionar recorrência**, enter a name and duration in minutes, and choose a rule.
