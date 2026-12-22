@@ -37,3 +37,10 @@ clip text/plain ^Atualização do plano:.*ABC-123.*escrever testes
 click label:"Remover abrir o PR hoje"
 wait 1500
 json 2026-03-10.json d.review.items[0].subtasks.length === 1
+# A subtask typed and not yet added survives going to another day and back.
+click label:"Nova subtarefa de ABC-123: exportar relatório"
+type revisar o texto
+key secondary-pageup
+expect não\sé\so\sde\shoje => id:not-today
+key secondary-pagedown
+expect revisar\so\stexto => label:"Nova subtarefa de ABC-123: exportar relatório"
