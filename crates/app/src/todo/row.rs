@@ -20,6 +20,7 @@ impl TodoView {
             let open = url.clone();
             pressable(("todo-link", key), format!("Abrir o link: {title}"), cx)
                 .role(Role::Link)
+                .ml(px(-2.))
                 .min_w_0()
                 .text_color(if done { p.subtle } else { p.accented.fg })
                 .on_click(move |_, _, cx| cx.open_url(&open))
@@ -120,6 +121,7 @@ impl TodoView {
                             .when(checked, |this| this.line_through().text_color(p.muted))
                             .child(
                                 Input::new(&field.title.state)
+                                    .bg(p.field)
                                     .aria_label(format!("Subtarefa {}", n + 1))
                                     .text_size(px(13.)),
                             ),
@@ -149,6 +151,7 @@ impl TodoView {
             .child(
                 div().id(("new-subtask", key)).test_support().flex_1().min_w_0().child(
                     Input::new(&row.new.state)
+                        .bg(p.field)
                         .aria_label(format!("Nova subtarefa de {title}"))
                         .text_size(px(13.)),
                 ),
@@ -208,6 +211,7 @@ impl TodoView {
                                 .child(
                                     div().id(("progress-note", key)).test_support().w_full().child(
                                         Textarea::new(&row.note.state)
+                                            .bg(p.field)
                                             .aria_label(format!("Atualização para o Slack do item {}", index + 1))
                                             .text_size(px(13.))
                                             .line_height(px(20.)),

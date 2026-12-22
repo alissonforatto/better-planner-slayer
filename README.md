@@ -17,7 +17,7 @@ It has no phone or LAN access. Keep the web app for that.
 
 ## Install
 
-On Ubuntu or Debian, with [Rust](https://rustup.rs) 1.90 or newer:
+On Ubuntu or Debian, with the current stable [Rust](https://rustup.rs) (tested with 1.100):
 
 ```sh
 sudo apt install build-essential pkg-config libfontconfig-dev libwayland-dev libxkbcommon-dev \
@@ -69,6 +69,7 @@ cargo build -p plannerslayer --features driver
 for s in tools/ui/scenarios/*.txt; do node tools/ui/drive.mjs "$s"; done
 ```
 
-The UI scenarios need `xvfb`, `xclip` and `faketime`.
+The UI scenarios need Node.js, `xvfb`, `xclip`, `xdotool`, `faketime` and `python3-dbus`. They never touch your plans,
+desktop or AI accounts.
 
 Geist is licensed under the SIL Open Font License (`crates/app/assets/fonts/OFL.txt`).

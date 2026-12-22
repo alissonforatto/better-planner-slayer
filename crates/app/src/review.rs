@@ -274,6 +274,7 @@ impl ReviewView {
                             div().w_full().child(field_label(note_label)).child(
                                 div().id(("review-note", key)).test_support().w_full().child(
                                     Textarea::new(&row.note.state)
+                                        .bg(p.field)
                                         .aria_label(format!("{note_label} do item {n}"))
                                         .text_size(px(13.))
                                         .line_height(px(20.)),
@@ -285,6 +286,7 @@ impl ReviewView {
                                 div().w_full().child(field_label("Próximo passo")).child(
                                     div().id(("review-next", key)).test_support().w_full().child(
                                         Input::new(&row.next.state)
+                                            .bg(p.field)
                                             .aria_label(format!("Próximo passo do item {n}"))
                                             .text_size(px(13.)),
                                     ),
@@ -320,11 +322,13 @@ impl ReviewView {
                         .child(div().text_color(p.subtle).child(hint)),
                 )
                 .child(
-                    div()
-                        .id(id)
-                        .test_support()
-                        .w_full()
-                        .child(Textarea::new(&field.state).aria_label(name).text_size(px(13.)).line_height(px(20.))),
+                    div().id(id).test_support().w_full().child(
+                        Textarea::new(&field.state)
+                            .bg(p.field)
+                            .aria_label(name)
+                            .text_size(px(13.))
+                            .line_height(px(20.)),
+                    ),
                 )
         };
         div()

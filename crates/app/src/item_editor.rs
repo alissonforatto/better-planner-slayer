@@ -1,8 +1,8 @@
 //! One work item: a read row while it is clean, the fields while it is blank, failing or being edited.
 
-use gpui_kit::component::Disableable as _;
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputMode, Textarea, TextareaMode};
+use gpui_kit::component::{Disableable as _, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, Context, Div, Entity, FocusHandle, FontWeight, MouseButton, Role, SharedString, Subscription, TestSupportExt as _,
@@ -280,6 +280,7 @@ impl ItemEditor {
             let open = url.clone();
             pressable(("open-link", key), format!("Abrir o link do item {n}: {title}"), cx)
                 .role(Role::Link)
+                .ml(px(-2.))
                 .min_w_0()
                 .underline()
                 .text_decoration_color(p.line_strong)

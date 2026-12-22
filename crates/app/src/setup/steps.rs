@@ -79,7 +79,7 @@ impl SetupView {
                         .id(id)
                         .test_support()
                         .w_full()
-                        .child(Input::new(&field.state).aria_label(name).text_size(px(13.))),
+                        .child(Input::new(&field.state).bg(p.field).aria_label(name).text_size(px(13.))),
                 )
         };
         let note = |text: &'static str| {
@@ -183,7 +183,7 @@ impl SetupView {
                                 .child(login),
                         )
                 }))
-                .child(self.option(Provider::Anthropic, "provider-anthropic", "ANTHROPIC_API_KEY ou ant auth login", false, cx))
+                .child(self.option(Provider::Anthropic, "provider-anthropic", "Usa a variável ANTHROPIC_API_KEY", false, cx))
             })
             .child(div().w_full().text_size(px(13.)).line_height(px(20.)).text_color(p.muted).child(
                 "Rascunhos e avaliações enviam seu plano, notas e contexto disponível ao serviço escolhido. O uso pode consumir sua cota. Não há troca automática de serviço.",

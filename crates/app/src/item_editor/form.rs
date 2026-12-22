@@ -41,9 +41,11 @@ impl ItemEditor {
             .font_weight(FontWeight::SEMIBOLD)
             .child(
                 // Pulls the field's inset back so an open title lines up with a collapsed one.
-                quiet(self.title.is_focused(window, cx), cx).ml(px(-9.)).child(
+                quiet(self.title.is_focused(window, cx), cx).ml(px(-5.)).child(
                     Textarea::new(&self.title.state)
                         .appearance(false)
+                        .xsmall()
+                        .py(px(6.))
                         .aria_label(format!("Título do item {n}"))
                         .text_size(px(15.))
                         .line_height(px(20.)),
@@ -174,6 +176,7 @@ impl ItemEditor {
             chips = chips.child(
                 div().id(("item-minutes", key)).test_support().w(px(80.)).child(
                     Input::new(&self.minutes.state)
+                        .bg(p.field)
                         .id(("minutes-input", key))
                         .aria_label(format!("Timebox do item {n} em minutos"))
                         .h(px(28.))
@@ -205,7 +208,13 @@ impl ItemEditor {
                 .id((id, key))
                 .test_support()
                 .w_full()
-                .child(Textarea::new(&field.state).aria_label(name).text_size(px(13.)).line_height(px(20.)))
+                .child(
+                    Textarea::new(&field.state)
+                        .bg(p.field)
+                        .aria_label(name)
+                        .text_size(px(13.))
+                        .line_height(px(20.)),
+                )
                 .into_any_element()
         };
 

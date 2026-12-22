@@ -130,6 +130,7 @@ impl PlanView {
                             .child(
                                 div().id(("meeting-name", key)).test_support().flex_1().min_w_0().child(
                                     Input::new(&row.name.state)
+                                        .bg(p.field)
                                         .id(("meeting-name-input", key))
                                         .aria_label(format!("Nome da reunião {n}"))
                                         .text_size(px(13.)),
@@ -138,6 +139,7 @@ impl PlanView {
                             .child(
                                 div().id(("meeting-minutes", key)).test_support().w(px(88.)).child(
                                     Input::new(&row.minutes.state)
+                                        .bg(p.field)
                                         .id(("meeting-minutes-input", key))
                                         .aria_label(format!("Minutos da reunião {n}"))
                                         .text_size(px(13.)),
@@ -272,6 +274,7 @@ impl PlanView {
                 .child(
                     div().id("draft-notes").test_support().child(
                         Textarea::new(&self.notes.state)
+                            .bg(p.field)
                             .aria_label("Notas para o rascunho com IA")
                             .text_size(px(13.))
                             .line_height(px(20.)),

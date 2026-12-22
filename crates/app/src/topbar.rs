@@ -7,8 +7,8 @@ use gpui_kit::component::calendar::Calendar;
 use gpui_kit::component::popover::Popover;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Context, Div, FocusHandle, FontWeight, KeyDownEvent, Role, SharedString, Stateful, TestSupportExt as _, Window, div, img,
-    px,
+    AnyElement, Context, Decorations, Div, FocusHandle, FontWeight, KeyDownEvent, Role, SharedString, Stateful, TestSupportExt as _,
+    Window, div, img, px,
 };
 use planner_core::clock::{DeadlineState, fmt_day_long, fmt_day_short};
 use planner_core::settings::ThemeChoice;
@@ -16,8 +16,11 @@ use planner_core::settings::ThemeChoice;
 use crate::document::SaveState;
 use crate::keys::{GoToday, NextDay, OpenSettings, PreviousDay, SaveNow, TabHistory, TabPlan, TabReview, TabTodo};
 use crate::theme::{Palette, Tone};
-use crate::widgets::{Kind, icon, icon_button, label, pressable, text_button, with_shortcut};
+use crate::widgets::{Kind, columns, icon, icon_button, label, pressable, text_button, with_shortcut};
 use crate::workspace::{Tab, Workspace};
+
+/// Width of the minimize, maximize and close buttons the app draws on Linux.
+const WINDOW_BUTTONS: f32 = 102.;
 
 const TABS: [(Tab, &str, &str, &str); 4] = [
     (Tab::Plan, "tab-plan", "Plano da manhã", "Plano"),
@@ -104,17 +107,29 @@ impl Workspace {
             (false, true) => 148.,
         };
 
+        // In line with the centered columns below. The window's own buttons sit left on a Mac and right elsewhere.
+        let margin = columns(window).margin;
+        let (left, right) = if cfg!(target_os = "macos") {
+            ((margin + 12.).max(80.), margin + 12.)
+        } else {
+            let buttons = match window.window_decorations() {
+                Decorations::Client { .. } => WINDOW_BUTTONS,
+                Decorations::Server => 0.,
+            };
+            (margin + 12., (margin - buttons).max(0.) + 12.)
+        };
+
         let this = cx.weak_entity();
         TitleBar::new()
             .h(px(height))
-            .pl(px(12.))
+            .pl(px(left))
             .bg(Palette::of(cx).ground)
             .on_close_window(move |_, window, cx| {
                 if this.update(cx, |this, cx| this.can_close(window, cx)).unwrap_or(true) {
                     window.remove_window();
                 }
             })
-            .child(content.pr(px(12.)))
+            .child(content.pr(px(right)))
             .into_any_element()
     }
 

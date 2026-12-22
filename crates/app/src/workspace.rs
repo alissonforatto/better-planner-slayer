@@ -309,7 +309,8 @@ impl Workspace {
                 this.settings = settings.clone();
                 this.configured = true;
                 this.grade = GradeState::default();
-                this.context = ContextState::default();
+                this.context.value = None;
+                this.context.refreshed_at = None;
                 this.load_context(cx);
             }
             cx.notify();
