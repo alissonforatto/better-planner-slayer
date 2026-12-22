@@ -11,7 +11,7 @@ impl ItemEditor {
     ) -> AnyElement {
         let p = Palette::of(cx);
         let at = columns(window);
-        let roomy = at.main >= ROOMY_ROW;
+        let roomy = at.main >= ROOMY_ROW + if p.framed() { 22. } else { 0. };
         let indented = crate::widgets::content_width(window) >= crate::widgets::breakpoint::SM;
         let indent = px(if indented { 32. } else { 0. });
         let n = index + 1;
@@ -185,7 +185,11 @@ impl ItemEditor {
             );
         }
 
-        let stacked = !indented;
+        let stacked = !indented
+            || matches!(
+                p.style,
+                planner_core::settings::ThemeChoice::Solarized | planner_core::settings::ThemeChoice::Dracula
+            );
         let row = |name: &'static str, hint: Option<&'static str>, control: AnyElement, issues: Option<Div>| {
             div()
                 .flex()
@@ -218,12 +222,13 @@ impl ItemEditor {
                 .into_any_element()
         };
 
-        let mut grid = div().mt(px(12.)).pl(indent).flex().flex_col().gap(px(12.)).child(row(
-            "Timebox",
-            None,
-            chips.into_any_element(),
-            timebox_issues,
-        ));
+        let mut grid = div()
+            .mt(px(12.))
+            .pl(indent)
+            .flex()
+            .flex_col()
+            .gap(px(if p.compact() { 6. } else { 12. }))
+            .child(row("Timebox", None, chips.into_any_element(), timebox_issues));
         if item.carry_over {
             grid = grid.child(row(
                 "Já feito",

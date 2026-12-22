@@ -174,12 +174,29 @@ fn settings_and_state_round_trip() {
     );
 
     assert_eq!(store.load_state(), AppState::default());
-    let state = AppState {
-        theme: ThemeChoice::Dark,
-        copied_on: Some(DAY),
-    };
-    store.save_state(&state).unwrap();
-    assert_eq!(store.load_state(), state);
+    for theme in [
+        ThemeChoice::System,
+        ThemeChoice::Light,
+        ThemeChoice::Dark,
+        ThemeChoice::Dracula,
+        ThemeChoice::Nord,
+        ThemeChoice::Cyberpunk,
+        ThemeChoice::Matrix,
+        ThemeChoice::Solarized,
+        ThemeChoice::Candy,
+        ThemeChoice::Blueprint,
+    ] {
+        use planner_core::settings::Sidebar;
+        for sidebar in [Sidebar::Theme, Sidebar::Left, Sidebar::Right] {
+            let state = AppState {
+                theme,
+                sidebar,
+                copied_on: Some(DAY),
+            };
+            store.save_state(&state).unwrap();
+            assert_eq!(store.load_state(), state);
+        }
+    }
     assert_eq!(files(&store), [".plannerslayer-native.json", ".plannerslayer.json"]);
 
     fs::write(&path, "{").unwrap();

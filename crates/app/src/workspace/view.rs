@@ -120,7 +120,7 @@ impl Render for Workspace {
         let toasts = self.render_toasts(cx);
         let font = Font {
             features: FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)])),
-            ..gpui_kit::font(theme::SANS)
+            ..gpui_kit::font(p.font)
         };
 
         div()

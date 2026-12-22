@@ -1,4 +1,4 @@
-//! The three-step dialog for the first run and for settings.
+//! Guided onboarding and tabbed settings.
 
 use gpui_kit::component::Disableable as _;
 use gpui_kit::component::FocusTrapElement as _;
@@ -9,7 +9,7 @@ use gpui_kit::{
     hsla, img, px,
 };
 use planner_core::ai::{self, Detected};
-use planner_core::settings::{Provider, Settings};
+use planner_core::settings::{Provider, Settings, Sidebar, ThemeChoice};
 use planner_core::store::Store;
 
 use crate::fields::{Field, line};
@@ -22,6 +22,7 @@ mod steps;
 const STEPS: [&str; 3] = ["Seu perfil", "Assistente de IA", "Confirmar configuração"];
 
 pub enum SetupEvent {
+    Theme(ThemeChoice, Sidebar),
     Saved(Settings),
     Closed,
 }
@@ -37,7 +38,8 @@ pub struct SetupView {
     task_schedule: gpui_kit::Entity<crate::schedule::Editor>,
     schedule: gpui_kit::Entity<crate::schedule::Editor>,
     store: Store,
-    configured: bool,
+    standard: bool,
+    theme: ThemeChoice,
     provider: Provider,
     user: Field<InputMode>,
     repo: Field<InputMode>,
@@ -58,7 +60,8 @@ impl SetupView {
         doc: gpui_kit::Entity<crate::document::Document>,
         store: Store,
         settings: Settings,
-        configured: bool,
+        standard: bool,
+        theme: ThemeChoice,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -88,7 +91,8 @@ impl SetupView {
             task_schedule: cx.new(|cx| crate::schedule::Editor::tasks(doc.clone(), cx)),
             schedule: cx.new(|cx| crate::schedule::Editor::new(doc, cx)),
             store,
-            configured,
+            standard,
+            theme,
             provider: settings.provider,
             user,
             repo,
@@ -101,6 +105,108 @@ impl SetupView {
             focus: cx.focus_handle(),
             _enter: enter,
         }
+    }
+
+    fn appearance(&self, window: &Window, cx: &mut Context<Self>) -> Div {
+        let p = Palette::of(cx);
+        let mut view = div().flex().flex_col().gap(px(10.)).child(
+            div()
+                .text_size(px(13.))
+                .text_color(p.muted)
+                .child("Escolha um estilo. A mudança é salva neste computador na hora."),
+        );
+        view = view.child(div().font_weight(FontWeight::SEMIBOLD).child("Painel lateral")).child(
+            div().flex().gap(px(6.)).children(
+                [
+                    (Sidebar::Theme, "Do tema", "sidebar-theme"),
+                    (Sidebar::Left, "Esquerda", "sidebar-left"),
+                    (Sidebar::Right, "Direita", "sidebar-right"),
+                ]
+                .into_iter()
+                .map(|(side, label, id)| {
+                    text_button(
+                        id,
+                        None,
+                        label,
+                        if side == p.sidebar { Kind::Selected } else { Kind::Secondary },
+                        cx,
+                    )
+                    .flex_1()
+                    .px(px(4.))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        cx.emit(SetupEvent::Theme(this.theme, side));
+                        cx.notify();
+                    }))
+                }),
+            ),
+        );
+        for (heading, choices) in [("Básicos", &crate::theme::THEMES[..3]), ("Estilos", &crate::theme::THEMES[3..])] {
+            view = view.child(div().font_weight(FontWeight::SEMIBOLD).child(heading));
+            let columns = if crate::widgets::content_width(window) < 580. { 2 } else { 3 };
+            for group in choices.chunks(columns) {
+                let mut row = div().flex().gap(px(8.));
+                for &(choice, title, id) in group {
+                    let mut sample = crate::theme::palette(choice, window.appearance());
+                    sample.sidebar = p.sidebar;
+                    let selected = choice == self.theme;
+                    let preview = div()
+                        .h(px(44.))
+                        .flex()
+                        .p(px(5.))
+                        .gap(px(5.))
+                        .bg(sample.ground)
+                        .when(sample.left_panel(), |v| v.flex_row_reverse())
+                        .child(
+                            div()
+                                .flex_1()
+                                .flex()
+                                .flex_col()
+                                .gap(px(4.))
+                                .child(div().w(px(42.)).h(px(6.)).bg(sample.accent).rounded(px(sample.radius)))
+                                .children([54., 38., 48.].map(|w| div().h(px(3.)).w(px(w)).bg(sample.muted))),
+                        )
+                        .child(
+                            div()
+                                .w(px(35.))
+                                .bg(sample.surface)
+                                .rounded(px(sample.radius / 2.))
+                                .border_1()
+                                .border_color(sample.line),
+                        );
+                    row = row.child(
+                        pressable(id, title, cx)
+                            .role(Role::RadioButton)
+                            .aria_selected(selected)
+                            .flex_1()
+                            .overflow_hidden()
+                            .border_color(if selected { p.focus } else { p.line })
+                            .hover(move |v| v.border_color(p.focus))
+                            .child(preview)
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .justify_between()
+                                    .px(px(6.))
+                                    .py(px(4.))
+                                    .text_size(px(12.))
+                                    .child(title)
+                                    .when(selected, |v| v.child(crate::widgets::icon("check", 14.).text_color(p.focus))),
+                            )
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.theme = choice;
+                                cx.emit(SetupEvent::Theme(choice, p.sidebar));
+                                cx.notify();
+                            })),
+                    );
+                }
+                for _ in group.len()..columns {
+                    row = row.child(div().flex_1());
+                }
+                view = view.child(row);
+            }
+        }
+        view
     }
 
     fn form(&self, cx: &gpui_kit::App) -> Settings {
@@ -119,7 +225,7 @@ impl SetupView {
     }
 
     fn can_advance(&self, cx: &gpui_kit::App) -> bool {
-        self.busy.is_none() && !self.form(cx).user.is_empty() && !(self.step == 1 && self.unavailable())
+        self.busy.is_none() && !self.form(cx).user.is_empty() && !((self.standard || self.step == 1) && self.unavailable())
     }
 
     fn go(&mut self, step: usize, window: &mut Window, cx: &mut Context<Self>) {
@@ -141,7 +247,7 @@ impl SetupView {
         if !self.can_advance(cx) {
             return;
         }
-        if self.step < 2 {
+        if !self.standard && self.step < 2 {
             self.go(self.step + 1, window, cx);
             return;
         }
@@ -167,6 +273,9 @@ impl SetupView {
     }
 
     fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.standard {
+            return self.close(cx);
+        }
         match self.step.checked_sub(1) {
             Some(step) => self.go(step, window, cx),
             None => self.close(cx),
@@ -196,7 +305,7 @@ impl SetupView {
                     .filter(|(_, status)| matches!(status, Detected::SignedIn | Detected::Installed))
                     .map(|(cli, _)| cli)
                     .collect();
-                if !this.configured && first && this.provider == Provider::None && candidates.len() == 1 {
+                if !this.standard && first && this.provider == Provider::None && candidates.len() == 1 {
                     this.provider = candidates[0];
                 }
                 cx.notify();
@@ -231,34 +340,42 @@ impl SetupView {
 }
 
 impl Render for SetupView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = Palette::of(cx);
         let step = self.step;
-        let kicker = format!(
-            "{} · {}/3",
-            if self.configured {
-                "Configurações"
-            } else {
-                "Boas-vindas ao PLANNERSLAYER"
-            },
-            step + 1
-        );
+        let kicker = if self.standard {
+            "PLANNERSLAYER".to_string()
+        } else {
+            format!("Boas-vindas ao PLANNERSLAYER · {}/3", step + 1)
+        };
+        let title = if self.standard { "Configurações" } else { STEPS[step] };
         let body = match step {
             0 => self.profile(cx),
-            1 => self.assistant(cx),
-            _ => self.confirm(cx),
+            1 => self.assistant(cx).when(self.standard, |view| view.child(self.confirm(cx))),
+            2 => self.confirm(cx),
+            3 => div()
+                .flex()
+                .flex_col()
+                .gap(px(20.))
+                .child(self.task_schedule.clone())
+                .child(self.schedule.clone()),
+            _ => self.appearance(window, cx),
         };
-        let back = if step > 0 {
-            "Voltar"
-        } else if self.configured {
+        let back = if self.standard && step < 2 {
             "Cancelar"
+        } else if self.standard {
+            "Fechar"
+        } else if step > 0 {
+            "Voltar"
         } else {
             "Mais tarde"
         };
-        let advance = match (step, self.busy) {
-            (2, Some(Busy::Save)) => "Salvando…",
-            (2, _) => "Salvar configurações",
-            _ => "Continuar",
+        let advance = if self.busy == Some(Busy::Save) {
+            "Salvando…"
+        } else if self.standard || step == 2 {
+            "Salvar configurações"
+        } else {
+            "Continuar"
         };
         let can_advance = self.can_advance(cx);
 
@@ -266,16 +383,16 @@ impl Render for SetupView {
             .id("setup")
             .test_support()
             .role(Role::Dialog)
-            .aria_label(SharedString::from(format!("{kicker}: {}", STEPS[step])))
+            .aria_label(SharedString::from(format!("{kicker}: {}", title)))
             .key_context("Setup")
             .track_focus(&self.focus)
             .occlude()
             .flex()
             .flex_col()
             .w_full()
-            .max_w(px(544.))
+            .max_w(px(if self.standard { 680. } else { 544. }))
             .max_h(gpui_kit::relative(1.))
-            .rounded(px(16.))
+            .rounded(px(p.panel_radius()))
             .border_1()
             .border_color(p.line)
             .bg(p.ground)
@@ -308,7 +425,7 @@ impl Render for SetupView {
                                     .text_size(px(20.))
                                     .line_height(px(28.))
                                     .font_weight(FontWeight::BOLD)
-                                    .child(STEPS[step]),
+                                    .child(title),
                             ),
                     )
                     .child(
@@ -317,9 +434,29 @@ impl Render for SetupView {
                             .on_click(cx.listener(|this, _, _, cx| this.close(cx))),
                     ),
             )
+            .when(self.standard, |card| {
+                card.child(
+                    div().flex().flex_none().px(px(12.)).py(px(10.)).gap(px(4.)).bg(p.surface).children(
+                        [
+                            (0, "Perfil", "settings-profile"),
+                            (3, "Rotina", "settings-routine"),
+                            (1, "IA", "settings-ai"),
+                            (4, "Aparência", "settings-appearance"),
+                        ]
+                        .into_iter()
+                        .map(|(index, name, id)| {
+                            text_button(id, None, name, if step == index { Kind::Selected } else { Kind::Ghost }, cx)
+                                .flex_1()
+                                .px(px(4.))
+                                .disabled(self.busy.is_some())
+                                .on_click(cx.listener(move |this, _, window, cx| this.go(index, window, cx)))
+                        }),
+                    ),
+                )
+            })
             .child(
                 div()
-                    .id("setup-body")
+                    .id(("setup-body", step))
                     .min_h_0()
                     .overflow_y_scroll()
                     .px(px(24.))
@@ -327,7 +464,7 @@ impl Render for SetupView {
                     .flex()
                     .flex_col()
                     .gap(px(16.))
-                    .child(body)
+                    .child(body.flex_none())
                     .children(self.error.clone().map(|error| notice("setup-error", p.danger, error))),
             )
             .child(
@@ -346,11 +483,13 @@ impl Render for SetupView {
                             .disabled(self.busy.is_some())
                             .on_click(cx.listener(|this, _, window, cx| this.back(window, cx))),
                     )
-                    .child(
-                        text_button("setup-next", None, advance, Kind::Primary, cx)
-                            .disabled(!can_advance)
-                            .on_click(cx.listener(|this, _, window, cx| this.next(window, cx))),
-                    ),
+                    .when(!self.standard || step < 2, |footer| {
+                        footer.child(
+                            text_button("setup-next", None, advance, Kind::Primary, cx)
+                                .disabled(!can_advance)
+                                .on_click(cx.listener(|this, _, window, cx| this.next(window, cx))),
+                        )
+                    }),
             )
             .focus_trap("setup-trap", &self.focus);
 

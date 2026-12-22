@@ -1,0 +1,62 @@
+size 1440x900
+key secondary-,
+click id:settings-appearance
+click id:theme-dracula
+file .plannerslayer-native.json "theme":\s*"dracula"
+key escape
+wait 300
+screenshot dracula.png
+key secondary-,
+click id:settings-appearance
+click id:theme-nord
+file .plannerslayer-native.json "theme":\s*"nord"
+key escape
+wait 300
+screenshot nord.png
+key secondary-,
+click id:settings-appearance
+click id:theme-cyberpunk
+file .plannerslayer-native.json "theme":\s*"cyberpunk"
+key escape
+wait 300
+screenshot cyberpunk.png
+key secondary-,
+click id:settings-appearance
+click id:theme-solarized
+file .plannerslayer-native.json "theme":\s*"solarized"
+key escape
+wait 300
+screenshot solarized.png
+key secondary-,
+click id:settings-appearance
+click id:theme-blueprint
+file .plannerslayer-native.json "theme":\s*"blueprint"
+key escape
+wait 300
+screenshot blueprint.png
+key secondary-,
+click id:settings-ai
+wait 1600
+screenshot ai.png
+key escape
+click id:settings
+click id:settings-appearance
+click id:theme-matrix
+file .plannerslayer-native.json "theme":\s*"matrix"
+key escape
+wait 300
+screenshot matrix.png
+click id:settings
+click id:settings-appearance
+click id:theme-candy
+file .plannerslayer-native.json "theme":\s*"candy"
+key escape
+wait 300
+screenshot candy.png
+click id:settings
+click id:settings-appearance
+click id:theme-system
+file .plannerslayer-native.json "theme":\s*"system"
+key escape
+wait 300
+screenshot system.png

@@ -12,7 +12,7 @@ use gpui_kit::{
 use jiff::ToSpan as _;
 use jiff::civil::{Date, DateTime};
 use planner_core::clock::{self, Reminder};
-use planner_core::settings::{AppState, Settings, ThemeChoice};
+use planner_core::settings::{AppState, Settings, Sidebar, ThemeChoice};
 use planner_core::store::Store;
 
 use crate::assist::{ContextState, DraftState, GradeState, REMINDER_TAG};
@@ -62,6 +62,7 @@ pub struct Workspace {
     pub setup: Option<(Entity<SetupView>, Subscription)>,
     pub calendar: Entity<CalendarState>,
     pub calendar_open: bool,
+
     pub reminder: Option<(Date, Reminder)>,
     title: String,
     focus: FocusHandle,
@@ -92,7 +93,7 @@ impl Workspace {
             Err(error) => (Settings::default(), false, Some(SharedString::from(error.to_string()))),
         };
         let app_state = store.load_state();
-        theme::apply(app_state.theme, window.appearance(), cx);
+        theme::apply(app_state.theme, app_state.sidebar, window.appearance(), cx);
 
         let now = clock::now();
         let doc = cx.new(|_| Document::new(store.clone(), now.date()));
@@ -108,7 +109,7 @@ impl Workspace {
         let subscriptions = vec![
             cx.observe(&doc, |_, _, cx| cx.notify()),
             cx.observe_window_appearance(window, |this, window, cx| {
-                theme::apply(this.app_state.theme, window.appearance(), cx)
+                theme::apply(this.app_state.theme, this.app_state.sidebar, window.appearance(), cx)
             }),
             cx.on_focus_lost(window, |this, window, cx| this.focus.focus(window, cx)),
             cx.subscribe_in(&calendar, window, |this, _, event, window, cx| {
@@ -195,6 +196,7 @@ impl Workspace {
             setup: None,
             calendar,
             calendar_open: false,
+
             reminder: None,
             title: String::new(),
             focus,
@@ -205,7 +207,7 @@ impl Workspace {
         this.load_context(cx);
         this.tick(window, cx);
         if !this.configured && this.settings_error.is_none() {
-            this.open_setup(window, cx);
+            this.show_settings(false, window, cx);
         }
         this
     }
@@ -280,13 +282,10 @@ impl Workspace {
         saved
     }
 
-    pub fn cycle_theme(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.app_state.theme = match self.app_state.theme {
-            ThemeChoice::System => ThemeChoice::Light,
-            ThemeChoice::Light => ThemeChoice::Dark,
-            ThemeChoice::Dark => ThemeChoice::System,
-        };
-        theme::apply(self.app_state.theme, window.appearance(), cx);
+    pub fn select_theme(&mut self, choice: ThemeChoice, sidebar: Sidebar, window: &mut Window, cx: &mut Context<Self>) {
+        self.app_state.theme = choice;
+        self.app_state.sidebar = sidebar;
+        theme::apply(self.app_state.theme, self.app_state.sidebar, window.appearance(), cx);
         self.save_state();
         cx.notify();
     }
@@ -297,12 +296,20 @@ impl Workspace {
     }
 
     pub fn open_setup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.show_settings(true, window, cx);
+    }
+
+    fn show_settings(&mut self, standard: bool, window: &mut Window, cx: &mut Context<Self>) {
         if self.setup.is_some() || self.settings_error.is_some() || self.draft.busy || self.grade.busy || self.grade.improving {
             return;
         }
-        let (store, settings, configured) = (self.store.clone(), self.settings.clone(), self.configured);
-        let view = cx.new(|cx| SetupView::new(self.doc.clone(), store, settings, configured, window, cx));
+        let (store, settings) = (self.store.clone(), self.settings.clone());
+        let view = cx.new(|cx| SetupView::new(self.doc.clone(), store, settings, standard, self.app_state.theme, window, cx));
         let subscription = cx.subscribe_in(&view, window, |this, _, event, window, cx| {
+            if let SetupEvent::Theme(choice, sidebar) = event {
+                this.select_theme(*choice, *sidebar, window, cx);
+                return;
+            }
             this.setup = None;
             this.focus.focus(window, cx);
             if let SetupEvent::Saved(settings) = event {

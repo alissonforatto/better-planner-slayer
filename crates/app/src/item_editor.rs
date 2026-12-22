@@ -409,7 +409,15 @@ impl Render for ItemEditor {
             .aria_label(format!("Item {}", index + 1))
             .track_focus(&self.focus)
             .w_full()
-            .when(index > 0, |this| this.border_t_1().border_color(p.line))
+            .when(index > 0 && !p.framed(), |this| this.border_t_1().border_color(p.line))
+            .when(p.framed(), |v| {
+                v.mb(px(10.))
+                    .px(px(10.))
+                    .bg(p.surface)
+                    .rounded(px(p.radius))
+                    .border_1()
+                    .border_color(p.line)
+            })
             .on_mouse_up_out(
                 MouseButton::Left,
                 cx.listener(|_, _, window, cx| {

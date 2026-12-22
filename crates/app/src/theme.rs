@@ -2,7 +2,7 @@
 
 use gpui_kit::component::{Theme, ThemeMode};
 use gpui_kit::{App, Background, Global, Hsla, WindowAppearance, linear_color_stop, linear_gradient, px, rgb};
-use planner_core::settings::ThemeChoice;
+use planner_core::settings::{Sidebar, ThemeChoice};
 
 pub const SANS: &str = "Geist";
 pub const MONO: &str = "Geist Mono";
@@ -29,6 +29,11 @@ pub struct SlackColors {
 #[derive(Clone, Copy)]
 pub struct Palette {
     pub dark: bool,
+    pub style: ThemeChoice,
+    pub sidebar: Sidebar,
+    pub font: &'static str,
+    pub radius: f32,
+    wash: Option<Hsla>,
     pub ground: Hsla,
     pub surface: Hsla,
     /// Inside of a text field.
@@ -76,6 +81,11 @@ impl Palette {
     fn light() -> Self {
         Self {
             dark: false,
+            sidebar: Sidebar::Theme,
+            style: ThemeChoice::Light,
+            font: SANS,
+            radius: 6.,
+            wash: None,
             ground: c(0xffffff),
             surface: c(0xfafafa),
             field: c(0xffffff),
@@ -107,16 +117,47 @@ impl Palette {
         }
     }
 
-    pub fn workspace_background(&self) -> Background {
-        if !self.dark {
-            return self.ground.into();
+    pub fn left_panel(self) -> bool {
+        match self.sidebar {
+            Sidebar::Left => true,
+            Sidebar::Right => false,
+            Sidebar::Theme => matches!(self.style, ThemeChoice::Nord | ThemeChoice::Matrix | ThemeChoice::Blueprint),
         }
-        linear_gradient(145., linear_color_stop(rgb(0x19332f), 0.), linear_color_stop(self.ground, 1.))
+    }
+    pub fn compact(self) -> bool {
+        matches!(self.style, ThemeChoice::Matrix | ThemeChoice::Cyberpunk | ThemeChoice::Blueprint)
+    }
+    pub fn framed(self) -> bool {
+        matches!(self.style, ThemeChoice::Dracula | ThemeChoice::Candy | ThemeChoice::Blueprint)
+    }
+    pub fn heading(self, title: &str) -> String {
+        use ThemeChoice::*;
+        match self.style {
+            Matrix => format!("> {}", title.to_uppercase()),
+            Cyberpunk => format!("// {}", title.to_uppercase()),
+            Blueprint => title.to_uppercase(),
+            _ => title.to_string(),
+        }
+    }
+    pub fn panel_radius(&self) -> f32 {
+        if self.radius < 4. { self.radius * 2. } else { 16. }
+    }
+
+    pub fn workspace_background(&self) -> Background {
+        let Some(wash) = self.wash else {
+            return self.ground.into();
+        };
+        linear_gradient(145., linear_color_stop(wash, 0.), linear_color_stop(self.ground, 1.))
     }
 
     fn dark() -> Self {
         Self {
             dark: true,
+            sidebar: Sidebar::Theme,
+            style: ThemeChoice::Dark,
+            font: SANS,
+            radius: 6.,
+            wash: Some(c(0x19332f)),
             ground: c(0x11191e),
             surface: c(0x202e34),
             field: c(0x19262b),
@@ -149,23 +190,116 @@ impl Palette {
     }
 }
 
-/// Applies the owner's choice, or the desktop's appearance when they made none.
-pub fn apply(choice: ThemeChoice, system: WindowAppearance, cx: &mut App) {
-    let dark = match choice {
-        ThemeChoice::Light => false,
-        ThemeChoice::Dark => true,
-        ThemeChoice::System => matches!(system, WindowAppearance::Dark | WindowAppearance::VibrantDark),
+pub const THEMES: &[(ThemeChoice, &str, &str)] = &[
+    (ThemeChoice::System, "Sistema", "theme-system"),
+    (ThemeChoice::Light, "Claro", "theme-light"),
+    (ThemeChoice::Dark, "Escuro", "theme-dark"),
+    (ThemeChoice::Dracula, "Dracula", "theme-dracula"),
+    (ThemeChoice::Nord, "Nord", "theme-nord"),
+    (ThemeChoice::Cyberpunk, "Cyberpunk 2077", "theme-cyberpunk"),
+    (ThemeChoice::Matrix, "Matrix", "theme-matrix"),
+    (ThemeChoice::Solarized, "Solarized Light", "theme-solarized"),
+    (ThemeChoice::Candy, "Candy Pop", "theme-candy"),
+    (ThemeChoice::Blueprint, "Blueprint", "theme-blueprint"),
+];
+
+pub fn palette(choice: ThemeChoice, system: WindowAppearance) -> Palette {
+    use ThemeChoice::*;
+    let (radius, [ground, surface, field, hover, fg, muted, line, accent, pressed, soft]) = match choice {
+        System => {
+            return if matches!(system, WindowAppearance::Dark | WindowAppearance::VibrantDark) {
+                Palette::dark()
+            } else {
+                Palette::light()
+            };
+        }
+        Light => return Palette::light(),
+        Dark => return Palette::dark(),
+        Dracula => (
+            6.,
+            [
+                0x191a26, 0x282a36, 0x21222c, 0x37394d, 0xf8f8f2, 0xbdbdda, 0x494c65, 0xbd93f9, 0xd5baff, 0x422f59,
+            ],
+        ),
+        Nord => (
+            4.,
+            [
+                0x242933, 0x2e3440, 0x282e39, 0x3b4252, 0xeceff4, 0xb9c5d8, 0x485367, 0x88c0d0, 0xa3dbe8, 0x304957,
+            ],
+        ),
+        Cyberpunk => (
+            0.,
+            [
+                0x100920, 0x231333, 0x180e29, 0x392050, 0xfdf4ff, 0xcfaddf, 0x623877, 0xfcee09, 0xffae00, 0x50334f,
+            ],
+        ),
+        Matrix => (
+            0.,
+            [
+                0x030b06, 0x091910, 0x061109, 0x10331d, 0xd6ffe0, 0x89c9a0, 0x215030, 0x49ff75, 0x98ffb1, 0x103c20,
+            ],
+        ),
+        Solarized => (
+            3.,
+            [
+                0xfdf6e3, 0xeee8d5, 0xfffbed, 0xe6dfc8, 0x073642, 0x4d6165, 0xcfc6a9, 0x1266a3, 0x074f85, 0xd9e8e6,
+            ],
+        ),
+        Candy => (
+            13.,
+            [
+                0xfff3f9, 0xffe5f2, 0xfffbfe, 0xfbd5e9, 0x461635, 0x88466b, 0xecb6d4, 0xb20d66, 0x900452, 0xffd6e9,
+            ],
+        ),
+        Blueprint => (
+            1.,
+            [
+                0xeff6ff, 0xdbeafe, 0xffffff, 0xcfe2fc, 0x112d59, 0x405d85, 0x9fbce5, 0x174bc5, 0x103998, 0xc9dfff,
+            ],
+        ),
     };
-    let p = if dark { Palette::dark() } else { Palette::light() };
+    let dark = matches!(choice, Dracula | Nord | Cyberpunk | Matrix);
+    let base = if dark { Palette::dark() } else { Palette::light() };
+    Palette {
+        style: choice,
+        radius,
+        font: if matches!(choice, Matrix | Blueprint) { MONO } else { SANS },
+        wash: dark.then(|| c(surface)),
+        ground: c(ground),
+        surface: c(surface),
+        field: c(field),
+        hover: c(hover),
+        fg: c(fg),
+        muted: c(muted),
+        subtle: c(muted),
+        line: c(line),
+        line_strong: c(muted),
+        inverse: c(fg),
+        inverse_fg: c(ground),
+        accent: c(accent),
+        accent_hover: c(pressed),
+        accent_fg: if dark { c(ground) } else { c(0xffffff) },
+        focus: c(accent),
+        accented: tone(accent, soft, accent),
+        neutral: tone(muted, hover, line),
+        ..base
+    }
+}
+
+/// Applies the owner's choice, or the desktop's appearance when they made none.
+pub fn apply(choice: ThemeChoice, sidebar: Sidebar, system: WindowAppearance, cx: &mut App) {
+    let mut p = palette(choice, system);
+    p.sidebar = sidebar;
+    let dark = p.dark;
     cx.set_global(p);
     Theme::change(if dark { ThemeMode::Dark } else { ThemeMode::Light }, None, cx);
     Theme::update(cx, |theme| {
-        theme.font_family = SANS.into();
+        theme.font_family = p.font.into();
         theme.mono_font_family = MONO.into();
         // The rem size. Views set their own text sizes; 16 keeps spacing on the same scale as the web app.
         theme.font_size = px(16.);
-        theme.radius = px(6.);
-        theme.radius_lg = px(16.);
+        theme.radius = px(p.radius);
+        theme.radius_lg = px(p.panel_radius());
         let colors = &mut theme.colors;
         colors.title_bar = p.ground;
         colors.title_bar_border = p.line;

@@ -168,7 +168,15 @@ impl TodoView {
             div()
                 .w_full()
                 .pb(px(16.))
-                .when(!first, |this| this.border_t_1().border_color(p.line))
+                .when(!first && !p.framed(), |this| this.border_t_1().border_color(p.line))
+                .when(p.framed(), |v| {
+                    v.mb(px(10.))
+                        .px(px(10.))
+                        .bg(p.surface)
+                        .rounded(px(p.radius))
+                        .border_1()
+                        .border_color(p.line)
+                })
                 .child(head)
                 .child(
                     div()

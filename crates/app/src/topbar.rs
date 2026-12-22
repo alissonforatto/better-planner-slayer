@@ -16,7 +16,7 @@ use planner_core::settings::ThemeChoice;
 use crate::document::SaveState;
 use crate::keys::{GoToday, NextDay, OpenSettings, PreviousDay, SaveNow, TabHistory, TabPlan, TabReview, TabTodo};
 use crate::theme::{Palette, Tone};
-use crate::widgets::{Kind, breakpoint, columns, icon, icon_button, label, pressable, text_button, with_shortcut};
+use crate::widgets::{Kind, breakpoint, columns, icon, label, pressable, text_button, with_shortcut};
 use crate::workspace::{Tab, Workspace};
 
 /// Width of the minimize, maximize and close buttons the app draws on Linux.
@@ -49,8 +49,9 @@ impl Workspace {
         let width = crate::widgets::content_width(window);
         let spacious = width >= breakpoint::XXL;
         // The wordmark gives way to the tabs just above the two-column breakpoint.
-        let wordmark = !(breakpoint::LG..breakpoint::XL).contains(&width);
-        let one_row = width >= breakpoint::LG;
+        let wordmark = !(breakpoint::LG..breakpoint::XL).contains(&width)
+            || matches!(Palette::of(cx).style, ThemeChoice::Blueprint | ThemeChoice::Candy);
+        let one_row = width >= breakpoint::LG && !matches!(Palette::of(cx).style, ThemeChoice::Blueprint | ThemeChoice::Candy);
         let tabs_below = !one_row;
         let split = width < breakpoint::MD;
 
@@ -171,11 +172,16 @@ impl Workspace {
                 .items_center()
                 .h(px(40.))
                 .px(px(if spacious { 10. } else { 6. }))
-                .rounded(px(8.))
+                .rounded(px(if p.style == ThemeChoice::Candy { 20. } else { p.radius }))
                 .text_size(px(13.))
                 .font_weight(FontWeight::SEMIBOLD)
                 .whitespace_nowrap()
-                .when(on, |this| this.bg(p.accented.soft).text_color(p.accented.fg))
+                .when(on, |this| match p.style {
+                    ThemeChoice::Solarized | ThemeChoice::Nord => this.border_b_2().border_color(p.accent).text_color(p.accent),
+                    ThemeChoice::Matrix | ThemeChoice::Cyberpunk | ThemeChoice::Candy => this.bg(p.accent).text_color(p.accent_fg),
+                    ThemeChoice::Blueprint => this.border_color(p.accent).text_color(p.accent),
+                    _ => this.bg(p.accented.soft).text_color(p.accented.fg),
+                })
                 .when(!on, |this| {
                     this.text_color(p.muted).hover(|style| style.bg(p.hover).text_color(p.fg))
                 })
@@ -360,34 +366,21 @@ impl Workspace {
     }
 
     fn render_settings(&mut self, _: &mut Window, cx: &mut Context<Self>) -> Div {
-        let (glyph, name) = match self.app_state.theme {
-            ThemeChoice::System => ("half-circle", "Tema: do sistema"),
-            ThemeChoice::Light => ("sun", "Tema: claro"),
-            ThemeChoice::Dark => ("moon", "Tema: escuro"),
-        };
         let busy = self.draft.busy || self.grade.busy || self.grade.improving;
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .when(self.settings_error.is_none(), |this| {
-                this.child(
-                    with_shortcut(
-                        crate::widgets::button("settings", "Configurações", Kind::Ghost, cx)
-                            .w(px(28.))
-                            .px(px(0.))
-                            .child(icon("settings", 16.)),
-                        "Configurações",
-                        &OpenSettings,
-                    )
-                    .disabled(busy)
-                    .on_click(cx.listener(|this, _, window, cx| this.open_setup(window, cx))),
+        div().flex().flex_none().items_center().when(self.settings_error.is_none(), |this| {
+            this.child(
+                with_shortcut(
+                    crate::widgets::button("settings", "Configurações", Kind::Ghost, cx)
+                        .w(px(28.))
+                        .px(px(0.))
+                        .child(icon("settings", 16.)),
+                    "Configurações",
+                    &OpenSettings,
                 )
-            })
-            .child(
-                icon_button("theme", glyph, name, Kind::Ghost, cx)
-                    .on_click(cx.listener(|this, _, window, cx| this.cycle_theme(window, cx))),
+                .disabled(busy)
+                .on_click(cx.listener(|this, _, window, cx| this.open_setup(window, cx))),
             )
+        })
     }
 
     pub fn render_strips(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {

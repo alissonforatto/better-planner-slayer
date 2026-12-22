@@ -10,6 +10,7 @@ web app and reads and writes the same files, so both can be used side by side.
 - **Safe with other programs.** If the web app changes a plan that is open here, the app reloads it. If you also
   have unsaved edits, it asks which version to keep. Plan files are replaced atomically, and a file that cannot be
   read is never overwritten.
+- **Personal themes.** Open **Configurações → Aparência** from the gear or press Ctrl+, and select **Aparência** to choose System, Light, Dark, Dracula, Nord, Cyberpunk 2077, Matrix, Solarized Light, Candy Pop or Blueprint. Under **Painel lateral**, choose **Do tema**, **Esquerda** or **Direita**. The position applies across themes in two-column windows. Both preferences are saved locally.
 - **Keyboard first.** See the shortcuts below.
 - **No server.** There is no port, browser tab or Node.js to keep running.
 
