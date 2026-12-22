@@ -123,6 +123,9 @@ impl PlanView {
                         this.child(
                             div()
                                 .id("posted-text")
+                                .test_support()
+                                .role(Role::Note)
+                                .aria_label(SharedString::from(posted.text.clone()))
                                 .mt(px(8.))
                                 .max_h(px(288.))
                                 .overflow_y_scroll()
@@ -270,8 +273,8 @@ impl PlanView {
                     .test_support()
                     .role(Role::Group)
                     .aria_label(SharedString::from(format!(
-                        "Nota prevista do bot: {:?}{}. {}",
-                        grade.quality,
+                        "Nota prevista do bot: {}{}. {}",
+                        format!("{:?}", grade.quality).to_lowercase(),
                         if stale { " (desatualizada)" } else { "" },
                         grade.summary
                     )))

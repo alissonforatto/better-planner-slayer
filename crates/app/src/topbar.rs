@@ -231,7 +231,7 @@ impl Workspace {
             .on_open_change(move |open, window, cx| {
                 this.update(cx, |this, cx| this.toggle_calendar(*open, window, cx)).ok();
             })
-            .content(move |_, _, _| div().id("calendar").test_support().child(Calendar::new(&calendar)));
+            .content(move |_, _, _| div().id("calendar").test_support().child(Calendar::new(&calendar).border_0()));
 
         div()
             .flex()
