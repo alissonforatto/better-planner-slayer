@@ -1,0 +1,181 @@
+//! Colors by meaning, light and dark. Views read [`Palette`]; the component library gets the same values.
+
+use gpui_kit::component::{Theme, ThemeMode};
+use gpui_kit::{App, Global, Hsla, WindowAppearance, px, rgb};
+use planner_core::settings::ThemeChoice;
+
+pub const SANS: &str = "Geist";
+pub const MONO: &str = "Geist Mono";
+
+/// Foreground, soft background and border of one status color.
+#[derive(Clone, Copy)]
+pub struct Tone {
+    pub fg: Hsla,
+    pub soft: Hsla,
+    pub line: Hsla,
+}
+
+/// The message preview mimics Slack, so it has its own colors.
+#[derive(Clone, Copy)]
+pub struct SlackColors {
+    pub bg: Hsla,
+    pub fg: Hsla,
+    pub muted: Hsla,
+    pub link: Hsla,
+    pub code: Hsla,
+    pub code_bg: Hsla,
+}
+
+#[derive(Clone, Copy)]
+pub struct Palette {
+    pub dark: bool,
+    pub ground: Hsla,
+    pub surface: Hsla,
+    pub field: Hsla,
+    pub hover: Hsla,
+    pub inverse: Hsla,
+    pub inverse_fg: Hsla,
+    pub fg: Hsla,
+    pub muted: Hsla,
+    pub subtle: Hsla,
+    pub line: Hsla,
+    pub line_strong: Hsla,
+    pub accent: Hsla,
+    pub accent_hover: Hsla,
+    pub accent_fg: Hsla,
+    pub focus: Hsla,
+    /// Selected or suggested, in the accent color.
+    pub accented: Tone,
+    pub danger: Tone,
+    pub warn: Tone,
+    pub ok: Tone,
+    pub neutral: Tone,
+    pub slack: SlackColors,
+}
+
+impl Global for Palette {}
+
+fn c(hex: u32) -> Hsla {
+    rgb(hex).into()
+}
+
+fn tone(fg: u32, soft: u32, line: u32) -> Tone {
+    Tone { fg: c(fg), soft: c(soft), line: c(line) }
+}
+
+impl Palette {
+    pub fn of(cx: &App) -> Self {
+        *cx.global::<Self>()
+    }
+
+    fn light() -> Self {
+        Self {
+            dark: false,
+            ground: c(0xffffff),
+            surface: c(0xfafafa),
+            field: c(0xffffff),
+            hover: c(0xf4f4f5),
+            inverse: c(0x18181b),
+            inverse_fg: c(0xfafafa),
+            fg: c(0x18181b),
+            muted: c(0x52525b),
+            subtle: c(0x6a6a73),
+            line: c(0xe4e4e7),
+            line_strong: c(0x8f8f98),
+            accent: c(0x13743c),
+            accent_hover: c(0x10602f),
+            accent_fg: c(0xffffff),
+            focus: c(0x13743c),
+            accented: tone(0x10602f, 0xe3f7e9, 0x98d9ac),
+            danger: tone(0xb91c1c, 0xfef2f2, 0xfecaca),
+            warn: tone(0xa16207, 0xfefce8, 0xfde68a),
+            ok: tone(0x15803d, 0xf0fdf4, 0xbbf7d0),
+            neutral: tone(0x52525b, 0xf4f4f5, 0xe4e4e7),
+            slack: SlackColors {
+                bg: c(0xffffff),
+                fg: c(0x1d1c1d),
+                muted: c(0x616061),
+                link: c(0x146535),
+                code: c(0xc01343),
+                code_bg: c(0xf8f8f8),
+            },
+        }
+    }
+
+    fn dark() -> Self {
+        Self {
+            dark: true,
+            ground: c(0x09090b),
+            surface: c(0x111113),
+            field: c(0x131316),
+            hover: c(0x1c1c1f),
+            inverse: c(0xf4f4f5),
+            inverse_fg: c(0x18181b),
+            fg: c(0xf4f4f5),
+            muted: c(0xa1a1aa),
+            subtle: c(0x8b8b95),
+            line: c(0x27272a),
+            line_strong: c(0x62626b),
+            accent: c(0x13743c),
+            accent_hover: c(0x158044),
+            accent_fg: c(0xffffff),
+            focus: c(0x7dec9f),
+            accented: tone(0x7dec9f, 0x102a1a, 0x235d39),
+            danger: tone(0xf87171, 0x261617, 0x5c2a2c),
+            warn: tone(0xfbbf24, 0x251e0c, 0x5c4a14),
+            ok: tone(0x4ade80, 0x0f2418, 0x1f5a35),
+            neutral: tone(0xa1a1aa, 0x1c1c1f, 0x27272a),
+            slack: SlackColors {
+                bg: c(0x1a1d21),
+                fg: c(0xd1d2d3),
+                muted: c(0xababad),
+                link: c(0x62d88e),
+                code: c(0xe8912d),
+                code_bg: c(0x222529),
+            },
+        }
+    }
+}
+
+/// Applies the owner's choice, or the desktop's appearance when they made none.
+pub fn apply(choice: ThemeChoice, system: WindowAppearance, cx: &mut App) {
+    let dark = match choice {
+        ThemeChoice::Light => false,
+        ThemeChoice::Dark => true,
+        ThemeChoice::System => matches!(system, WindowAppearance::Dark | WindowAppearance::VibrantDark),
+    };
+    let p = if dark { Palette::dark() } else { Palette::light() };
+    cx.set_global(p);
+    Theme::change(if dark { ThemeMode::Dark } else { ThemeMode::Light }, None, cx);
+    Theme::update(cx, |theme| {
+        theme.font_family = SANS.into();
+        theme.mono_font_family = MONO.into();
+        theme.font_size = px(14.);
+        theme.radius = px(6.);
+        theme.radius_lg = px(16.);
+        let colors = &mut theme.colors;
+        colors.background = p.ground;
+        colors.foreground = p.fg;
+        colors.muted = p.hover;
+        colors.muted_foreground = p.subtle;
+        colors.border = p.line;
+        colors.input = p.line_strong;
+        colors.ring = p.focus;
+        colors.caret = p.focus;
+        colors.selection = p.accent.opacity(0.28);
+        colors.primary = p.accent;
+        colors.primary_hover = p.accent_hover;
+        colors.primary_active = p.accent_hover;
+        colors.primary_foreground = p.accent_fg;
+        colors.button_primary = p.accent;
+        colors.button_primary_hover = p.accent_hover;
+        colors.button_primary_active = p.accent_hover;
+        colors.button_primary_foreground = p.accent_fg;
+        colors.danger = p.danger.fg;
+        colors.popover = p.surface;
+        colors.popover_foreground = p.fg;
+        colors.scrollbar_thumb = p.line_strong.opacity(0.5);
+        colors.scrollbar_thumb_hover = p.line_strong;
+    });
+    cx.refresh_windows();
+}
