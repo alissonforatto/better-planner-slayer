@@ -22,9 +22,9 @@ use crate::panels::{copy_footer, reveal};
 use crate::slack;
 use crate::theme::Palette;
 use crate::widgets::{
-    Kind, Panes, aside_section, badge, button, check_icon, heading_band, icon, label, number_chip, panes, pressable, section, status_tone,
+    Kind, Panes, aside_section, badge, button, check_icon, icon, label, number_chip, page_heading, panes, pressable, section, status_tone,
 };
-use crate::workspace::Workspace;
+use crate::workspace::{Tab, Workspace};
 
 const DONE_PLACEHOLDER: &str = "Qual foi o resultado? Inclua um link ou evidência.";
 const NOT_DONE_PLACEHOLDER: &str = "O que ficou pendente e por quê?";
@@ -186,11 +186,10 @@ impl ReviewView {
         }
     }
 
-    fn render_item(&self, index: usize, entry: &Entry, first: bool, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+    fn render_item(&self, index: usize, entry: &Entry, first: bool, cx: &mut Context<Self>) -> Option<AnyElement> {
         let p = Palette::of(cx);
         let row = self.rows.get(&entry.id)?;
         let (id, key, n) = (entry.id, entry.id.as_u64(), index + 1);
-        let indent = px(if f32::from(window.viewport_size().width) >= 640. { 32. } else { 0. });
         let done = entry.review.status == Status::Done;
         let end_state = entry.item.end_state.trim();
         let note_label = if done { "Evidência" } else { "O que aconteceu e por quê" };
@@ -219,9 +218,9 @@ impl ReviewView {
         let field_label = |text: &'static str| {
             div()
                 .mb(px(4.))
-                .text_size(px(12.))
-                .font_weight(FontWeight::MEDIUM)
-                .text_color(p.muted)
+                .text_size(px(13.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(p.fg)
                 .child(text)
         };
 
@@ -245,7 +244,7 @@ impl ReviewView {
                             div()
                                 .flex_1()
                                 .min_w_0()
-                                .text_size(px(15.))
+                                .text_size(px(17.))
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .child(entry.item.title.clone()),
                         )
@@ -258,15 +257,14 @@ impl ReviewView {
                             )
                         }),
                 )
-                .child(div().mt(px(4.)).pl(indent).text_size(px(13.)).text_color(p.muted).child(format!(
+                .child(div().mt(px(4.)).text_size(px(13.)).text_color(p.muted).child(format!(
                     "Fim do dia planejado: {}",
                     if end_state.is_empty() { "—" } else { end_state }
                 )))
-                .child(div().mt(px(12.)).pl(indent).flex().flex_wrap().gap(px(6.)).children(chips))
+                .child(div().mt(px(12.)).flex().flex_wrap().gap(px(6.)).children(chips))
                 .child(
                     div()
                         .mt(px(12.))
-                        .pl(indent)
                         .flex()
                         .flex_col()
                         .gap(px(12.))
@@ -306,7 +304,7 @@ impl ReviewView {
         let items: Vec<_> = plan
             .titled()
             .enumerate()
-            .filter_map(|(at, (index, entry))| self.render_item(index, entry, at == 0, window, cx))
+            .filter_map(|(at, (index, entry))| self.render_item(index, entry, at == 0, cx))
             .collect();
         let closing = |name: &'static str, hint: &'static str, id: &'static str, field: &Field<TextareaMode>| {
             div()
@@ -317,8 +315,8 @@ impl ReviewView {
                         .flex()
                         .flex_wrap()
                         .gap(px(6.))
-                        .text_size(px(12.))
-                        .child(div().font_weight(FontWeight::MEDIUM).text_color(p.muted).child(name))
+                        .text_size(px(13.))
+                        .child(div().font_weight(FontWeight::SEMIBOLD).text_color(p.fg).child(name))
                         .child(div().text_color(p.subtle).child(hint)),
                 )
                 .child(
@@ -335,10 +333,11 @@ impl ReviewView {
             .w_full()
             .flex()
             .flex_col()
-            .child(heading_band(
-                "Revisão do dia",
+            .child(page_heading(
+                Tab::Review,
                 format!("{set} de {total} com status definido"),
                 window,
+                cx,
             ))
             .when(total == 0, |this| {
                 this.child(
@@ -445,7 +444,7 @@ impl Render for ReviewView {
             .filter(|channel| !channel.is_empty())
             .map(|channel| {
                 div()
-                    .text_size(px(12.))
+                    .text_size(px(13.))
                     .text_color(p.muted)
                     .child(format!("#{channel}"))
                     .into_any_element()

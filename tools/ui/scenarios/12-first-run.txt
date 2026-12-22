@@ -21,7 +21,7 @@ expect Conexão\sconfirmada\scom\sClaude\sCode => id:verified
 screenshot 12-wizard-3.png
 click id:setup-next
 gone role:dialog
-expect Plano\sda\smanhã => id:tab-plan
+expect Planejamento => id:tab-plan
 json .plannerslayer.json d.user === "Ana Teste" && d.provider === "claude" && d.repo === ""
 # Reopened from the keyboard, Escape leaves without saving.
 key secondary-,

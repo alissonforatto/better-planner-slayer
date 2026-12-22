@@ -7,6 +7,11 @@ case "$1" in
     input=$(cat)
     sleep 1
     case "$input" in
+      *'"edits":{'*)
+        cat <<'JSON'
+{"edits":[{"index":0,"field":"validation","text":"Conferir os testes da exportação no CI do PR"}],"questions":[]}
+JSON
+        ;;
       *'"quality":{'*)
         cat <<'JSON'
 {"quality":"adequate","summary":"Itens claros, falta um plano B.","items":[{"index":0,"ok":false,"issues":["Falta dizer o plano B."],"suggestion":"Se a aprovação não sair até 14h, abrir o PR em rascunho."}],"coaching":"Feche o dia com evidência."}

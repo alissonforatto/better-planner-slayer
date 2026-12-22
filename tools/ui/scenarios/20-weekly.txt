@@ -1,0 +1,37 @@
+# Tuesday, then Wednesday and back. Saved days keep their own meetings.
+at 2026-03-10 09:20:00
+expect Total\sdo\sdia\s30\smin => id:day-total
+click id:weekly-open
+scroll 400 510 0 -1500
+wait 250
+click id:weekly-add
+type Refinamento
+scroll 400 510 0 -1500
+wait 250
+click label:"Qua · reunião 2"
+screenshot 20-weekly.png
+click id:weekly-save
+json .plannerslayer-meetings.json d.length===2 && d[1].name==="Refinamento" && d[1].days[2]===false
+expect Total\sdo\sdia\s1h => id:day-total
+key secondary-n
+type Conferir estoque
+key secondary-pagedown
+json 2026-03-10.json d.meetings.length===2
+expect Total\sdo\sdia\s30\smin => id:day-total
+click id:weekly-open
+scroll 400 510 0 -1500
+wait 250
+click label:"Remover recorrência" nth=1
+click id:weekly-save
+key secondary-pageup
+expect Total\sdo\sdia\s1h => id:day-total
+click id:weekly-open
+scroll 400 510 0 -1500
+wait 250
+click id:weekly-add
+type Equipe
+scroll 400 510 0 -1500
+wait 250
+click id:weekly-fill
+key secondary-s
+json 2026-03-10.json d.meetings.length===3 && d.meetings[2].name==="Equipe"

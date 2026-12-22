@@ -8,8 +8,8 @@ use gpui_kit::{
 use planner_core::repo::{Context as RepoContext, MemoryNote};
 
 use crate::theme::{MONO, Palette};
-use crate::widgets::{Kind, Panes, aside_section, badge, heading_band, notice, panes, quality_badge, skeleton, text_button};
-use crate::workspace::Workspace;
+use crate::widgets::{Kind, Panes, aside_section, badge, notice, page_heading, panes, quality_badge, skeleton, text_button};
+use crate::workspace::{Tab, Workspace};
 
 pub struct HistoryView {
     workspace: WeakEntity<Workspace>,
@@ -119,7 +119,7 @@ impl Render for HistoryView {
         };
         let Some(tracked) = context.tracked.clone() else {
             return narrow(vec![
-                heading_band("Histórico", "Repositório opcional", window).into_any_element(),
+                page_heading(Tab::History, "Repositório opcional", window, cx).into_any_element(),
                 div()
                     .text_size(px(13.))
                     .text_color(p.muted)
@@ -195,7 +195,7 @@ impl Render for HistoryView {
             .w_full()
             .flex()
             .flex_col()
-            .child(heading_band("Histórico", summary, window))
+            .child(page_heading(Tab::History, summary, window, cx))
             .child(
                 div()
                     .w_full()

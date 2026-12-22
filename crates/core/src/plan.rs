@@ -208,13 +208,17 @@ pub struct Progress {
 
 impl Plan {
     pub fn empty(date: Date) -> Self {
+        Self::with_schedule(date, &crate::schedule::Schedule::default())
+    }
+
+    pub(crate) fn with_schedule(date: Date, schedule: &crate::schedule::Schedule) -> Self {
         Self {
             date,
             greeting: DEFAULT_GREETING.into(),
             review_heading: None,
             update_heading: None,
             entries: vec![Entry::new(Item::default())],
-            meetings: vec![Meeting::new("Daily", 30)],
+            meetings: schedule.missing(date, &[]),
             unplanned: String::new(),
             learning: String::new(),
         }

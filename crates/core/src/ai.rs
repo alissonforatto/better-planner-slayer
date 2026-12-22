@@ -1,5 +1,7 @@
 //! Optional AI draft and grade, through an installed CLI assistant or the Anthropic API. Every call blocks.
 
+mod improve;
+pub use improve::{Proposal, improve};
 use std::fs;
 use std::path::Path;
 use std::process::Command;

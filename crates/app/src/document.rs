@@ -107,6 +107,14 @@ impl Document {
         }
     }
 
+    pub fn store(&self) -> &Store {
+        &self.store
+    }
+
+    pub fn pristine(&self) -> bool {
+        matches!(&self.content, Content::Open { disk, .. } if !lock(disk).revision.exists()) && self.save == SaveState::Saved
+    }
+
     pub fn load_error(&self) -> Option<&SharedString> {
         match &self.content {
             Content::Open { .. } => None,

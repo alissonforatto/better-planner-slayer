@@ -28,11 +28,28 @@ packaging/install.sh --autostart
 `--autostart` opens the app at login. Reminders only work while the app is open. Leave the flag out to start it
 yourself, or run `packaging/install.sh --uninstall` to remove it. Your plans are never deleted.
 
+## Recurring tasks and meetings
+
+Under **Planejamento** or **Configurações**, open **Tarefas recorrentes** or **Reuniões recorrentes**. Choose **Adicionar recorrência**, enter a name and duration in minutes, and choose a rule.
+
+- **Semanal** repeats on each selected weekday. The 30-minute Daily defaults to Monday through Friday. The inventory task is an optional example.
+- **Mensal** repeats on the selected weekday's first, second, third, fourth, fifth or last occurrence. For example, **Mensal → 1ª → Sex** means the first Friday of each month. **5ª** skips months without a fifth occurrence. **Última** always matches once a month.
+
+The three-date preview starts from the displayed plan date. Tasks can also include an expected outcome, validation and a link. Each new occurrence starts with a fresh review. Save with **Salvar rotina**. Existing saved dates keep their own changes. **Salvar e adicionar** fills in missing names for the displayed date, preserving one-off changes. To skip a single occurrence, remove it from that day's plan.
+
+Schedules are local to the plans folder in `.plannerslayer-meetings.json` and `.plannerslayer-tasks.json`. There is no calendar connection.
+
+## Checking and improving a plan
+
+In **Planejamento → Pendências**, select **Verificar plano · critérios do bot**. The local estimate updates as you edit. Select a suggestion to focus the field it refers to. This heuristic uses the current plan's deliverables, expected outcomes, validation, timeboxes and dependencies. It cannot verify Slack submission, posting time or the team's actual rating.
+
+With an assistant configured, **Melhorar plano com IA** sends the current plan and review context through your selected provider. Preview proposed text and the estimated result, then choose **Aplicar ajustes** or **Descartar**. **Desfazer ajustes** reverses the text changes before you edit the plan again. The improvement action preserves task order, links, estimates, meetings, checklists and review status.
+
 ## Shortcuts
 
 | Keys | Action |
 | --- | --- |
-| Ctrl+1 to Ctrl+4 | Plano, To-do, Revisão, Histórico |
+| Ctrl+1 to Ctrl+4 | Planejamento, Tarefas, Atualizações, Histórico |
 | Ctrl+Enter | Copy the current tab's message for Slack |
 | Ctrl+N | New work item |
 | Alt+Up, Alt+Down | Move the item being edited |

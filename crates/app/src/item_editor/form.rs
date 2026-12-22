@@ -12,7 +12,7 @@ impl ItemEditor {
         let p = Palette::of(cx);
         let at = columns(window);
         let roomy = at.main >= ROOMY_ROW;
-        let indented = f32::from(window.viewport_size().width) >= 640.;
+        let indented = crate::widgets::content_width(window) >= crate::widgets::breakpoint::SM;
         let indent = px(if indented { 32. } else { 0. });
         let n = index + 1;
         let key = self.id.as_u64();

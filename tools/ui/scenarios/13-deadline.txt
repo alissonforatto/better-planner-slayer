@@ -21,7 +21,7 @@ screenshot 13-1020.png
 # Clicking the notification brings the plan tab back.
 key secondary-4
 click-notification
-expect Plano\sda\smanhã => id:tab-plan
+expect Planejamento => id:tab-plan
 expect "selected":true => id:tab-plan
 # Copying ends both.
 key secondary-enter

@@ -1,0 +1,33 @@
+{
+  "date": "2026-03-10",
+  "greeting": "Pessoal, bom dia! Segue meu planejamento para hoje, em ordem de prioridade:",
+  "items": [
+    {
+      "title": "Conferir inventário",
+      "url": "",
+      "timeboxMin": 150,
+      "carryOver": false,
+      "alreadyDone": "",
+      "endState": "Divergências registradas na planilha de estoque",
+      "validation": "Comparar as contagens com a planilha de estoque",
+      "risk": ""
+    }
+  ],
+  "meetings": [
+    {
+      "name": "Daily",
+      "minutes": 30
+    }
+  ],
+  "review": {
+    "items": [
+      {
+        "status": "unset",
+        "note": "",
+        "next": ""
+      }
+    ],
+    "unplanned": "",
+    "learning": ""
+  }
+}

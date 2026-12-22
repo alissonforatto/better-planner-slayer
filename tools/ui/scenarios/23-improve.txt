@@ -1,0 +1,15 @@
+at 2026-03-10 09:20:00
+fakeclaude
+provider claude
+plan 2026-03-10 strong
+click id:bot-check
+click id:improve-plan
+wait 1800
+json 2026-03-10.json d.items[0].validation==="CI verde no PR"
+screenshot 23-preview.png
+click id:apply-improvement
+key secondary-s
+json 2026-03-10.json d.items[0].validation.startsWith("Conferir os testes") && d.items[0].timeboxMin===150 && d.meetings[0].minutes===30
+click id:apply-improvement
+key secondary-s
+json 2026-03-10.json d.items[0].validation==="CI verde no PR"

@@ -10,10 +10,13 @@ use jiff::civil::Date;
 
 use crate::message::{plan_message, review_message};
 use crate::plan::{Plan, Status};
+use crate::schedule::{Routine, Schedule};
 use crate::settings::{AppState, Provider, Settings};
 
 const DEFAULT_DIR: &str = "~/.local/share/daily-plan";
 const SETTINGS_FILE: &str = ".plannerslayer.json";
+const TASK_FILE: &str = ".plannerslayer-tasks.json";
+const SCHEDULE_FILE: &str = ".plannerslayer-meetings.json";
 const STATE_FILE: &str = ".plannerslayer-native.json";
 
 /// What the plan file contained when it was read or written. Differs as soon as another program changes the file.
@@ -72,8 +75,10 @@ impl Store {
     pub fn load(&self, date: Date) -> Result<Loaded, StoreError> {
         let path = self.plan_path(date);
         let Some(bytes) = read(&path)? else {
+            let mut plan = Plan::with_schedule(date, &self.load_schedule()?);
+            self.load_routine(Routine::Tasks)?.fill_tasks(&mut plan);
             return Ok(Loaded {
-                plan: Plan::empty(date),
+                plan,
                 revision: Revision(None),
             });
         };
@@ -159,6 +164,39 @@ impl Store {
     pub fn save_state(&self, state: &AppState) -> Result<(), StoreError> {
         let json = serde_json::to_string_pretty(state).map_err(|e| unwritable(&self.dir.join(STATE_FILE), json_reason(&e)))?;
         self.write(STATE_FILE, &json, None)
+    }
+
+    pub fn load_schedule(&self) -> Result<Schedule, StoreError> {
+        self.load_routine(Routine::Meetings)
+    }
+    pub fn load_routine(&self, kind: Routine) -> Result<Schedule, StoreError> {
+        let path = self.dir.join(match kind {
+            Routine::Meetings => SCHEDULE_FILE,
+            Routine::Tasks => TASK_FILE,
+        });
+        let Some(bytes) = read(&path)? else {
+            return Ok(kind.initial());
+        };
+        let schedule: Schedule = serde_json::from_slice(&bytes).map_err(|e| unreadable(&path, json_reason(&e)))?;
+        schedule.validate().map_err(|e| unreadable(&path, e))?;
+        Ok(schedule)
+    }
+
+    pub fn save_schedule(&self, schedule: &Schedule, original: &Schedule) -> Result<(), StoreError> {
+        self.save_routine(Routine::Meetings, schedule, original)
+    }
+    pub fn save_routine(&self, kind: Routine, schedule: &Schedule, original: &Schedule) -> Result<(), StoreError> {
+        let file = match kind {
+            Routine::Meetings => SCHEDULE_FILE,
+            Routine::Tasks => TASK_FILE,
+        };
+        let path = self.dir.join(file);
+        schedule.validate().map_err(|e| unwritable(&path, e))?;
+        if self.load_routine(kind)? != *original {
+            return Err(unwritable(&path, "A rotina mudou. Feche e abra novamente para revisar.".into()));
+        }
+        let json = serde_json::to_string_pretty(schedule).map_err(|e| unwritable(&path, json_reason(&e)))?;
+        self.write(file, &json, Some(0o600))
     }
 
     fn plan_path(&self, date: Date) -> PathBuf {

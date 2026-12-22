@@ -10,8 +10,8 @@ use planner_core::plan::Meeting;
 use crate::panels::disclosure;
 use crate::plan::{PlanView, placed_row};
 use crate::theme::Palette;
-use crate::widgets::{Kind, button, heading_band, icon_button, label, notice, section};
-use crate::workspace::Workspace;
+use crate::widgets::{Kind, button, icon_button, label, notice, page_heading, section};
+use crate::workspace::{Tab, Workspace};
 
 impl PlanView {
     pub fn render_main(&mut self, workspace: &Entity<Workspace>, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -114,6 +114,7 @@ impl PlanView {
             .child(fmt_minutes(totals.meeting_min))
             .into_any_element();
         let meetings = section("Reuniões", Some(meeting_total), cx)
+            .child(self.schedule.clone())
             .child(
                 div()
                     .w_full()
@@ -168,21 +169,26 @@ impl PlanView {
                             });
                         })),
                 ),
-            )
+            );
+
+        let total = div()
+            .id("day-total")
+            .test_support()
+            .role(Role::Status)
+            .aria_label(format!("Total do dia {}", fmt_minutes(totals.day())))
+            .absolute()
+            .top(px(8.))
+            .right_0()
+            .flex()
+            .flex_col()
+            .items_end()
+            .child(div().text_size(px(12.)).text_color(p.muted).child("Total do dia"))
             .child(
                 div()
-                    .id("day-total")
-                    .test_support()
-                    .role(Role::Status)
-                    .aria_label(SharedString::from(format!("Total do dia {}", fmt_minutes(totals.day()))))
-                    .mt(px(16.))
-                    .pt(px(12.))
-                    .flex()
-                    .justify_between()
-                    .border_t_1()
-                    .border_color(p.line)
+                    .text_size(px(20.))
+                    .line_height(px(24.))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child("Total do dia")
+                    .text_color(p.accented.fg)
                     .child(fmt_minutes(totals.day())),
             );
 
@@ -192,12 +198,13 @@ impl PlanView {
             .w_full()
             .flex()
             .flex_col()
-            .child(heading_band("Plano da manhã", heading, window))
+            .child(page_heading(Tab::Plan, heading, window, cx).relative().child(total))
+            .children(draft.map(|draft| draft.mb(px(12.))))
             .child(items)
-            .child(div().mt(px(4.)).mb(px(24.)).child(add_item))
+            .child(div().mt(px(4.)).mb(px(8.)).child(add_item))
+            .child(self.task_schedule.clone())
             .children(carry.map(|carry| carry.mb(px(24.))))
             .child(meetings)
-            .children(draft.map(|draft| div().mt(px(24.)).pt(px(12.)).border_t_1().border_color(p.line).child(draft)))
             .into_any_element()
     }
 
@@ -288,7 +295,7 @@ impl PlanView {
                         .gap(px(12.))
                         .child(
                             button("run-draft", text, Kind::Primary, cx)
-                                .disabled(busy)
+                                .disabled(busy || state.grade.improving)
                                 .child(label(Some("sparkle"), text))
                                 .on_click(move |_, _, cx| {
                                     weak.update(cx, |workspace, cx| workspace.run_draft(cx)).ok();

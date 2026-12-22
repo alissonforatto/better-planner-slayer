@@ -16,28 +16,43 @@ use planner_core::settings::ThemeChoice;
 use crate::document::SaveState;
 use crate::keys::{GoToday, NextDay, OpenSettings, PreviousDay, SaveNow, TabHistory, TabPlan, TabReview, TabTodo};
 use crate::theme::{Palette, Tone};
-use crate::widgets::{Kind, columns, icon, icon_button, label, pressable, text_button, with_shortcut};
+use crate::widgets::{Kind, breakpoint, columns, icon, icon_button, label, pressable, text_button, with_shortcut};
 use crate::workspace::{Tab, Workspace};
 
 /// Width of the minimize, maximize and close buttons the app draws on Linux.
 const WINDOW_BUTTONS: f32 = 102.;
 
-const TABS: [(Tab, &str, &str, &str); 4] = [
-    (Tab::Plan, "tab-plan", "Plano da manhã", "Plano"),
-    (Tab::Todo, "tab-todo", "To-do", "To-do"),
-    (Tab::Review, "tab-review", "Revisão do dia", "Revisão"),
-    (Tab::History, "tab-history", "Histórico e coaching", "Histórico"),
-];
+impl Tab {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Plan => "Planejamento",
+            Self::Todo => "Tarefas",
+            Self::Review => "Atualizações",
+            Self::History => "Histórico",
+        }
+    }
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Plan => "tab-plan",
+            Self::Todo => "tab-todo",
+            Self::Review => "tab-review",
+            Self::History => "tab-history",
+        }
+    }
+}
+
+const TABS: [Tab; 4] = [Tab::Plan, Tab::Todo, Tab::Review, Tab::History];
 
 impl Workspace {
     pub fn render_top_bar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let width = f32::from(window.viewport_size().width);
-        let full_labels = width >= 1536.;
+        let width = crate::widgets::content_width(window);
+        let spacious = width >= breakpoint::XXL;
         // The wordmark gives way to the tabs just above the two-column breakpoint.
-        let wordmark = !(1024. ..1280.).contains(&width);
-        let one_row = width >= 1024.;
-        let tabs_below = width < 1024.;
-        let split = width < 720.;
+        let wordmark = !(breakpoint::LG..breakpoint::XL).contains(&width);
+        let one_row = width >= breakpoint::LG;
+        let tabs_below = !one_row;
+        let split = width < breakpoint::MD;
 
         let brand = div()
             .flex()
@@ -46,7 +61,7 @@ impl Workspace {
             .gap(px(12.))
             .child(img("images/reaper.webp").size(px(if one_row { 52. } else { 44. })))
             .when(wordmark, |this| this.child(wordmark_text(cx)));
-        let tabs = self.render_tabs(full_labels, cx);
+        let tabs = self.render_tabs(spacious, cx);
         let date = self.render_date(cx);
         let deadline = self.render_deadline(cx);
         let save = self.render_save_state(cx);
@@ -58,7 +73,7 @@ impl Workspace {
                 .h(px(67.))
                 .flex()
                 .items_center()
-                .gap(px(if width >= 1280. { 20. } else { 8. }))
+                .gap(px(if width >= breakpoint::XL { 12. } else { 6. }))
                 .child(brand)
                 .child(tabs)
                 .child(div().flex_1())
@@ -129,16 +144,25 @@ impl Workspace {
                     window.remove_window();
                 }
             })
-            .child(content.pr(px(right)))
+            // Keep the header’s intrinsic width out of the title bar’s button layout.
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .overflow_hidden()
+                    .child(content.absolute().top_0().left_0().pr(px(right))),
+            )
             .into_any_element()
     }
 
-    fn render_tabs(&mut self, full_labels: bool, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn render_tabs(&mut self, spacious: bool, cx: &mut Context<Self>) -> Stateful<Div> {
         let p = Palette::of(cx);
-        let tabs = TABS.into_iter().enumerate().map(|(i, (tab, id, long, short))| {
+        let tabs = TABS.into_iter().enumerate().map(|(i, tab)| {
             let on = self.tab == tab;
             let focus: FocusHandle = self.tab_focus[i].clone();
-            pressable(id, long, cx)
+            pressable(tab.id(), tab.label(), cx)
                 .role(Role::Tab)
                 .aria_selected(on)
                 .track_focus(&focus)
@@ -146,7 +170,7 @@ impl Workspace {
                 .flex_none()
                 .items_center()
                 .h(px(40.))
-                .px(px(10.))
+                .px(px(if spacious { 10. } else { 6. }))
                 .rounded(px(8.))
                 .text_size(px(13.))
                 .font_weight(FontWeight::SEMIBOLD)
@@ -165,7 +189,7 @@ impl Workspace {
                         _ => return,
                     };
                     cx.stop_propagation();
-                    this.select_tab(TABS[to].0, window, cx);
+                    this.select_tab(TABS[to], window, cx);
                     this.tab_focus[to].focus(window, cx);
                 }))
                 .tooltip(move |window, cx| {
@@ -175,11 +199,11 @@ impl Workspace {
                         Tab::Review => Box::new(TabReview),
                         Tab::History => Box::new(TabHistory),
                     };
-                    gpui_kit::component::tooltip::Tooltip::new(long)
+                    gpui_kit::component::tooltip::Tooltip::new(tab.label())
                         .action(action.as_ref(), None)
                         .build(window, cx)
                 })
-                .child(if full_labels { long } else { short })
+                .child(tab.label())
         });
         div()
             .id("tabs")
@@ -266,7 +290,7 @@ impl Workspace {
         let p = Palette::of(cx);
         let state = DeadlineState::at(self.clock.time());
         let (tone, text): (Tone, SharedString) = if self.copied_today() {
-            (p.ok, "Plano copiado: cole no canal".into())
+            (p.ok, "Plano copiado".into())
         } else {
             let tone = match state {
                 DeadlineState::Ahead { .. } => p.neutral,
@@ -316,17 +340,17 @@ impl Workspace {
             .flex()
             .flex_none()
             .items_center()
-            .justify_end()
+            .justify_center()
             .gap(px(4.))
-            .min_w(px(64.))
+            .line_height(px(16.))
             .text_size(px(12.))
             .text_color(if failed { p.danger.fg } else { p.subtle })
             .when(failed, |this| this.font_weight(FontWeight::MEDIUM).child(icon("alert", 14.)))
             .child(text);
         with_shortcut(
             crate::widgets::button("save-now", "Salvar agora", Kind::Ghost, cx)
-                .h(px(28.))
-                .px(px(4.))
+                .h(px(24.))
+                .px(px(6.))
                 .child(state),
             "Salvar agora",
             &SaveNow,
@@ -341,7 +365,7 @@ impl Workspace {
             ThemeChoice::Light => ("sun", "Tema: claro"),
             ThemeChoice::Dark => ("moon", "Tema: escuro"),
         };
-        let busy = self.draft.busy || self.grade.busy;
+        let busy = self.draft.busy || self.grade.busy || self.grade.improving;
         div()
             .flex()
             .flex_none()

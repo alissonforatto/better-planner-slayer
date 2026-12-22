@@ -4,6 +4,8 @@ repo tools/ui/fixtures/reviews
 plan 2026-03-09 review_mixed
 expect Bom\srecorte => id:coaching-text
 click label:"Ver tudo"
+scroll 1100 500 0 -2500
+wait 250
 click label:"Seu último plano postado"
 expect plano\sjá\spostado => id:posted-text
 click label:"Adicionar ao plano: Migrar deploy (fase 2)"

@@ -171,11 +171,15 @@ impl ItemEditor {
         self.doc.read(cx).plan()?.entry(self.id)
     }
 
-    /// A row stays open while there is something in it to fix, so nothing to act on is ever folded away.
+    /// A task without a ticket can be complete. Keep the advisory visible on its compact row.
     fn is_open(&self, cx: &gpui_kit::App) -> bool {
-        self.entry(cx)
-            .is_some_and(|entry| self.expanded || entry.item.is_blank() || !checks::check_item(entry).is_empty())
-            || self.ai_note(cx).is_some()
+        self.entry(cx).is_some_and(|entry| {
+            self.expanded
+                || entry.item.is_blank()
+                || checks::check_item(entry)
+                    .iter()
+                    .any(|check| check.field != Some(checks::Field::Url))
+        }) || self.ai_note(cx).is_some()
     }
 
     /// What the last grade found wrong with this item, and whether the plan changed since.
@@ -325,7 +329,17 @@ impl ItemEditor {
                                     .font_weight(FontWeight::MEDIUM)
                                     .child(fmt_minutes(entry.item.timebox_min)),
                             )
-                            .child(badge(p.ok, Some("check-circle"), "ok")),
+                            .child(
+                                if entry.item.url.trim().is_empty()
+                                    && checks::check_item(entry)
+                                        .iter()
+                                        .any(|check| check.field == Some(checks::Field::Url))
+                                {
+                                    badge(p.warn, None, "Sem link")
+                                } else {
+                                    badge(p.ok, Some("check-circle"), "ok")
+                                },
+                            ),
                     )
                     .child(div().occlude().child(self.controls(index, count, cx))),
             );

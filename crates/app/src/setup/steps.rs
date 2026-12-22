@@ -99,6 +99,7 @@ impl SetupView {
             .child(field("Pasta local do repositório de avaliações", Some("Opcional"), "setup-repo", &self.repo))
             .child(note("Para ver seu histórico e coaching, indique a pasta que contém portfolio.json. Sem ela, você ainda pode planejar e usar IA com critérios gerais."))
             .child(note("Seus planos ficam neste computador. Alterar o nome não separa os arquivos por pessoa."))
+            .child(self.task_schedule.clone()).child(self.schedule.clone())
     }
 
     pub(super) fn assistant(&self, cx: &mut Context<Self>) -> Div {

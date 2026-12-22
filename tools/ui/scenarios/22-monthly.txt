@@ -1,0 +1,21 @@
+# First Friday in March, then the following Friday.
+at 2026-03-06 09:30:00
+click id:weekly-open
+scroll 400 510 0 -2200
+wait 250
+click id:weekly-add
+type Fechamento
+scroll 400 510 0 -2200
+wait 250
+click label:"Mensal · reunião 2"
+click label:"Sex · reunião 2"
+scroll 400 510 0 -2200
+wait 250
+screenshot 22-first-friday.png
+click id:weekly-save
+json .plannerslayer-meetings.json d[1].frequency==="first" && d[1].days.filter(Boolean).length===1 && d[1].days[4]
+expect Total\sdo\sdia\s1h => id:day-total
+key secondary-pagedown
+expect Total\sdo\sdia\s0\smin => id:day-total
+key secondary-pagedown secondary-pagedown secondary-pagedown secondary-pagedown secondary-pagedown secondary-pagedown
+expect Total\sdo\sdia\s30\smin => id:day-total

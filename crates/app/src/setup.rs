@@ -34,6 +34,8 @@ enum Busy {
 }
 
 pub struct SetupView {
+    task_schedule: gpui_kit::Entity<crate::schedule::Editor>,
+    schedule: gpui_kit::Entity<crate::schedule::Editor>,
     store: Store,
     configured: bool,
     provider: Provider,
@@ -52,7 +54,14 @@ pub struct SetupView {
 impl EventEmitter<SetupEvent> for SetupView {}
 
 impl SetupView {
-    pub fn new(store: Store, settings: Settings, configured: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        doc: gpui_kit::Entity<crate::document::Document>,
+        store: Store,
+        settings: Settings,
+        configured: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let user = Field::watch(
             line(&settings.user, "Seu nome", window, cx),
             window,
@@ -76,6 +85,8 @@ impl SetupView {
             .into();
         user.focus(window, cx);
         Self {
+            task_schedule: cx.new(|cx| crate::schedule::Editor::tasks(doc.clone(), cx)),
+            schedule: cx.new(|cx| crate::schedule::Editor::new(doc, cx)),
             store,
             configured,
             provider: settings.provider,
@@ -220,7 +231,7 @@ impl SetupView {
 }
 
 impl Render for SetupView {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = Palette::of(cx);
         let step = self.step;
         let kicker = format!(
@@ -237,7 +248,6 @@ impl Render for SetupView {
             1 => self.assistant(cx),
             _ => self.confirm(cx),
         };
-        let height = f32::from(window.viewport_size().height);
         let back = if step > 0 {
             "Voltar"
         } else if self.configured {
@@ -264,7 +274,7 @@ impl Render for SetupView {
             .flex_col()
             .w_full()
             .max_w(px(544.))
-            .max_h(px((height - 110.).max(320.)))
+            .max_h(gpui_kit::relative(1.))
             .rounded(px(16.))
             .border_1()
             .border_color(p.line)

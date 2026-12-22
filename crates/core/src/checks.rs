@@ -240,3 +240,109 @@ pub fn check_review(plan: &Plan) -> Vec<Check> {
     }
     out
 }
+
+/// A local approximation of the team rubric, independent of previous grades or completion.
+pub struct BotReport {
+    pub quality: crate::repo::Quality,
+    pub feedback: Vec<Check>,
+}
+
+regex!(PLACEHOLDER, r"(?i)^\s*(asd[asdf]*|test[e]?|tbd|todo|xxx+|\?+|\.\.\.)\s*$");
+regex!(
+    GENERIC_WORK,
+    r"(?i)^\s*(review prs?|revisar prs?|suporte|ajudar|reuniões|continuar|investigar|investigar ticket|trabalhar|dar suporte|help people|continue working|investigate ticket|tarefas gerais)\s*[.!]?\s*$"
+);
+regex!(
+    ARTIFACT,
+    r"(?i)\b(planilha|inventário|relatório|diagnóstico|dashboard|módulo|bug|endpoint|tela|api|contrato|decisão|proposta|migração|teste|reprodução|correção|evidências?)\b"
+);
+
+pub fn bot_report(plan: &Plan, pending: &Pending) -> BotReport {
+    use crate::repo::Quality;
+    let mut feedback = Vec::new();
+    let mut concrete = 0;
+    let mut posted = 0;
+    for (index, entry) in plan.entries.iter().enumerate() {
+        let item = &entry.item;
+        if !item.is_posted() {
+            continue;
+        }
+        posted += 1;
+        let issues = pending.of(entry.id);
+        let misses = |field| issues.iter().any(|c| c.field == Some(field));
+        let mut advise = |field, tip: &str| {
+            feedback.push(check(
+                Severity::Warn,
+                Some(field),
+                Some(entry.id),
+                format!("Item {} · {tip}", index + 1),
+            ))
+        };
+        let named = !item.url.trim().is_empty()
+            || ARTIFACT.is_match(&item.end_state)
+            || (!GENERIC_WORK.is_match(&item.title)
+                && (DELIVERABLE_HINT.is_match(&item.title)
+                    || ARTIFACT.is_match(&item.title)
+                    || item.title.split_whitespace().count() >= 3));
+        if item.title.trim().is_empty() || PLACEHOLDER.is_match(&item.title) || !named {
+            advise(Field::Title, "Nomeie o entregável, como a planilha ou o PR a revisar.");
+        } else {
+            concrete += 1;
+        }
+        if PLACEHOLDER.is_match(&item.end_state)
+            || misses(Field::EndState)
+            || item.end_state.split_whitespace().count() < 2
+            || GENERIC_WORK.is_match(&item.end_state)
+        {
+            advise(Field::EndState, "Descreva o resultado esperado, além da atividade.");
+        }
+        if PLACEHOLDER.is_match(&item.validation)
+            || misses(Field::Validation)
+            || VAGUE_OUTCOME.is_match(item.validation.trim())
+            || GENERIC_WORK.is_match(&item.validation)
+        {
+            advise(
+                Field::Validation,
+                "Indique como conferir o resultado, por exemplo um teste ou uma comparação.",
+            );
+        }
+        if misses(Field::Timebox) {
+            advise(Field::Timebox, "Estime quanto tempo vai dedicar à tarefa.");
+        }
+        if misses(Field::Risk) {
+            advise(Field::Risk, "Registre a dependência e uma alternativa se houver atraso.");
+        }
+    }
+    let quality = if concrete == 0
+        || concrete * 2 < posted
+        || (posted > 0
+            && plan
+                .entries
+                .iter()
+                .filter(|e| e.item.is_posted())
+                .all(|e| e.item.end_state.trim().is_empty() && e.item.validation.trim().is_empty()))
+    {
+        Quality::Weak
+    } else if feedback.is_empty() {
+        Quality::Strong
+    } else {
+        Quality::Adequate
+    };
+    if posted == 0 {
+        feedback.push(check(
+            Severity::Error,
+            None,
+            None,
+            "Inclua pelo menos uma entrega além das reuniões.",
+        ));
+    }
+    if pending.general.iter().any(|c| c.field == Some(Field::Greeting)) {
+        feedback.push(check(
+            Severity::Error,
+            Some(Field::Greeting),
+            None,
+            "Inclua “planejamento” na saudação para facilitar a identificação pelo bot.",
+        ));
+    }
+    BotReport { quality, feedback }
+}

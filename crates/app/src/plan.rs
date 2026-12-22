@@ -34,6 +34,9 @@ pub struct MeetingRow {
 }
 
 pub struct PlanView {
+    pub task_schedule: Entity<crate::schedule::Editor>,
+    pub bot_check: bool,
+    pub schedule: Entity<crate::schedule::Editor>,
     pub doc: Entity<Document>,
     pub workspace: WeakEntity<Workspace>,
     pub rows: Vec<Entity<ItemEditor>>,
@@ -68,6 +71,9 @@ impl PlanView {
             DocumentEvent::Replaced => this.rebuild(window, cx),
         })];
         let mut this = Self {
+            bot_check: false,
+            task_schedule: cx.new(|cx| crate::schedule::Editor::tasks(doc.clone(), cx)),
+            schedule: cx.new(|cx| crate::schedule::Editor::new(doc.clone(), cx)),
             doc,
             workspace,
             rows: Vec::new(),
@@ -88,6 +94,7 @@ impl PlanView {
     }
 
     pub fn reset_scroll(&mut self) {
+        self.bot_check = false;
         self.scroll.set_offset(point(px(0.), px(0.)));
         self.aside_scroll.set_offset(point(px(0.), px(0.)));
     }

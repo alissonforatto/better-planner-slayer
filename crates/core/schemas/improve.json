@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["edits", "questions"],
+  "properties": {
+    "edits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["index", "field", "text"],
+        "properties": {
+          "index": {"type":"integer", "description":"Zero-based task index"},
+          "field": {"type":"string", "enum":["title","endState","validation","risk"]},
+          "text": {"type":"string", "description":"Exact replacement text in Brazilian Portuguese"}
+        }
+      }
+    },
+    "questions": {"type": "array", "items":{"type":"string"}}
+  }
+}

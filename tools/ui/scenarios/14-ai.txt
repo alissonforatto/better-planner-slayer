@@ -3,7 +3,6 @@ at 2026-03-10 09:20:00
 fakeclaude
 provider claude
 plan 2026-03-10 strong
-scroll 400 500 0 -3000
 click label:"Rascunho com IA"
 click label:"Notas para o rascunho com IA"
 type exportar o relatório hoje

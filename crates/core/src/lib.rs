@@ -8,5 +8,6 @@ pub mod message;
 pub mod plan;
 mod proc;
 pub mod repo;
+pub mod schedule;
 pub mod settings;
 pub mod store;

@@ -29,6 +29,10 @@ pub struct ContextState {
 
 #[derive(Default)]
 pub struct GradeState {
+    pub improving: bool,
+    pub proposal: Option<ai::Proposal>,
+    pub improvement_error: Option<SharedString>,
+    pub applied: bool,
     pub result: Option<Rc<ai::Grade>>,
     pub busy: bool,
     pub error: Option<SharedString>,
@@ -108,6 +112,49 @@ impl Workspace {
 
     pub fn ai_enabled(&self) -> bool {
         self.settings.provider != Provider::None
+    }
+
+    pub fn improve_plan(&mut self, cx: &mut Context<Self>) {
+        if !self.ai_enabled() || self.grade.improving || self.draft.busy {
+            return;
+        }
+        let Some(plan) = self.doc.read(cx).plan().cloned() else { return };
+        let (provider, context, day) = (self.settings.provider, self.context.value.as_deref().cloned(), self.day_seq);
+        self.grade.improving = true;
+        self.grade.improvement_error = None;
+        self.grade.proposal = None;
+        self.grade.applied = false;
+        let task = cx.background_spawn(async move { ai::improve(provider, context.as_ref(), &plan) });
+        cx.spawn(async move |this, cx| {
+            let result = task.await;
+            this.update(cx, |this, cx| {
+                if this.day_seq != day {
+                    return;
+                }
+                this.grade.improving = false;
+                match result {
+                    Ok(patch) => this.grade.proposal = Some(patch),
+                    Err(error) => this.grade.improvement_error = Some(error.to_string().into()),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    pub fn apply_improvement(&mut self, cx: &mut Context<Self>) {
+        let Some(mut plan) = self.doc.read(cx).plan().cloned() else {
+            return;
+        };
+        let Some(patch) = &mut self.grade.proposal else { return };
+        if !patch.swap(&mut plan) {
+            return;
+        }
+        self.doc.update(cx, |doc, cx| doc.replace(plan, cx));
+        self.grade.applied = !self.grade.applied;
+        cx.notify();
     }
 
     pub fn run_grade(&mut self, cx: &mut Context<Self>) {

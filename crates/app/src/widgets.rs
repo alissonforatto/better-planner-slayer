@@ -6,15 +6,21 @@ use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
     Action, AnyElement, App, BoxShadow, Div, ElementId, FontWeight, Pixels, Role, ScrollHandle, SharedString, Stateful,
-    TestSupportExt as _, Window, div, hsla, linear_color_stop, linear_gradient, point, px, rgb, transparent_black,
+    TestSupportExt as _, Window, div, hsla, point, px, transparent_black,
 };
 use planner_core::checks::Severity;
 use planner_core::repo::Quality;
 
 use crate::theme::{Palette, Tone};
 
-/// The window width from which the summary sits beside the editor.
-pub const WIDE: f32 = 1024.;
+/// Tailwind default breakpoints in logical pixels of usable window width.
+pub mod breakpoint {
+    pub const SM: f32 = 640.;
+    pub const MD: f32 = 768.;
+    pub const LG: f32 = 1024.;
+    pub const XL: f32 = 1280.;
+    pub const XXL: f32 = 1536.;
+}
 const COLUMN: f32 = 1320.;
 
 #[derive(Clone, Copy)]
@@ -28,11 +34,21 @@ pub struct Columns {
     pub margin: f32,
 }
 
+/// GPUI includes the shadow and one-pixel border on each untiled client edge.
+pub fn content_width(window: &Window) -> f32 {
+    let padding = gpui_kit::component::window_paddings(window);
+    let borders = match window.window_decorations() {
+        gpui_kit::Decorations::Client { tiling } => (!tiling.left as u8 + !tiling.right as u8) as f32,
+        _ => 0.,
+    };
+    f32::from(window.viewport_size().width - padding.left - padding.right) - borders
+}
+
 pub fn columns(window: &Window) -> Columns {
-    let viewport = f32::from(window.viewport_size().width);
+    let viewport = content_width(window);
     let width = viewport.min(COLUMN);
     let margin = (viewport - width) / 2.;
-    if viewport >= WIDE {
+    if viewport >= breakpoint::LG {
         let grid = width - 24.;
         let aside = (grid * 0.34).max(360.).floor();
         Columns {
@@ -138,7 +154,7 @@ pub fn panes(panes: Panes, window: &Window, cx: &App) -> AnyElement {
                         .size_full()
                         .overflow_y_scroll()
                         .track_scroll(panes.scroll)
-                        .child(div().w(px(at.main)).ml(px(at.margin + 12.)).py(px(20.)).child(panes.main)),
+                        .child(div().w_full().pl(px(at.margin + 12.)).pr(px(20.)).py(px(20.)).child(panes.main)),
                 )
                 .vertical_scrollbar(panes.scroll),
         )
@@ -352,32 +368,33 @@ pub fn number_chip(number: usize, cx: &App) -> Div {
         .child(format!("{number:02}"))
 }
 
-/// The green band with the tab's title.
-pub fn heading_band(title: &'static str, summary: impl Into<SharedString>, window: &Window) -> Div {
-    let roomy = f32::from(window.viewport_size().width) >= 640.;
+pub fn page_heading(tab: crate::workspace::Tab, summary: impl Into<SharedString>, window: &Window, cx: &App) -> Div {
+    let roomy = content_width(window) >= breakpoint::SM;
     let summary = summary.into();
+    let p = Palette::of(cx);
     div()
         .w_full()
         .flex()
         .flex_col()
-        .justify_center()
-        .min_h(px(116.))
-        .mb(px(20.))
-        .px(px(if roomy { 24. } else { 16. }))
-        .py(px(if roomy { 28. } else { 20. }))
-        .rounded(px(16.))
-        .bg(linear_gradient(
-            112.,
-            linear_color_stop(rgb(0x062c22), 0.),
-            linear_color_stop(rgb(0x167343), 1.),
-        ))
-        .text_color(rgb(0xffffff))
+        .pt(px(8.))
+        .pb(px(18.))
+        .mb(px(16.))
+        .border_b_1()
+        .border_color(p.line)
         .child(
             div()
-                .text_size(px(if roomy { 30. } else { 24. }))
-                .line_height(px(36.))
-                .font_weight(FontWeight::BOLD)
-                .child(title),
+                .flex()
+                .items_center()
+                .gap(px(12.))
+                .child(icon(tab.id(), if roomy { 28. } else { 24. }).text_color(p.accented.fg))
+                .child(
+                    div()
+                        .text_size(px(if roomy { 32. } else { 26. }))
+                        .line_height(px(40.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(p.fg)
+                        .child(tab.label()),
+                ),
         )
         .child(
             div()
@@ -385,15 +402,16 @@ pub fn heading_band(title: &'static str, summary: impl Into<SharedString>, windo
                 .test_support()
                 .role(Role::Status)
                 .aria_label(summary.clone())
+                .ml(px(if roomy { 40. } else { 36. }))
                 .mt(px(4.))
-                .text_size(px(13.))
+                .text_size(px(14.))
                 .line_height(px(20.))
-                .font_weight(FontWeight::MEDIUM)
+                .text_color(p.muted)
                 .child(summary),
         )
 }
 
-/// A flat region of the editor: a quiet heading row and its content.
+/// A section heading and optional actions above the editor content.
 pub fn section(title: &'static str, actions: Option<AnyElement>, cx: &App) -> Div {
     let p = Palette::of(cx);
     div()
@@ -412,9 +430,10 @@ pub fn section(title: &'static str, actions: Option<AnyElement>, cx: &App) -> Di
                 .gap(px(8.))
                 .child(
                     div()
-                        .text_size(px(13.))
+                        .text_size(px(17.))
+                        .line_height(px(24.))
                         .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(p.muted)
+                        .text_color(p.fg)
                         .child(title),
                 )
                 .children(actions),
@@ -437,7 +456,7 @@ pub fn aside_section(title: impl Into<SharedString>, extra: Option<AnyElement>, 
                     .flex()
                     .items_center()
                     .gap(px(8.))
-                    .child(div().text_size(px(15.)).font_weight(FontWeight::SEMIBOLD).child(title.into()))
+                    .child(div().text_size(px(16.)).font_weight(FontWeight::SEMIBOLD).child(title.into()))
                     .children(extra),
             )
             .children(actions),

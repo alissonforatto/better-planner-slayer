@@ -1,0 +1,11 @@
+# A missing ticket alone should not keep a filled task open.
+at 2026-03-10 09:20:00
+fixture inventory.json 2026-03-10.json
+expect Total\sdo\sdia\s3h => id:day-total
+expect Editar => label:"Editar item 1: Conferir inventário"
+screenshot 19-inventory.png
+resize 480 800
+wait 300
+screenshot 19-inventory-small.png
+click label:"Editar item 1: Conferir inventário"
+expect Título => label:"Título do item 1"

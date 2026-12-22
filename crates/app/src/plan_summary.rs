@@ -258,7 +258,84 @@ impl PlanView {
             list.into_any_element()
         };
 
+        let open = self.bot_check;
+        let report = open.then(|| {
+            let report = checks::bot_report(plan, &pending);
+            let mut panel = div()
+                .id("bot-report")
+                .test_support()
+                .role(Role::Status)
+                .aria_label(format!("Estimativa local: {:?}", report.quality))
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(px(6.))
+                .p(px(10.))
+                .mb(px(10.))
+                .rounded(px(8.))
+                .bg(p.field)
+                .text_size(px(13.))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .child(div().font_weight(FontWeight::SEMIBOLD).child("Estimativa local"))
+                        .child(quality_badge(&report.quality, cx)),
+                )
+                .when(report.feedback.is_empty(), |el| {
+                    el.child("Entregas, resultados, validação e tempo definidos.")
+                        .when(count > 0, |el| el.child("Confira também os avisos abaixo antes de publicar."))
+                });
+            for (i, issue) in report.feedback.into_iter().enumerate() {
+                let (entry, field) = (issue.entry, issue.field);
+                if let Some(field) = field {
+                    panel = panel.child(
+                        pressable(("bot-tip", i), issue.text.clone(), cx)
+                            .w_full()
+                            .py(px(3.))
+                            .text_color(p.accented.fg)
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                if let Some(id) = entry {
+                                    this.jump(id, field, window, cx)
+                                } else {
+                                    this.jump_greeting(window, cx)
+                                }
+                            }))
+                            .child(issue.text),
+                    );
+                } else {
+                    panel = panel.child(issue.text);
+                }
+            }
+            panel
+                .child(
+                    div()
+                        .text_color(p.muted)
+                        .text_size(px(12.))
+                        .child("Atualiza ao editar. O bot avalia a mensagem publicada no Slack."),
+                )
+                .child(improvement_actions(workspace, plan, cx))
+        });
         aside_section("Pendências", total, evaluate)
+            .child(
+                button("bot-check", "Verificar plano pelos critérios do bot", Kind::Secondary, cx)
+                    .w_full()
+                    .mb(px(10.))
+                    .child(label(
+                        Some("check-circle"),
+                        if open {
+                            "Ocultar verificação"
+                        } else {
+                            "Verificar plano · critérios do bot"
+                        },
+                    ))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.bot_check = !this.bot_check;
+                        cx.notify();
+                    })),
+            )
+            .children(report)
             .child(body)
             .children(error.map(|error| notice("grade-error", p.danger, error).mt(px(12.))))
             .children(grade.map(|grade| {
@@ -314,4 +391,99 @@ impl PlanView {
             }))
             .into_any_element()
     }
+}
+
+fn improvement_actions(workspace: &Entity<Workspace>, plan: &Plan, cx: &gpui_kit::App) -> gpui_kit::Div {
+    let p = Palette::of(cx);
+    let state = workspace.read(cx);
+    let grade = &state.grade;
+    let mut actions = div().w_full().flex().flex_col().gap(px(8.)).mt(px(4.));
+    if !state.ai_enabled() {
+        return actions.child(
+            div()
+                .text_size(px(12.))
+                .text_color(p.muted)
+                .child("Para sugerir ajustes com IA, escolha um assistente nas configurações."),
+        );
+    }
+    if let Some(proposal) = &grade.proposal {
+        let current = proposal.current(plan);
+        if !current {
+            actions = actions.child("O plano mudou. Peça novas sugestões para esta versão.");
+        } else if grade.applied {
+            actions = actions.child("Ajustes aplicados. A estimativa foi atualizada.");
+        } else {
+            if proposal.preview.is_empty() {
+                actions = actions.child("Nenhum ajuste seguro com os dados atuais.");
+            } else {
+                actions = actions.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .child("Com os ajustes")
+                        .child(quality_badge(&proposal.predicted, cx)),
+                );
+                for text in &proposal.preview {
+                    actions = actions.child(div().w_full().text_color(p.fg).child(text.clone()));
+                }
+            }
+            for question in &proposal.questions {
+                actions = actions.child(div().text_color(p.warn.fg).child(question.clone()));
+            }
+        }
+        if current && !proposal.preview.is_empty() {
+            let weak = workspace.downgrade();
+            let text = if grade.applied { "Desfazer ajustes" } else { "Aplicar ajustes" };
+            actions = actions.child(
+                button(
+                    "apply-improvement",
+                    text,
+                    if grade.applied { Kind::Secondary } else { Kind::Primary },
+                    cx,
+                )
+                .disabled(state.draft.busy)
+                .child(label(None, text))
+                .on_click(move |_, _, cx| {
+                    weak.update(cx, |ws, cx| ws.apply_improvement(cx)).ok();
+                }),
+            );
+        }
+        let weak = workspace.downgrade();
+        let text = if grade.applied { "Concluir" } else { "Descartar" };
+        return actions.child(
+            button("discard-improvement", text, Kind::Ghost, cx)
+                .child(label(None, text))
+                .on_click(move |_, _, cx| {
+                    weak.update(cx, |ws, cx| {
+                        ws.grade.proposal = None;
+                        ws.grade.applied = false;
+                        cx.notify();
+                    })
+                    .ok();
+                }),
+        );
+    }
+    let weak = workspace.downgrade();
+    let text = if grade.improving {
+        "Preparando ajustes…"
+    } else {
+        "Melhorar plano com IA"
+    };
+    let empty = !plan.entries.iter().any(|e| e.item.is_posted());
+    actions
+        .children(grade.improvement_error.clone().map(|e| notice("improve-error", p.danger, e)))
+        .child(
+            button("improve-plan", text, Kind::Secondary, cx)
+                .disabled(empty || state.draft.busy || grade.improving)
+                .child(label(Some("sparkle"), text))
+                .on_click(move |_, _, cx| {
+                    weak.update(cx, |ws, cx| ws.improve_plan(cx)).ok();
+                }),
+        )
+        .child(div().text_size(px(12.)).text_color(p.muted).child(if empty {
+            "Adicione uma tarefa para receber sugestões.".to_owned()
+        } else {
+            format!("Revise as sugestões de {} antes de aplicar.", state.settings.provider.label())
+        }))
 }

@@ -19,7 +19,7 @@ use crate::fields::{Field, area, line};
 use crate::panels::copy_footer;
 use crate::slack;
 use crate::theme::Palette;
-use crate::widgets::{Kind, Panes, aside_section, badge, button, heading_band, icon_button, label, panes, pressable, text_button};
+use crate::widgets::{Kind, Panes, aside_section, badge, button, icon_button, label, page_heading, panes, pressable, text_button};
 use crate::workspace::{Tab, Workspace};
 
 mod row;
@@ -208,11 +208,7 @@ impl TodoView {
         if progress.total_min > 0 {
             summary += &format!(" · {} de {}", fmt_minutes(progress.done_min), fmt_minutes(progress.total_min));
         }
-        let main = div()
-            .w_full()
-            .flex()
-            .flex_col()
-            .child(heading_band("To-do do dia", summary, window));
+        let main = div().w_full().flex().flex_col().child(page_heading(Tab::Todo, summary, window, cx));
         if progress.total == 0 {
             let weak = self.workspace.clone();
             return main
@@ -233,7 +229,7 @@ impl TodoView {
                         .child(
                             div()
                                 .text_center()
-                                .child("Nenhum item no plano. Monte o plano na aba Plano da manhã e ele aparece aqui."),
+                                .child("Nenhum item no plano. Monte o plano na aba Planejamento e ele aparece aqui."),
                         )
                         .child(
                             text_button("go-to-plan", None, "Ir para o plano", Kind::Secondary, cx).on_click(move |_, window, cx| {

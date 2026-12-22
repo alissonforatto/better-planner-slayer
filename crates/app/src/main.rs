@@ -11,6 +11,7 @@ mod plan;
 mod plan_main;
 mod plan_summary;
 mod review;
+mod schedule;
 mod setup;
 mod slack;
 mod theme;

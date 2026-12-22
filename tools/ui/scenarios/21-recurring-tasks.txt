@@ -1,0 +1,27 @@
+at 2026-03-09 09:20:00
+click id:bot-check
+expect Weak => id:bot-report
+click id:task-weekly-open
+scroll 400 500 0 -3000
+wait 250
+click id:inventory-preset
+scroll 400 500 0 -3000
+wait 250
+screenshot task-editor.png
+click id:task-weekly-save
+json .plannerslayer-tasks.json d.length===1 && d[0].days.join(",")==="true,false,false,false,false,false,false"
+expect Strong => id:bot-report
+expect Total\sdo\sdia\s1h => id:day-total
+screenshot task-checked.png
+key secondary-pagedown
+gone id:bot-report
+expect Total\sdo\sdia\s30\smin => id:day-total
+key secondary-pageup
+expect Editar => label:"Editar item 1: Conferir inventário"
+click id:bot-check
+click label:"Editar item 1: Conferir inventário"
+click label:"Validação do item 1"
+key secondary-a backspace
+expect Adequate => id:bot-report
+click id:bot-tip-0
+expect "focused":true => label:"Validação do item 1"

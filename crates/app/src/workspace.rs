@@ -297,11 +297,11 @@ impl Workspace {
     }
 
     pub fn open_setup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.setup.is_some() || self.settings_error.is_some() || self.draft.busy || self.grade.busy {
+        if self.setup.is_some() || self.settings_error.is_some() || self.draft.busy || self.grade.busy || self.grade.improving {
             return;
         }
         let (store, settings, configured) = (self.store.clone(), self.settings.clone(), self.configured);
-        let view = cx.new(|cx| SetupView::new(store, settings, configured, window, cx));
+        let view = cx.new(|cx| SetupView::new(self.doc.clone(), store, settings, configured, window, cx));
         let subscription = cx.subscribe_in(&view, window, |this, _, event, window, cx| {
             this.setup = None;
             this.focus.focus(window, cx);

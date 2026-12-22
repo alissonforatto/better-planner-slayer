@@ -83,7 +83,7 @@ pub fn disclosure(
             .items_center()
             .gap(px(8.))
             .min_h(px(28.))
-            .text_size(px(13.))
+            .text_size(px(15.))
             .font_weight(FontWeight::SEMIBOLD)
             .hover(|style| style.text_color(p.accented.fg))
             .on_click(toggle)

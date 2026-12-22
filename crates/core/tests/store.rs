@@ -192,3 +192,54 @@ fn first_run_is_not_configured() {
     assert!(!store.load_settings().unwrap().configured);
     assert!(!store.dir().exists());
 }
+
+#[test]
+fn daily_is_only_on_weekdays() {
+    let (_dir, store) = store();
+    for day in 9..=15 {
+        let plan = store.load(date(2026, 3, day)).unwrap().plan;
+        if day <= 13 {
+            assert_eq!(plan.meetings.len(), 1);
+            assert_eq!((plan.meetings[0].name.as_str(), plan.meetings[0].minutes), ("Daily", 30));
+        } else {
+            assert!(plan.meetings.is_empty());
+        }
+    }
+}
+
+#[test]
+fn weekly_edits_preserve_saved_days_and_one_off_durations() {
+    use planner_core::schedule::Schedule;
+    let (_dir, store) = store();
+    let mut today = store.load(DAY).unwrap();
+    today.plan.meetings[0].name = "  DAILY ".into();
+    today.plan.meetings[0].minutes = 15;
+    store.save(&today.plan, &today.revision).unwrap();
+    let base = store.load_schedule().unwrap();
+    assert!(base.missing(DAY, &today.plan.meetings).is_empty());
+    let empty = Schedule(vec![]);
+    store.save_schedule(&empty, &base).unwrap();
+    assert_eq!(store.load(DAY).unwrap().plan.meetings[0].minutes, 15);
+    assert!(store.load(date(2026, 3, 11)).unwrap().plan.meetings.is_empty());
+    assert!(store.save_schedule(&base, &base).is_err());
+    assert_eq!(store.load_schedule().unwrap(), empty);
+}
+
+#[test]
+fn weekly_validation_rejects_ambiguous_days_and_broken_data() {
+    let (_dir, store) = store();
+    let base = store.load_schedule().unwrap();
+    let mut edited = base.clone();
+    edited.0.push(edited.0[0].clone());
+    assert!(edited.validate().is_err());
+    edited.0[1].days = [false; 7];
+    assert!(edited.validate().is_err());
+    edited.0[1].days[6] = true;
+    edited.0[1].minutes = 45;
+    store.save_schedule(&edited, &base).unwrap();
+    assert_eq!(store.load(date(2026, 3, 15)).unwrap().plan.meetings[0].minutes, 45);
+    let file = store.dir().join(".plannerslayer-meetings.json");
+    fs::write(&file, "oops").unwrap();
+    assert!(store.save_schedule(&base, &edited).is_err());
+    assert_eq!(fs::read_to_string(file).unwrap(), "oops");
+}

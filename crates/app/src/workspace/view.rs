@@ -131,7 +131,7 @@ impl Render for Workspace {
             .size_full()
             .flex()
             .flex_col()
-            .bg(p.ground)
+            .bg(p.workspace_background())
             .text_color(p.fg)
             .font(font)
             .text_size(px(14.))

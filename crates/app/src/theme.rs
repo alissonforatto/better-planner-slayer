@@ -1,7 +1,7 @@
 //! Colors by meaning, light and dark. Views read [`Palette`]; the component library gets the same values.
 
 use gpui_kit::component::{Theme, ThemeMode};
-use gpui_kit::{App, Global, Hsla, WindowAppearance, px, rgb};
+use gpui_kit::{App, Background, Global, Hsla, WindowAppearance, linear_color_stop, linear_gradient, px, rgb};
 use planner_core::settings::ThemeChoice;
 
 pub const SANS: &str = "Geist";
@@ -107,29 +107,36 @@ impl Palette {
         }
     }
 
+    pub fn workspace_background(&self) -> Background {
+        if !self.dark {
+            return self.ground.into();
+        }
+        linear_gradient(145., linear_color_stop(rgb(0x19332f), 0.), linear_color_stop(self.ground, 1.))
+    }
+
     fn dark() -> Self {
         Self {
             dark: true,
-            ground: c(0x09090b),
-            surface: c(0x111113),
-            field: c(0x131316),
-            hover: c(0x1c1c1f),
-            inverse: c(0xf4f4f5),
+            ground: c(0x11191e),
+            surface: c(0x202e34),
+            field: c(0x19262b),
+            hover: c(0x2c3d42),
+            inverse: c(0xf1f7f5),
             inverse_fg: c(0x18181b),
-            fg: c(0xf4f4f5),
-            muted: c(0xa1a1aa),
-            subtle: c(0x8b8b95),
-            line: c(0x27272a),
-            line_strong: c(0x62626b),
+            fg: c(0xf1f7f5),
+            muted: c(0xb8c9c8),
+            subtle: c(0xa2b6b6),
+            line: c(0x37494e),
+            line_strong: c(0x758e91),
             accent: c(0x13743c),
             accent_hover: c(0x158044),
             accent_fg: c(0xffffff),
             focus: c(0x7dec9f),
-            accented: tone(0x7dec9f, 0x102a1a, 0x235d39),
-            danger: tone(0xf87171, 0x261617, 0x5c2a2c),
-            warn: tone(0xfbbf24, 0x251e0c, 0x5c4a14),
-            ok: tone(0x4ade80, 0x0f2418, 0x1f5a35),
-            neutral: tone(0xa1a1aa, 0x1c1c1f, 0x27272a),
+            accented: tone(0x7dec9f, 0x183e31, 0x327655),
+            danger: tone(0xf87171, 0x392326, 0x5c2a2c),
+            warn: tone(0xfbbf24, 0x342d1b, 0x5c4a14),
+            ok: tone(0x4ade80, 0x15372b, 0x29624b),
+            neutral: tone(0xb8c9c8, 0x2c3d42, 0x37494e),
             slack: SlackColors {
                 bg: c(0x1a1d21),
                 fg: c(0xd1d2d3),
