@@ -1,0 +1,16 @@
+# A file that cannot be read shows the error, never an editor that could overwrite it.
+at 2026-03-10 09:20:00
+write 2026-03-10.json {"date":"2026-03-10", cortado
+expect Não\sfoi\spossível\scarregar\so\splano\sde\s2026-03-10 => id:load-error
+gone id:add-item
+gone id:copy
+screenshot 11-corrupt.png
+key secondary-n
+key secondary-enter
+key secondary-s
+wait 1500
+file 2026-03-10.json ^\{"date":"2026-03-10", cortado$
+# Repaired outside the app, it opens on its own.
+plan 2026-03-10 strong
+wait 3000
+expect ABC-123 => label:"Editar item 1: ABC-123: exportar relatório"

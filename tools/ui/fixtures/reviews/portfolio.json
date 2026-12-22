@@ -1,0 +1,11 @@
+{
+  "analyses": [
+    {
+      "id": "equipe-exemplo",
+      "status": "active",
+      "analysisConfig": {
+        "channels": [{ "id": "C0000EXEMPLO", "name": "equipe-exemplo", "users": [{ "id": "U000TESTE", "name": "Ana Teste" }] }]
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+# Changing day with an unsaved edit saves it first; each day keeps its own text.
+at 2026-03-10 09:20:00
+plan 2026-03-09 strong
+key secondary-n
+type item de hoje
+key secondary-pageup
+json 2026-03-10.json d.items[0].title === "item de hoje"
+expect não\sé\so\sde\shoje => id:not-today
+gone id:deadline
+click label:"Editar item 1: ABC-123: exportar relatório"
+type " (ontem)"
+key secondary-pagedown
+json 2026-03-09.json d.items[0].title === "ABC-123: exportar relatório (ontem)"
+json 2026-03-10.json d.items[0].title === "item de hoje"
+gone id:not-today
+expect item\sde\shoje => label:"Título do item 1"
+key secondary-pagedown
+expect quarta-feira,\s11\sde\smarço => id:not-today
+screenshot 08-other-day.png
+key secondary-t
+gone id:not-today
+# The calendar behind the date.
+click id:date
+screenshot 08-calendar.png

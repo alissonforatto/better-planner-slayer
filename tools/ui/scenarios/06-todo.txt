@@ -1,0 +1,39 @@
+at 2026-03-10 09:20:00
+plan 2026-03-10 review_mixed
+key secondary-2
+expect 1\sde\s4\sfeitos => id:heading-summary
+screenshot 06-todo.png
+# Ticking and unticking gives back "parcial", not "sem status".
+click label:"Concluir o item 2: Migrar deploy (fase 2)"
+expect 2\sde\s4\sfeitos => id:heading-summary
+wait 1500
+json 2026-03-10.json d.review.items[1].status === "done"
+click label:"Concluir o item 2: Migrar deploy (fase 2)"
+wait 1500
+json 2026-03-10.json d.review.items[1].status === "partial"
+# Subtasks: add with Enter and with the button, tick, rename, remove.
+click label:"Nova subtarefa de ABC-123: exportar relatório"
+type escrever testes
+key enter
+type abrir o PR
+click label:"Adicionar subtarefa de ABC-123: exportar relatório"
+click label:"Concluir escrever testes"
+click label:"Subtarefa 2"
+key end
+type " hoje"
+wait 1500
+json 2026-03-10.json d.review.items[0].subtasks.map(t => t.title + ":" + t.done).join() === "escrever testes:true,abrir o PR hoje:false"
+click label:"Atualização para o Slack do item 1"
+type quase lá
+wait 1500
+json 2026-03-10.json d.review.items[0].progressNote === "quase lá"
+screenshot 06-subtasks.png
+# The include toggle takes an item out of the update.
+click label:"Incluir na atualização: Migrar deploy (fase 2)"
+wait 1500
+json 2026-03-10.json d.review.items[1].excludeFromUpdate === true
+key secondary-enter
+clip text/plain ^Atualização do plano:.*ABC-123.*escrever testes
+click label:"Remover abrir o PR hoje"
+wait 1500
+json 2026-03-10.json d.review.items[0].subtasks.length === 1

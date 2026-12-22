@@ -1,0 +1,36 @@
+# A whole plan written without the mouse, checked in the saved JSON and in the .md copy.
+at 2026-03-10 09:20:00
+key secondary-n
+type ABC-1: exportar o relatório mensal
+# title -> link -> carry-over -> 30 min -> 1h -> 1h30 -> 2h
+key tab
+type https://example.com/ABC-1
+key tab tab tab tab tab
+key enter
+# 2h -> 3h -> 4h -> Outro -> Fim do dia
+key tab tab tab tab
+type PR aberto com a exportação e testes verdes
+key tab
+type CI verde no PR
+key secondary-n
+type Revisar o alerta de implantação
+key tab
+type https://example.com/ABC-2
+key tab tab tab
+key space
+key tab tab tab tab tab tab
+type Alerta ajustado e publicado em teste
+key tab
+type Alerta disparado em teste
+key secondary-s
+expect "salvo" => id:save-state
+json 2026-03-10.json d.items.length === 2 && d.items[0].title === "ABC-1: exportar o relatório mensal" && d.items[0].url === "https://example.com/ABC-1" && d.items[0].timeboxMin === 120 && d.items[0].endState === "PR aberto com a exportação e testes verdes" && d.items[0].validation === "CI verde no PR"
+json 2026-03-10.json d.items[1].title === "Revisar o alerta de implantação" && d.items[1].timeboxMin === 60 && d.items[1].endState === "Alerta ajustado e publicado em teste" && d.items[1].validation === "Alerta disparado em teste"
+file 2026-03-10.md 1\. <https://example.com/ABC-1\|ABC-1: exportar o relatório mensal>.*2\. <https://example.com/ABC-2\|Revisar o alerta de implantação>.*Daily
+# The only pendência left is about the total, not about an item.
+expect Copiar\s·\s1\spendência => id:copy
+screenshot 01-written.png
+# Autosave on its own, 700 ms after the last key.
+type " e verificado"
+wait 1500
+json 2026-03-10.json d.items[1].validation === "Alerta disparado em teste e verificado"

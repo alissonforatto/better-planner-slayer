@@ -1,0 +1,19 @@
+# Ctrl+Enter puts the message on the clipboard in every form Slack and editors ask for.
+at 2026-03-10 09:20:00
+plan 2026-03-10 strong
+title PLANNERSLAYER · faltam 40 min
+expect Copiar\s·\s1\spendência => id:copy
+key secondary-enter
+expect Copiado => id:copy
+clip text/html <ol data-stringify-type="ordered-list".*<li [^>]*><a href="https://example.com/browse/ABC-123\?a=1&amp;b=[^>]*">ABC-123: exportar relatório</a>.*Reuniões
+clip UTF8_STRING ^Pessoal, bom dia!.*ABC-123: exportar relatório \| timebox: 2h30
+clip text/plain ^Pessoal, bom dia!.*ABC-123: exportar relatório
+clip text/plain;charset=utf-8 ^Pessoal, bom dia!.*exportar relatório
+# Copying today's plan is remembered: the countdown leaves the title and the block says where to paste.
+title ^PLANNERSLAYER\s*$
+expect Plano\scopiado => id:deadline
+expect cole\sno\scanal|Cole\sno\scanal => id:deadline-block
+file .plannerslayer-native.json "copied_on":\s*"2026-03-10"
+screenshot 02-copied.png
+wait 2800
+expect Copiar\s·\s1\spendência => id:copy

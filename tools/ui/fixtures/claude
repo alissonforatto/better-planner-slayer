@@ -1,0 +1,23 @@
+#!/bin/sh
+# A stand-in for the Claude Code CLI: fixed answers, no network.
+case "$1" in
+  --version) echo "2.1.0 (Claude Code)" ;;
+  auth) echo '{"loggedIn": true}' ;;
+  -p)
+    input=$(cat)
+    sleep 1
+    case "$input" in
+      *'"questions"'*)
+        cat <<'JSON'
+{"greeting":"Bom dia! Segue meu planejamento de hoje:","items":[{"title":"EXEMPLO-1: exportar o relatório","url":"https://example.com/EXEMPLO-1","timeboxMin":120,"carryOver":false,"alreadyDone":"","endState":"PR aberto com a exportação e testes verdes","validation":"CI verde no PR","risk":""}],"meetings":[{"name":"Daily","minutes":15}],"changes":["Título com o ticket","Resultado verificável"],"questions":["Qual o link do PR?"]}
+JSON
+        ;;
+      *'"quality"'*)
+        cat <<'JSON'
+{"quality":"adequate","summary":"Itens claros, falta um plano B.","items":[{"index":0,"ok":false,"issues":["Falta dizer o plano B."],"suggestion":"Se a aprovação não sair até 14h, abrir o PR em rascunho."}],"coaching":"Feche o dia com evidência."}
+JSON
+        ;;
+      *) echo '{"ok":true}' ;;
+    esac
+    ;;
+esac

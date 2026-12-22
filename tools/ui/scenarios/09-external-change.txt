@@ -1,0 +1,10 @@
+# Another program (the web app on the phone) saves the same file: with nothing unsaved, the app just shows it.
+at 2026-03-10 09:20:00
+plan 2026-03-10 strong
+key secondary-2
+plan 2026-03-10 review_mixed
+wait 3000
+expect 1\sde\s4\sfeitos => id:heading-summary
+gone id:conflict
+key secondary-1
+expect Migrar\sdeploy => label:"Editar item 2: Migrar deploy (fase 2)"

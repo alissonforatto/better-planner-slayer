@@ -1,0 +1,60 @@
+{
+ "runs": [
+  {
+   "memories": [
+    {
+     "content": {
+      "memory_date": "2026-03-09",
+      "users": [
+       {
+        "user": {
+         "id": "U000TESTE"
+        },
+        "planning_stats": {
+         "plans_expected": 20,
+         "plans_submitted": 18,
+         "plans_on_time": 15,
+         "late_plan_count": 3,
+         "reviews_submitted": 14,
+         "missing_review_count": 4,
+         "average_predictability": "72%"
+        },
+        "open_items": [
+         {
+          "description": "EXEMPLO-7: documentar o passo de implantação",
+          "status": "open",
+          "carry_over_count": 2,
+          "last_known_next_step": "revisar com a equipe"
+         }
+        ],
+        "coaching_opportunities": [
+         {
+          "id": "c1",
+          "description": "Defina um timebox por item."
+         }
+        ],
+        "planning_patterns": [
+         {
+          "description": "Costuma planejar mais do que cabe no dia."
+         }
+        ],
+        "positive_patterns": [
+         {
+          "description": "Links de tarefa sempre presentes."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "evidenceMessages": [
+    {
+     "ts": "1773060060.000100",
+     "userId": "U000TESTE",
+     "text": "Pessoal, bom dia! Segue meu planejamento para hoje:\n1. Exemplo de plano já postado"
+    }
+   ]
+  }
+ ]
+}

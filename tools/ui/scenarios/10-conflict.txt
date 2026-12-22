@@ -1,0 +1,30 @@
+# The file changes while there is unsaved text: nothing happens until a button is clicked.
+at 2026-03-10 09:20:00
+plan 2026-03-10 strong
+click label:"Editar item 1: ABC-123: exportar relatório"
+type " meu"
+plan 2026-03-10 review_mixed
+wait 3000
+expect mudou\sfora\sdo\sapp => id:conflict
+expect Não\ssalvou => id:save-state
+expect ABC-123:\sexportar\srelatório\smeu => label:"Título do item 1"
+json 2026-03-10.json d.items.length === 4 && d.items[0].title === "ABC-123: exportar relatório"
+screenshot 10-conflict.png
+# Changing day is refused while this day cannot be saved.
+key secondary-pageup
+gone id:not-today
+click id:keep-mine
+wait 1500
+gone id:conflict
+json 2026-03-10.json d.items.length === 1 && d.items[0].title === "ABC-123: exportar relatório meu"
+# Again, this time taking the other program's version.
+type " dois"
+plan 2026-03-10 review_mixed
+wait 3000
+expect mudou\sfora\sdo\sapp => id:conflict
+click id:use-disk
+gone id:conflict
+expect salvo => id:save-state
+expect Migrar\sdeploy => label:"Editar item 2: Migrar deploy (fase 2)"
+wait 1500
+json 2026-03-10.json d.items.length === 4 && d.items[0].title === "ABC-123: exportar relatório"

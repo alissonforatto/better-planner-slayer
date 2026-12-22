@@ -1,0 +1,16 @@
+# Alt+Down / Alt+Up move the item being edited, and the caret stays in it; the row buttons do the same.
+at 2026-03-10 09:20:00
+plan 2026-03-10 full
+click label:"Editar item 1: ABC-123: exportar relatório"
+key alt-down
+wait 1500
+json 2026-03-10.json d.items[0].title === "Migrar deploy (fase 2)" && d.items[1].title === "ABC-123: exportar relatório"
+type " X"
+wait 1500
+json 2026-03-10.json d.items[1].title === "ABC-123: exportar relatório X"
+key alt-up
+wait 1500
+json 2026-03-10.json d.items[0].title === "ABC-123: exportar relatório X"
+click label:"Descer prioridade" nth=0
+wait 1500
+json 2026-03-10.json d.items[1].title === "ABC-123: exportar relatório X"

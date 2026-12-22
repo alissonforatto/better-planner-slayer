@@ -1,0 +1,13 @@
+# A pendência opens the item and puts the caret in the field it is about.
+at 2026-03-10 09:20:00
+plan 2026-03-10 full
+click id:pending-item-2
+type Título vindo da pendência
+expect "focused":true => label:"Título do item 3"
+expect Título\svindo\sda\spendência => label:"Título do item 3"
+click label:"Pendências do item 3: Título vindo da pendência. Sem ticket/PR/link: nomeie o entregável concreto. Falta 'Validação' (como alguém confere amanhã). Falta timebox."
+type https://example.com/X-9
+expect "focused":true => label:"Link do item 3 (ticket ou PR)"
+wait 1500
+json 2026-03-10.json d.items[2].title === "Título vindo da pendência" && d.items[2].url === "https://example.com/X-9"
+screenshot 05-jump.png

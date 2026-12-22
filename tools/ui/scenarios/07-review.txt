@@ -1,0 +1,26 @@
+at 2026-03-10 17:30:00
+plan 2026-03-10 strong
+key secondary-3
+expect 0\sde\s1\scom\sstatus => id:heading-summary
+screenshot 07-review-empty.png
+click label:"parcial: item 1"
+click label:"O que aconteceu e por quê do item 1"
+type faltou revisar
+click label:"Próximo passo do item 1"
+type revisar amanhã cedo
+click id:unplanned
+type suporte, 1h
+click id:learning
+type reservar folga
+expect 1\sde\s1\scom\sstatus => id:heading-summary
+expect Revisão\scompleta => id:review-complete
+expect Copiar\s·\spronto => id:copy
+key secondary-enter
+clip text/plain ^Revisão do dia:.*parcial — faltou revisar Próximo passo: revisar amanhã cedo.*suporte, 1h.*reservar folga
+wait 1500
+json 2026-03-10.json d.review.items[0].status === "partial" && d.review.items[0].note === "faltou revisar" && d.review.items[0].next === "revisar amanhã cedo" && d.review.unplanned === "suporte, 1h" && d.review.learning === "reservar folga"
+file 2026-03-10-review.md parcial
+screenshot 07-review.png
+click label:"feito: item 1"
+expect Evidência => label:"Evidência do item 1"
+expect adicione\sa\sevidência => role:button label:"1. ABC-123: exportar relatório: adicione a evidência (link do PR/ticket/deploy)."

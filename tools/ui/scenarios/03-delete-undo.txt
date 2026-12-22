@@ -1,0 +1,17 @@
+at 2026-03-10 09:20:00
+plan 2026-03-10 full
+click label:"Editar item 1: ABC-123: exportar relatório"
+click label:"Remover item" nth=0
+expect Item\sremovido => role:status label:"Item removido"
+wait 1500
+json 2026-03-10.json d.items.length === 3 && d.items[0].title === "Migrar deploy (fase 2)"
+screenshot 03-removed.png
+click label:"Desfazer"
+wait 1500
+json 2026-03-10.json d.items.length === 4 && d.items[0].title === "ABC-123: exportar relatório" && d.items[0].endState.includes("export.rs")
+# A meeting too.
+scroll 400 500 0 -3000
+click label:"Remover reunião" nth=0
+click label:"Desfazer"
+wait 1500
+json 2026-03-10.json d.meetings[0].name === "Daily" && d.meetings.length === 4
