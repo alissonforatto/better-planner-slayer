@@ -1,117 +1,85 @@
 # PLANNERSLAYER
 
-A native desktop app for writing the daily Slack plan and the end-of-day review. It is the Rust and
-[GPUI](https://gpui.rs) successor of the [planner-slayer](https://github.com/alissonforatto/planner-slayer)
-web app and reads and writes the same files, so both can be used side by side.
+Write your daily plan, track tasks and prepare updates and end-of-day reviews for Slack.
+PLANNERSLAYER runs locally on Linux and macOS in **Brazilian Portuguese or English**.
+It saves as you type and copies formatted messages for you to paste into Slack.
 
-## What it adds to the web app
+## Download and install
 
-- **Deadline reminders.** A desktop notification at 09:30, 09:50 and 10:00 on weekdays, until you copy today's plan.
-- **Safe with other programs.** If the web app changes a plan that is open here, the app reloads it. If you also
-  have unsaved edits, it asks which version to keep. Plan files are replaced atomically, and a file that cannot be
-  read is never overwritten.
-- **Keyboard first.** See the shortcuts below.
-- **No server.** There is no port, browser tab or Node.js to keep running.
+[Get the latest release](https://github.com/alissonforatto/better-planner-slayer/releases/latest).
+Choose the file for your computer under **Assets**. You don't need Rust or Node.js to run the app.
 
-It has no phone or LAN access. Keep the web app for that.
+| Computer | File ending |
+| --- | --- |
+| Ubuntu or Debian, 64-bit Intel or AMD | `-linux-amd64.deb` |
+| Mac with Apple silicon (M-series) | `-macos-arm64.dmg` |
+| Mac with an Intel processor | `-macos-x86_64.dmg` |
 
-## Install
-
-On Ubuntu or Debian, with the current stable [Rust](https://rustup.rs) (tested with 1.100):
-
-```sh
-sudo apt install build-essential pkg-config libfontconfig-dev libwayland-dev libxkbcommon-dev \
-  libxkbcommon-x11-dev libxcb1-dev libvulkan1
-packaging/install.sh --autostart
-```
-
-`--autostart` opens the app at login. Reminders only work while the app is open. Leave the flag out to start it
-yourself, or run `packaging/install.sh --uninstall` to remove it. Your plans are never deleted.
-
-## Build and share releases
-
-The [release workflow](.github/workflows/release.yml) and local builds use the same scripts.
-They write installers to `dist/`. Colleagues do not need Rust to install them.
-
-### Build locally without GitHub Actions
-
-Use stable Rust and run `cargo test --locked --workspace` before packaging.
-The scripts read the workspace version from Cargo by default.
-
-**Ubuntu or Debian on amd64.** Install the dependencies under Install above, then run
+**Linux.** Open a terminal in the download folder and install the package with APT.
+For [v0.1.0](https://github.com/alissonforatto/better-planner-slayer/releases/tag/v0.1.0), run
 
 ```sh
-sudo apt install dpkg-dev python3 clang
-packaging/linux/build-deb.sh
+sudo apt install ./plannerslayer-0.1.0-linux-amd64.deb
 ```
 
-Build on the oldest distribution you intend to support. The package depends on the library
-versions detected on the build machine. To install the downloaded package, run
-`sudo apt install ./plannerslayer-0.1.0-linux-amd64.deb` from the download folder.
-If you used the source installer before, run `packaging/install.sh --uninstall` first
-to remove the old per-user launcher and autostart entry. The package installs a system
-launcher. Enable login startup separately in your desktop settings if you want reminders.
+The v0.1.0 package was built on Ubuntu 24.04 and requires glibc 2.39 or later.
+The packaged app also launched successfully on Ubuntu 26.04.1 LTS. Ubuntu 22.04's
+default glibc is too old. On Debian, APT checks whether your system meets the dependencies.
 
-**macOS.** Install full Xcode, Python 3 and Rust via rustup. Build for the current Mac
-with `packaging/macos/build-dmg.sh`. To build both architectures on a Mac, run
+If you installed from source with `packaging/install.sh`, run `packaging/install.sh --uninstall`
+from that checkout before installing the DEB. This removes the old per-user launcher and
+autostart entry and keeps your plans.
 
-```sh
-rustup target add aarch64-apple-darwin x86_64-apple-darwin
-packaging/macos/build-dmg.sh 0.1.0 arm64
-packaging/macos/build-dmg.sh 0.1.0 x86_64
-```
+**macOS.** Open the DMG and drag **PLANNERSLAYER** to **Applications**.
+The app is signed ad hoc and has no Apple notarization. Gatekeeper or company policy may block it.
 
-Choose arm64 for Apple silicon and x86_64 for Intel. Open the DMG and drag PLANNERSLAYER
-to Applications. The app has an ad hoc signature and no Apple notarization. Gatekeeper
-or company policy may block it.
+To verify a download, compare the output of `sha256sum <file>` on Linux or
+`shasum -a 256 <file>` on macOS with the matching entry in the release's `SHA256SUMS.txt`.
 
-To share a local build without running Actions, send the installer from `dist/` directly.
-For a checksum file, run `sha256sum *.deb > SHA256SUMS.txt` on Linux or
-`shasum -a 256 *.dmg > SHA256SUMS.txt` on macOS from that folder.
-Pushing a release tag triggers Actions even if you already built the installers locally.
+## First plan
 
-### Build with GitHub Actions
+1. Choose **Português (Brasil)** or **English** during setup. Brazilian Portuguese is the default.
+   You can switch instantly in **Settings** (**Configurações**). The app remembers your choice
+   and preserves text you've already written.
+2. Open **Planning** and add your work items, expected outcomes, time estimates and meetings.
+3. Select **Copy** or press **Ctrl+Enter** on Linux or **Cmd+Enter** on macOS.
+   Paste the plan as a top-level message in your Slack channel.
+4. Use **Updates** to share progress and prepare your end-of-day review.
 
-After the workflow lands on the default branch, use **Actions → Release → Run workflow**
-for a test build. Download the three artifacts from the run. This leaves Releases unchanged.
-
-To publish, set the workspace version in `Cargo.toml`, refresh `Cargo.lock` with
-`cargo check --workspace`, and commit both changes. Push the release commit to GitHub.
-For version 0.1.0, run these commands from that commit
-
-```sh
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-The tag must match the Cargo version exactly and use `vMAJOR.MINOR.PATCH`. The workflow
-runs workspace tests on Linux, builds all three packages, then publishes them with
-`SHA256SUMS.txt` on [GitHub Releases](https://github.com/alissonforatto/better-planner-slayer/releases).
-To check one download, compare its `sha256sum` (Linux) or `shasum -a 256` (macOS)
-output with the matching line in the checksum file.
+Keep the app open for weekday reminders at 09:30, 09:50 and 10:00 Brasília time.
+Copying today's plan stops the reminders for that day, even if you haven't pasted it yet.
+To start the app at login, add it to your desktop's startup applications or Mac login items.
 
 ## Recurring tasks and meetings
 
-Under **Planejamento** or **Configurações**, open **Tarefas recorrentes** or **Reuniões recorrentes**. Choose **Adicionar recorrência**, enter a name and duration in minutes, and choose a rule.
+In **Planning** or **Settings**, open **Recurring tasks** or **Recurring meetings**.
+Select **Add recurrence**, enter a name and duration in minutes, then choose a schedule.
 
-- **Semanal** repeats on each selected weekday. The 30-minute Daily defaults to Monday through Friday. The inventory task is an optional example.
-- **Mensal** repeats on the selected weekday's first, second, third, fourth, fifth or last occurrence. For example, **Mensal → 1ª → Sex** means the first Friday of each month. **5ª** skips months without a fifth occurrence. **Última** always matches once a month.
+- **Weekly** repeats on the selected weekdays. The default Daily meeting lasts 30 minutes on weekdays.
+- **Monthly** repeats on the first, second, third, fourth, fifth or last occurrence of a weekday.
+  Choosing the fifth Friday skips months with only four Fridays. Choosing the last Friday works every month.
 
-The three-date preview starts from the displayed plan date. Tasks can also include an expected outcome, validation and a link. Each new occurrence starts with a fresh review. Save with **Salvar rotina**. Existing saved dates keep their own changes. **Salvar e adicionar** fills in missing names for the displayed date, preserving one-off changes. To skip a single occurrence, remove it from that day's plan.
+Check the next three dates in the preview. **Save routine** applies the schedule to new plans.
+**Save and add** also adds missing items to the displayed plan, keeping one-off edits.
+To skip one occurrence, remove it from that day's plan. Schedules are local and do not sync with a calendar.
 
-Schedules are local to the plans folder in `.plannerslayer-meetings.json` and `.plannerslayer-tasks.json`. There is no calendar connection.
+## Check and improve a plan
 
-## Checking and improving a plan
+In **Planning → Issues**, select **Check plan · bot criteria**. The local estimate updates as you edit.
+Select a suggestion to jump to its field. The check considers deliverables, expected outcomes,
+validation, time estimates and dependencies. It cannot confirm Slack submission, posting time or the bot's actual rating.
 
-In **Planejamento → Pendências**, select **Verificar plano · critérios do bot**. The local estimate updates as you edit. Select a suggestion to focus the field it refers to. This heuristic uses the current plan's deliverables, expected outcomes, validation, timeboxes and dependencies. It cannot verify Slack submission, posting time or the team's actual rating.
-
-With an assistant configured, **Melhorar plano com IA** sends the current plan and review context through your selected provider. Preview proposed text and the estimated result, then choose **Aplicar ajustes** or **Descartar**. **Desfazer ajustes** reverses the text changes before you edit the plan again. The improvement action preserves task order, links, estimates, meetings, checklists and review status.
+With an assistant configured, **Improve plan with AI** sends the plan and review context to your selected provider.
+Preview the suggestions, then choose **Apply changes** or **Discard**. **Undo changes** reverses the edits
+until you edit the plan again. Task order, links, estimates, meetings, checklists and review status stay intact.
 
 ## Shortcuts
 
+Use **Cmd** instead of **Ctrl** and **Option** instead of **Alt** on macOS.
+
 | Keys | Action |
 | --- | --- |
-| Ctrl+1 to Ctrl+4 | Planejamento, Tarefas, Atualizações, Histórico |
+| Ctrl+1 to Ctrl+4 | Planning, Tasks, Updates, History |
 | Ctrl+Enter | Copy the current tab's message for Slack |
 | Ctrl+N | New work item |
 | Alt+Up, Alt+Down | Move the item being edited |
@@ -119,20 +87,40 @@ With an assistant configured, **Melhorar plano com IA** sends the current plan a
 | Ctrl+T | Today |
 | Ctrl+S | Save now (the app also saves as you type) |
 | Ctrl+, | Settings |
+| Ctrl+Q | Quit |
 
-## Data
+## Data and integrations
 
-Plans are `YYYY-MM-DD.json` files with Markdown copies in `$PLANS_DIR`, by default `~/.local/share/daily-plan`.
-Settings are in `.plannerslayer.json`, shared with the web app. `.plannerslayer-native.json` holds the theme and the
-last day whose plan was copied.
+Plans are `YYYY-MM-DD.json` files with Markdown copies in `~/.local/share/daily-plan`.
+Set `PLANS_DIR` to use another folder. The [web app](https://github.com/alissonforatto/planner-slayer)
+shares plan files and settings with the desktop app. If another program changes an open plan,
+PLANNERSLAYER reloads it or asks which version to keep when you have unsaved edits.
 
-The review repository is optional and read-only. **Atualizar** runs `git pull --ff-only` in it.
+| File in the plans folder | Contents |
+| --- | --- |
+| `.plannerslayer.json` | Settings shared with the web app |
+| `.plannerslayer-native.json` | Theme and the last date copied |
+| `.plannerslayer-language` | Desktop language preference |
+| `.plannerslayer-meetings.json` and `.plannerslayer-tasks.json` | Recurring schedules |
 
-AI drafts and grades are optional too. They send your plan, notes and the review context to the assistant you pick:
-Codex, Claude Code or GitHub Copilot through their own command-line tools, or the Anthropic API with
-`ANTHROPIC_API_KEY`. `PLANNER_MODEL` changes the API model.
+The review repository is optional. **History → Refresh** runs `git pull --ff-only` in the local checkout.
+
+AI drafts, grades and edits are optional. Depending on the action, your plan, notes and review context
+go to Codex, Claude Code or GitHub Copilot through their command-line tools, or to the Anthropic API
+using `ANTHROPIC_API_KEY`. Set `PLANNER_MODEL` to change the API model.
 
 ## Development
+
+Install [stable Rust](https://rustup.rs). On macOS, install full Xcode and Python 3.
+On Ubuntu or Debian, install the build dependencies with
+
+```sh
+sudo apt install build-essential clang pkg-config libfontconfig-dev libwayland-dev libxkbcommon-dev \
+  libxkbcommon-x11-dev libxcb1-dev libvulkan1 dpkg-dev python3
+```
+
+Run `cargo run --locked -p plannerslayer` from the repository root. On Linux,
+`packaging/install.sh --autostart` builds and installs a per-user copy that opens at login.
 
 | Path | Contents |
 | --- | --- |
@@ -143,12 +131,53 @@ Codex, Claude Code or GitHub Copilot through their own command-line tools, or th
 | `tools/ui` | Runs the real app in a private X display and checks scenarios. |
 
 ```sh
-cargo test -p planner-core
+cargo test --locked --workspace
 cargo build -p plannerslayer --features driver
 for s in tools/ui/scenarios/*.txt; do node tools/ui/drive.mjs "$s"; done
 ```
 
-The UI scenarios need Node.js, `xvfb`, `xclip`, `xdotool`, `faketime` and `python3-dbus`. They never touch your plans,
+The Linux UI scenarios need Node.js, `xvfb`, `xclip`, `xdotool`, `libfaketime`, `python3-pil`, `dbus-daemon` and `python3-dbus`. They never touch your plans,
 desktop or AI accounts.
 
 Geist is licensed under the SIL Open Font License (`crates/app/assets/fonts/OFL.txt`).
+
+## Build and share releases
+
+The [release workflow](.github/workflows/release.yml) and local builds use the same scripts.
+After installing the development dependencies, run the script for your platform from the repository root.
+It reads the version from Cargo and writes the installer to `dist/`.
+
+| Build host | Command |
+| --- | --- |
+| Ubuntu or Debian amd64 | `packaging/linux/build-deb.sh` |
+| macOS, current architecture | `packaging/macos/build-dmg.sh` |
+
+For wider Linux compatibility, build on the oldest distribution you support.
+The DEB dependencies reflect the libraries on the build machine.
+To build both Mac architectures on one Mac, run
+
+```sh
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+packaging/macos/build-dmg.sh "" arm64
+packaging/macos/build-dmg.sh "" x86_64
+```
+
+Share the files in `dist/` directly to avoid using Actions. From that folder, generate checksums
+with `sha256sum *.deb > SHA256SUMS.txt` on Linux or `shasum -a 256 *.dmg > SHA256SUMS.txt` on macOS.
+
+### GitHub Actions
+
+For a test build, open [Actions → Release](https://github.com/alissonforatto/better-planner-slayer/actions/workflows/release.yml)
+and choose **Run workflow**. Download the three artifacts from the run. Manual runs leave published releases unchanged.
+
+To publish a new release, update the workspace version in `Cargo.toml`, run `cargo check --workspace`
+to refresh `Cargo.lock`, and commit both files. Push the release commit to `main`, then tag that commit
+with a new `vMAJOR.MINOR.PATCH` tag matching the Cargo version. For example, if the new version is 0.1.1, run
+
+```sh
+git tag -a v0.1.1 -m "PLANNERSLAYER v0.1.1"
+git push origin v0.1.1
+```
+
+The workflow runs workspace tests on Linux, builds all three installers and publishes them
+with `SHA256SUMS.txt` on [GitHub Releases](https://github.com/alissonforatto/better-planner-slayer/releases).
