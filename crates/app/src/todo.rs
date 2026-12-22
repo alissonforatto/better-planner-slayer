@@ -9,6 +9,7 @@ use gpui_kit::{
     AnyElement, Context, Entity, FontWeight, Role, ScrollHandle, SharedString, Subscription, TestSupportExt as _, WeakEntity, Window, div,
     point, px, relative,
 };
+use jiff::civil::Date;
 use planner_core::clock::fmt_minutes;
 use planner_core::message::{Message, progress_message};
 use planner_core::plan::{Entry, Plan, RowId, Status, Subtask};
@@ -29,16 +30,22 @@ struct SubtaskRow {
 }
 
 struct TodoRow {
+    key: DraftKey,
     note: Field<TextareaMode>,
     new: Field<InputMode>,
     subtasks: Vec<SubtaskRow>,
     _enter: Subscription,
 }
 
+/// Day and item title. Row ids are new on every load, so they cannot find a row again.
+type DraftKey = (Date, String);
+
 pub struct TodoView {
     doc: Entity<Document>,
     workspace: WeakEntity<Workspace>,
     rows: HashMap<RowId, TodoRow>,
+    /// Subtasks typed and not yet added, kept while their rows are gone (another day, a reload).
+    drafts: HashMap<DraftKey, String>,
     heading: Field<TextareaMode>,
     scroll: ScrollHandle,
     aside_scroll: ScrollHandle,
@@ -51,7 +58,12 @@ impl TodoView {
         let heading = Field::bind(heading_state, &doc, window, cx, |plan, text| plan.update_heading = Some(text));
         let subscriptions = vec![cx.subscribe_in(&doc, window, |this, _, event, window, cx| {
             if let DocumentEvent::Replaced = event {
-                this.rows.clear();
+                for (_, row) in this.rows.drain() {
+                    let text = row.new.state.read(cx).value();
+                    if !text.trim().is_empty() {
+                        this.drafts.insert(row.key, text.to_string());
+                    }
+                }
                 let text = this
                     .doc
                     .read(cx)
@@ -66,6 +78,7 @@ impl TodoView {
             doc,
             workspace,
             rows: HashMap::new(),
+            drafts: HashMap::new(),
             heading,
             scroll: ScrollHandle::new(),
             aside_scroll: ScrollHandle::new(),
@@ -89,9 +102,9 @@ impl TodoView {
     }
 
     fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let entries: Vec<Entry> = match self.doc.read(cx).plan() {
-            Some(plan) => plan.titled().map(|(_, entry)| entry.clone()).collect(),
-            None => Vec::new(),
+        let (date, entries): (_, Vec<Entry>) = match self.doc.read(cx).plan() {
+            Some(plan) => (Some(plan.date), plan.titled().map(|(_, entry)| entry.clone()).collect()),
+            None => (None, Vec::new()),
         };
         // A row outlives a title that is briefly empty, and with it the subtask being typed.
         let kept: Vec<RowId> = self
@@ -103,11 +116,17 @@ impl TodoView {
         self.rows.retain(|id, _| kept.contains(id));
         for entry in &entries {
             let id = entry.id;
+            let Some(date) = date else { break };
+            let key = (date, entry.item.title.clone());
             if !self.rows.contains_key(&id) {
-                let row = self.new_row(entry, window, cx);
+                let row = self.new_row(key.clone(), entry, window, cx);
+                if let Some(draft) = self.drafts.remove(&key) {
+                    row.new.seed(&draft, window, cx);
+                }
                 self.rows.insert(id, row);
             }
             let Some(row) = self.rows.get_mut(&id) else { continue };
+            row.key = key;
             let mut old: HashMap<String, SubtaskRow> = row.subtasks.drain(..).map(|task| (task.id.clone(), task)).collect();
             let mut subtasks = Vec::new();
             for task in &entry.review.subtasks {
@@ -132,7 +151,7 @@ impl TodoView {
         cx.notify();
     }
 
-    fn new_row(&mut self, entry: &Entry, window: &mut Window, cx: &mut Context<Self>) -> TodoRow {
+    fn new_row(&mut self, key: DraftKey, entry: &Entry, window: &mut Window, cx: &mut Context<Self>) -> TodoRow {
         let id = entry.id;
         let note = area(&entry.review.progress_note, "O que avançou? Há algum bloqueio?", (2, 8), window, cx);
         let note = Field::bind(note, &self.doc, window, cx, move |plan, text| {
@@ -147,6 +166,7 @@ impl TodoView {
             }
         });
         TodoRow {
+            key,
             note,
             new,
             subtasks: Vec::new(),
