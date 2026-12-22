@@ -13,8 +13,10 @@ driver = ["gpui-kit/driver"]
 
 [dependencies]
 anyhow = "1"
-arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
 gpui-kit = "=1.1.0"
 jiff = "0.2"
+# The calendar widget speaks jiff 1.
+jiff1 = { package = "jiff", version = "1" }
 planner-core = { path = "../core" }
+rich-clipboard = { path = "../rich-clipboard" }
 rust-embed = "8"

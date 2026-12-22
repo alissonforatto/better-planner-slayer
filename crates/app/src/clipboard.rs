@@ -1,18 +1,17 @@
 //! Copies a message as rich text. GPUI's clipboard has no `text/html`, which Slack needs to keep links and lists.
 
-use arboard::Clipboard;
 use gpui_kit::{App, Global};
 use planner_core::message::Message;
+use rich_clipboard::RichClipboard;
 
 /// Kept for the life of the app: on Linux the copying program serves the paste.
-struct RichClipboard(Clipboard);
+struct Held(RichClipboard);
 
-impl Global for RichClipboard {}
+impl Global for Held {}
 
 pub fn copy_message(message: &Message, cx: &mut App) -> anyhow::Result<()> {
-    if !cx.has_global::<RichClipboard>() {
-        cx.set_global(RichClipboard(Clipboard::new()?));
+    if !cx.has_global::<Held>() {
+        cx.set_global(Held(RichClipboard::new()?));
     }
-    cx.global_mut::<RichClipboard>().0.set_html(message.html(), Some(message.plain()))?;
-    Ok(())
+    cx.global_mut::<Held>().0.set(message.html(), message.plain())
 }

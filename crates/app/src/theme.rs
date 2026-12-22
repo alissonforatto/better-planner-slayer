@@ -8,7 +8,7 @@ pub const SANS: &str = "Geist";
 pub const MONO: &str = "Geist Mono";
 
 /// Foreground, soft background and border of one status color.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct Tone {
     pub fg: Hsla,
     pub soft: Hsla,
@@ -31,7 +31,6 @@ pub struct Palette {
     pub dark: bool,
     pub ground: Hsla,
     pub surface: Hsla,
-    pub field: Hsla,
     pub hover: Hsla,
     pub inverse: Hsla,
     pub inverse_fg: Hsla,
@@ -60,7 +59,11 @@ fn c(hex: u32) -> Hsla {
 }
 
 fn tone(fg: u32, soft: u32, line: u32) -> Tone {
-    Tone { fg: c(fg), soft: c(soft), line: c(line) }
+    Tone {
+        fg: c(fg),
+        soft: c(soft),
+        line: c(line),
+    }
 }
 
 impl Palette {
@@ -73,7 +76,6 @@ impl Palette {
             dark: false,
             ground: c(0xffffff),
             surface: c(0xfafafa),
-            field: c(0xffffff),
             hover: c(0xf4f4f5),
             inverse: c(0x18181b),
             inverse_fg: c(0xfafafa),
@@ -107,7 +109,6 @@ impl Palette {
             dark: true,
             ground: c(0x09090b),
             surface: c(0x111113),
-            field: c(0x131316),
             hover: c(0x1c1c1f),
             inverse: c(0xf4f4f5),
             inverse_fg: c(0x18181b),
@@ -150,14 +151,23 @@ pub fn apply(choice: ThemeChoice, system: WindowAppearance, cx: &mut App) {
     Theme::update(cx, |theme| {
         theme.font_family = SANS.into();
         theme.mono_font_family = MONO.into();
-        theme.font_size = px(14.);
+        // The rem size. Views set their own text sizes; 16 keeps spacing on the same scale as the web app.
+        theme.font_size = px(16.);
         theme.radius = px(6.);
         theme.radius_lg = px(16.);
         let colors = &mut theme.colors;
+        colors.title_bar = p.ground;
+        colors.title_bar_border = p.line;
         colors.background = p.ground;
         colors.foreground = p.fg;
         colors.muted = p.hover;
         colors.muted_foreground = p.subtle;
+        colors.accent = p.accented.soft;
+        colors.accent_foreground = p.accented.fg;
+        colors.secondary = p.hover;
+        colors.secondary_hover = p.hover;
+        colors.secondary_active = p.hover;
+        colors.secondary_foreground = p.fg;
         colors.border = p.line;
         colors.input = p.line_strong;
         colors.ring = p.focus;

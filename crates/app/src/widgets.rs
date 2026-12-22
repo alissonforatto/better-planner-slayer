@@ -1,0 +1,472 @@
+//! The pieces every view is built from, and the two-pane shell they sit in.
+
+use gpui_kit::component::Icon;
+use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
+use gpui_kit::component::scroll::ScrollableElement as _;
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    Action, AnyElement, App, BoxShadow, Div, ElementId, FontWeight, Pixels, Role, ScrollHandle, SharedString, Stateful,
+    TestSupportExt as _, Window, div, hsla, linear_color_stop, linear_gradient, point, px, rgb, transparent_black,
+};
+use planner_core::checks::Severity;
+use planner_core::repo::Quality;
+
+use crate::theme::{Palette, Tone};
+
+/// The window width from which the summary sits beside the editor.
+pub const WIDE: f32 = 1024.;
+const COLUMN: f32 = 1320.;
+
+#[derive(Clone, Copy)]
+pub struct Columns {
+    pub wide: bool,
+    /// Width available to the editor's content.
+    pub main: f32,
+    /// Width of the summary panel.
+    pub aside: f32,
+    /// Empty space on each side of the centered column.
+    pub margin: f32,
+}
+
+pub fn columns(window: &Window) -> Columns {
+    let viewport = f32::from(window.viewport_size().width);
+    let width = viewport.min(COLUMN);
+    let margin = (viewport - width) / 2.;
+    if viewport >= WIDE {
+        let grid = width - 24.;
+        let aside = (grid * 0.34).max(360.).floor();
+        Columns {
+            wide: true,
+            main: grid - 20. - aside,
+            aside,
+            margin,
+        }
+    } else {
+        Columns {
+            wide: false,
+            main: viewport - 32.,
+            aside: viewport - 40.,
+            margin: 0.,
+        }
+    }
+}
+
+pub struct Panes<'a> {
+    pub main: AnyElement,
+    pub aside: Vec<AnyElement>,
+    /// Stays in view under the summary: the Copy button.
+    pub footer: Option<AnyElement>,
+    pub scroll: &'a ScrollHandle,
+    pub aside_scroll: &'a ScrollHandle,
+    pub aside_label: &'static str,
+}
+
+/// Editor on the ground color and summary panel beside it; on narrow windows the summary follows the editor and
+/// the footer stays at the bottom of the window.
+pub fn panes(panes: Panes, window: &Window, cx: &App) -> AnyElement {
+    let p = Palette::of(cx);
+    let at = columns(window);
+    let sections = panes.aside.into_iter().enumerate().map(|(i, section)| {
+        div()
+            .w_full()
+            .flex_none()
+            .py(px(16.))
+            .when(i > 0, |this| this.border_t_1().border_color(p.line))
+            .child(section)
+    });
+    let summary = div()
+        .id("summary")
+        .role(Role::Group)
+        .aria_label(panes.aside_label)
+        .w_full()
+        .flex()
+        .flex_col()
+        .px(px(20.))
+        .children(sections);
+
+    if !at.wide {
+        return div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
+                    .child(
+                        div()
+                            .id("editor-scroll")
+                            .size_full()
+                            .overflow_y_scroll()
+                            .track_scroll(panes.scroll)
+                            .child(div().w_full().px(px(16.)).py(px(20.)).child(panes.main))
+                            .child(summary.bg(p.surface).border_t_1().border_color(p.line)),
+                    )
+                    .vertical_scrollbar(panes.scroll),
+            )
+            .when_some(panes.footer, |this, footer| {
+                this.child(
+                    div()
+                        .flex_none()
+                        .w_full()
+                        .px(px(16.))
+                        .py(px(8.))
+                        .bg(p.surface)
+                        .border_t_1()
+                        .border_color(p.line)
+                        .child(footer),
+                )
+            })
+            .into_any_element();
+    }
+
+    // The 20 px gap belongs to the editor's scroll area, so its scrollbar never lies over a row's buttons.
+    let right = at.aside + 12. + at.margin;
+    div()
+        .size_full()
+        .flex()
+        .child(
+            div()
+                .relative()
+                .flex_1()
+                .min_w_0()
+                .h_full()
+                .child(
+                    div()
+                        .id("editor-scroll")
+                        .size_full()
+                        .overflow_y_scroll()
+                        .track_scroll(panes.scroll)
+                        .child(div().w(px(at.main)).ml(px(at.margin + 12.)).py(px(20.)).child(panes.main)),
+                )
+                .vertical_scrollbar(panes.scroll),
+        )
+        .child(
+            div().flex_none().h_full().w(px(right)).py(px(20.)).pr(px(12. + at.margin)).child(
+                div()
+                    .size_full()
+                    .flex()
+                    .flex_col()
+                    .rounded(px(16.))
+                    .bg(p.surface)
+                    .shadow(vec![BoxShadow {
+                        color: hsla(0., 0., 0., if p.dark { 0.4 } else { 0.09 }),
+                        offset: point(px(0.), px(1.)),
+                        blur_radius: px(6.),
+                        spread_radius: px(0.),
+                        inset: false,
+                    }])
+                    .overflow_hidden()
+                    .child(
+                        div()
+                            .relative()
+                            .flex_1()
+                            .min_h_0()
+                            .child(
+                                div()
+                                    .id("aside-scroll")
+                                    .size_full()
+                                    .overflow_y_scroll()
+                                    .track_scroll(panes.aside_scroll)
+                                    .child(summary),
+                            )
+                            .vertical_scrollbar(panes.aside_scroll),
+                    )
+                    .when_some(panes.footer, |this, footer| {
+                        this.child(
+                            div()
+                                .flex_none()
+                                .w_full()
+                                .px(px(20.))
+                                .py(px(12.))
+                                .border_t_1()
+                                .border_color(p.line)
+                                .child(footer),
+                        )
+                    }),
+            ),
+        )
+        .into_any_element()
+}
+
+pub fn icon(name: &'static str, size: f32) -> Icon {
+    Icon::default().path(SharedString::from(format!("icons/{name}.svg"))).size(px(size))
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Kind {
+    Primary,
+    Secondary,
+    Ghost,
+    Danger,
+    /// The chosen one among a group.
+    Selected,
+    /// Chosen, in a status color.
+    Toned(Tone),
+}
+
+/// A 32 px button with no content yet. `name` is what assistive technology reads.
+pub fn button(id: impl Into<ElementId>, name: impl Into<SharedString>, kind: Kind, cx: &App) -> Button {
+    let p = Palette::of(cx);
+    let clear = transparent_black();
+    let (bg, border, fg, hover_bg, hover_fg) = match kind {
+        Kind::Primary => (p.accent, p.accent, p.accent_fg, p.accent_hover, p.accent_fg),
+        Kind::Secondary => (p.ground, p.line, p.fg, p.hover, p.fg),
+        Kind::Ghost => (clear, clear, p.muted, p.hover, p.fg),
+        Kind::Danger => (clear, clear, p.subtle, p.danger.soft, p.danger.fg),
+        Kind::Selected => (p.accented.soft, p.accent, p.accented.fg, p.accented.soft, p.accented.fg),
+        Kind::Toned(tone) => (tone.soft, tone.line, tone.fg, tone.soft, tone.fg),
+    };
+    Button::new(id)
+        .accessibility_label(name)
+        .custom(
+            ButtonCustomVariant::new(cx)
+                .color(border)
+                .foreground(fg)
+                .hover_foreground(hover_fg)
+                .hover(hover_bg)
+                .active(hover_bg),
+        )
+        .bg(bg)
+        .border_1()
+        .border_color(border)
+        .h(px(32.))
+        .px(px(12.))
+}
+
+/// The inside of a button: optional icon, then text.
+pub fn label(glyph: Option<&'static str>, text: impl Into<SharedString>) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(px(6.))
+        .text_size(px(13.))
+        .line_height(px(20.))
+        .font_weight(FontWeight::MEDIUM)
+        .whitespace_nowrap()
+        .when_some(glyph, |this, glyph| this.child(icon(glyph, 14.)))
+        .child(text.into())
+}
+
+pub fn text_button(id: impl Into<ElementId>, glyph: Option<&'static str>, text: impl Into<SharedString>, kind: Kind, cx: &App) -> Button {
+    let text = text.into();
+    button(id, text.clone(), kind, cx).child(label(glyph, text))
+}
+
+/// A 28 px square button whose only content is an icon; the name shows as its tooltip.
+pub fn icon_button(id: impl Into<ElementId>, glyph: &'static str, name: impl Into<SharedString>, kind: Kind, cx: &App) -> Button {
+    let name = name.into();
+    button(id, name.clone(), kind, cx)
+        .w(px(28.))
+        .h(px(28.))
+        .px(px(0.))
+        .child(icon(glyph, 16.))
+        .tooltip(name)
+}
+
+pub fn with_shortcut(button: Button, text: impl Into<SharedString>, action: &dyn Action) -> Button {
+    button.tooltip_with_action(text, action, None)
+}
+
+/// A clickable, focusable block the app lays out itself. Enter and Space activate it.
+pub fn pressable(id: impl Into<ElementId>, name: impl Into<SharedString>, cx: &App) -> gpui_kit::base::ObservedElement<Stateful<Div>> {
+    let p = Palette::of(cx);
+    div()
+        .id(id.into())
+        .test_support()
+        .role(Role::Button)
+        .aria_label(name.into())
+        .tab_index(0)
+        .cursor_pointer()
+        .rounded(px(6.))
+        .border_2()
+        .border_color(transparent_black())
+        .focus_visible(move |style| style.border_color(p.focus))
+}
+
+pub fn status_tone(severity: Severity, cx: &App) -> Tone {
+    let p = Palette::of(cx);
+    match severity {
+        Severity::Error => p.danger,
+        Severity::Warn => p.warn,
+    }
+}
+
+/// Severity by shape and color, never color alone.
+pub fn check_icon(severity: Severity, size: f32, cx: &App) -> Icon {
+    let glyph = match severity {
+        Severity::Error => "x-circle",
+        Severity::Warn => "alert",
+    };
+    icon(glyph, size).text_color(status_tone(severity, cx).fg)
+}
+
+pub fn badge(tone: Tone, glyph: Option<&'static str>, text: impl Into<SharedString>) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(px(4.))
+        .h(px(20.))
+        .px(px(8.))
+        .rounded_full()
+        .border_1()
+        .border_color(tone.line)
+        .bg(tone.soft)
+        .text_color(tone.fg)
+        .text_size(px(12.))
+        .line_height(px(16.))
+        .font_weight(FontWeight::MEDIUM)
+        .whitespace_nowrap()
+        .when_some(glyph, |this, glyph| this.child(icon(glyph, 12.)))
+        .child(text.into())
+}
+
+pub fn quality_badge(quality: &Quality, cx: &App) -> Div {
+    let p = Palette::of(cx);
+    match quality {
+        Quality::Strong => badge(p.ok, Some("check-circle"), "strong"),
+        Quality::Adequate => badge(p.neutral, Some("dash-circle"), "adequate"),
+        Quality::Weak => badge(p.warn, Some("alert"), "weak"),
+        Quality::Other(other) if other.is_empty() => badge(p.neutral, None, "—"),
+        Quality::Other(other) => badge(p.neutral, None, other.clone()),
+    }
+}
+
+/// The zero-padded item number.
+pub fn number_chip(number: usize, cx: &App) -> Div {
+    let p = Palette::of(cx);
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(24.))
+        .rounded(px(6.))
+        .bg(p.accented.soft)
+        .text_color(p.accented.fg)
+        .font_family(crate::theme::MONO)
+        .font_weight(FontWeight::BOLD)
+        .text_size(px(12.))
+        .child(format!("{number:02}"))
+}
+
+/// The green band with the tab's title.
+pub fn heading_band(title: &'static str, summary: impl Into<SharedString>, window: &Window) -> Div {
+    let roomy = f32::from(window.viewport_size().width) >= 640.;
+    let summary = summary.into();
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .justify_center()
+        .min_h(px(116.))
+        .mb(px(20.))
+        .px(px(if roomy { 24. } else { 16. }))
+        .py(px(if roomy { 28. } else { 20. }))
+        .rounded(px(16.))
+        .bg(linear_gradient(
+            112.,
+            linear_color_stop(rgb(0x062c22), 0.),
+            linear_color_stop(rgb(0x167343), 1.),
+        ))
+        .text_color(rgb(0xffffff))
+        .child(
+            div()
+                .text_size(px(if roomy { 30. } else { 24. }))
+                .line_height(px(36.))
+                .font_weight(FontWeight::BOLD)
+                .child(title),
+        )
+        .child(
+            div()
+                .id("heading-summary")
+                .test_support()
+                .role(Role::Status)
+                .aria_label(summary.clone())
+                .mt(px(4.))
+                .text_size(px(13.))
+                .line_height(px(20.))
+                .font_weight(FontWeight::MEDIUM)
+                .child(summary),
+        )
+}
+
+/// A flat region of the editor: a quiet heading row and its content.
+pub fn section(title: &'static str, actions: Option<AnyElement>, cx: &App) -> Div {
+    let p = Palette::of(cx);
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .border_t_1()
+        .border_color(p.line)
+        .pt(px(20.))
+        .child(
+            div()
+                .mb(px(8.))
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(8.))
+                .child(
+                    div()
+                        .text_size(px(13.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(p.muted)
+                        .child(title),
+                )
+                .children(actions),
+        )
+}
+
+/// A titled block of the summary panel.
+pub fn aside_section(title: impl Into<SharedString>, extra: Option<AnyElement>, actions: Option<AnyElement>) -> Div {
+    div().w_full().flex().flex_col().child(
+        div()
+            .mb(px(8.))
+            .min_h(px(28.))
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .justify_between()
+            .gap(px(8.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(div().text_size(px(15.)).font_weight(FontWeight::SEMIBOLD).child(title.into()))
+                    .children(extra),
+            )
+            .children(actions),
+    )
+}
+
+/// A boxed message carrying a status color, announced as `text`.
+pub fn notice(id: &'static str, tone: Tone, text: impl Into<SharedString>) -> gpui_kit::base::ObservedElement<Stateful<Div>> {
+    let text = text.into();
+    div()
+        .id(id)
+        .test_support()
+        .role(Role::Alert)
+        .aria_label(text.clone())
+        .w_full()
+        .flex()
+        .items_start()
+        .gap(px(8.))
+        .p(px(8.))
+        .rounded(px(6.))
+        .border_1()
+        .border_color(tone.line)
+        .bg(tone.soft)
+        .text_color(tone.fg)
+        .text_size(px(12.))
+        .line_height(px(17.))
+        .child(div().flex_1().min_w_0().child(text))
+}
+
+pub fn skeleton(height: Pixels, cx: &App) -> Div {
+    div().w_full().h(height).rounded(px(6.)).bg(Palette::of(cx).hover)
+}
