@@ -5,7 +5,9 @@ use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, Context, Div, Entity, FontWeight, Role, ScrollHandle, SharedString, TestSupportExt as _, WeakEntity, Window, div, px,
 };
+use planner_core::i18n::tr;
 use planner_core::repo::{Context as RepoContext, MemoryNote};
+use planner_core::trf;
 
 use crate::theme::{MONO, Palette};
 use crate::widgets::{Kind, Panes, aside_section, badge, notice, page_heading, panes, quality_badge, skeleton, text_button};
@@ -39,7 +41,7 @@ impl HistoryView {
             .justify_end()
             .gap(px(8.))
             .children(refreshed_at.map(|time| {
-                let text = SharedString::from(format!("Última atualização às {time}"));
+                let text = SharedString::from(trf!("Última atualização às {time}", "Last refreshed at {time}"));
                 div()
                     .id("refreshed-at")
                     .test_support()
@@ -53,7 +55,11 @@ impl HistoryView {
                 text_button(
                     "refresh",
                     None,
-                    if busy { "Atualizando…" } else { "Atualizar" },
+                    if busy {
+                        tr("Atualizando…", "Refreshing…")
+                    } else {
+                        tr("Atualizar", "Refresh")
+                    },
                     Kind::Secondary,
                     cx,
                 )
@@ -119,21 +125,28 @@ impl Render for HistoryView {
         };
         let Some(tracked) = context.tracked.clone() else {
             return narrow(vec![
-                page_heading(Tab::History, "Repositório opcional", window, cx).into_any_element(),
+                page_heading(Tab::History, tr("Repositório opcional", "Optional repository"), window, cx).into_any_element(),
                 div()
                     .text_size(px(13.))
                     .text_color(p.muted)
-                    .child("Abra Configurações e informe a pasta do repositório de avaliações para consultar seu histórico e coaching.")
+                    .child(tr(
+                        "Abra Configurações e informe a pasta do repositório de avaliações para consultar seu histórico e coaching.",
+                        "Open Settings and select the review repository folder to see your history and coaching.",
+                    ))
                     .into_any_element(),
             ]);
         };
         let controls = self.controls(&entity, cx);
         let on_time = context.reviews.iter().filter(|r| r.on_time == Some(true)).count();
-        let summary = format!("{} avaliações do bot · {on_time} no prazo", context.reviews.len());
+        let summary = trf!(
+            "{} avaliações do bot · {on_time} no prazo",
+            "{} bot reviews · {on_time} on time",
+            context.reviews.len()
+        );
 
         let reviews = context.reviews.iter().rev().enumerate().map(|(i, review)| {
             let date = review.date.to_string();
-            let name = SharedString::from(format!("Avaliação de {date}"));
+            let name = SharedString::from(trf!("Avaliação de {date}", "Review for {date}"));
             div()
                 .id(("review-day", i))
                 .test_support()
@@ -167,13 +180,13 @@ impl Render for HistoryView {
                                 .child(if review.submitted {
                                     quality_badge(&review.quality, cx)
                                 } else {
-                                    badge(p.danger, Some("x-circle"), "sem plano")
+                                    badge(p.danger, Some("x-circle"), tr("sem plano", "no plan"))
                                 })
                                 .children(review.on_time.map(|on_time| {
                                     if on_time {
-                                        badge(p.ok, Some("check"), "no prazo")
+                                        badge(p.ok, Some("check"), tr("no prazo", "on time"))
                                     } else {
-                                        badge(p.danger, Some("clock"), "atrasado")
+                                        badge(p.danger, Some("clock"), tr("atrasado", "late"))
                                     }
                                 })),
                         )
@@ -210,7 +223,7 @@ impl Render for HistoryView {
                             .text_size(px(13.))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(p.muted)
-                            .child("Últimas avaliações"),
+                            .child(tr("Últimas avaliações", "Latest reviews")),
                     )
                     .child(controls),
             )
@@ -224,15 +237,16 @@ impl Render for HistoryView {
         }
         let mut also = String::new();
         if !tracked.other_targets.is_empty() {
-            also = format!("; também em {}", tracked.other_targets.join(", "));
+            also = trf!("; também em {}", "; also in {}", tracked.other_targets.join(", "));
         }
-        let source = SharedString::from(format!(
+        let source = SharedString::from(trf!(
             "Lido de {} (alvo {}{also}). Planos salvos em {plans_dir}. Os relatórios chegam com um dia de atraso. Use Atualizar para buscar os mais recentes.",
+            "Read from {} (target {}{also}). Plans are saved in {plans_dir}. Reports arrive a day later. Select Refresh to fetch the latest reports.",
             tracked.repo.display(),
             tracked.target_id,
         ));
         aside.push(
-            aside_section("Fonte dos dados", None, None)
+            aside_section(tr("Fonte dos dados", "Data source"), None, None)
                 .child(
                     div()
                         .id("data-source")
@@ -255,7 +269,7 @@ impl Render for HistoryView {
                 footer: None,
                 scroll: &self.scroll,
                 aside_scroll: &self.aside_scroll,
-                aside_label: "Memória do bot",
+                aside_label: tr("Memória do bot", "Bot memory"),
             },
             window,
             cx,
@@ -305,7 +319,7 @@ fn memory(context: &RepoContext, cx: &gpui_kit::App) -> AnyElement {
     };
     let predictability = s.average_predictability.clone().unwrap_or_else(|| "—".into());
 
-    aside_section(format!("Memória do bot ({})", memory.date), None, None)
+    aside_section(trf!("Memória do bot ({})", "Bot memory ({})", memory.date), None, None)
         .child(
             div()
                 .mb(px(16.))
@@ -313,32 +327,29 @@ fn memory(context: &RepoContext, cx: &gpui_kit::App) -> AnyElement {
                 .gap(px(12.))
                 .child(stat(
                     format!("{}/{}", number(s.plans_submitted), number(s.plans_expected)),
-                    "planos enviados",
+                    tr("planos enviados", "plans submitted"),
                     false,
                 ))
                 .child(stat(
                     format!("{}/{}", number(s.plans_on_time), number(s.plans_submitted)),
-                    "no prazo",
+                    tr("no prazo", "on time"),
                     s.late_plans.is_some_and(|late| late > 0),
                 ))
                 .child(stat(
                     number(s.reviews_submitted),
-                    "revisões",
+                    tr("revisões", "reviews"),
                     s.missing_reviews
                         .zip(s.reviews_submitted)
                         .is_some_and(|(missing, sent)| missing > sent),
                 )),
         )
-        .child(
-            div()
-                .mb(px(16.))
-                .text_size(px(13.))
-                .text_color(p.muted)
-                .child(format!("Previsibilidade média: {predictability}")),
-        )
+        .child(div().mb(px(16.)).text_size(px(13.)).text_color(p.muted).child(trf!(
+            "Previsibilidade média: {predictability}",
+            "Average predictability: {predictability}"
+        )))
         .children(list("Coaching", &memory.coaching))
-        .children(list("Itens em aberto", &memory.open_items))
-        .children(list("Padrões positivos", &memory.positive))
-        .children(list("Padrões de planejamento", &memory.patterns))
+        .children(list(tr("Itens em aberto", "Open items"), &memory.open_items))
+        .children(list(tr("Padrões positivos", "Positive patterns"), &memory.positive))
+        .children(list(tr("Padrões de planejamento", "Planning patterns"), &memory.patterns))
         .into_any_element()
 }

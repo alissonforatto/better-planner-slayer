@@ -1,5 +1,6 @@
 //! The to-do tab: the plan's items as a checklist with subtasks, and the mid-day update built from it.
 
+use planner_core::i18n::{Language, language, tr};
 use std::collections::HashMap;
 
 use gpui_kit::component::checkbox::Checkbox;
@@ -40,7 +41,21 @@ struct TodoRow {
 /// Day and item title. Row ids are new on every load, so they cannot find a row again.
 type DraftKey = (Date, String);
 
+fn heading_placeholder() -> &'static str {
+    tr("Escreva uma abertura…", "Write an opening…")
+}
+fn progress_placeholder() -> &'static str {
+    tr("O que avançou? Há algum bloqueio?", "What moved forward? Are there any blockers?")
+}
+fn subtask_placeholder() -> &'static str {
+    tr("Subtarefa", "Subtask")
+}
+fn new_subtask_placeholder() -> &'static str {
+    tr("Nova subtarefa", "New subtask")
+}
+
 pub struct TodoView {
+    language: Language,
     doc: Entity<Document>,
     workspace: WeakEntity<Workspace>,
     rows: HashMap<RowId, TodoRow>,
@@ -54,7 +69,7 @@ pub struct TodoView {
 
 impl TodoView {
     pub fn new(doc: Entity<Document>, workspace: WeakEntity<Workspace>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let heading_state = area("", "Escreva uma abertura…", (1, 6), window, cx);
+        let heading_state = area("", heading_placeholder(), (1, 6), window, cx);
         let heading = Field::bind(heading_state, &doc, window, cx, |plan, text| plan.update_heading = Some(text));
         let subscriptions = vec![cx.subscribe_in(&doc, window, |this, _, event, window, cx| {
             if let DocumentEvent::Replaced = event {
@@ -75,6 +90,7 @@ impl TodoView {
             this.sync(window, cx);
         })];
         let mut this = Self {
+            language: language(),
             doc,
             workspace,
             rows: HashMap::new(),
@@ -132,7 +148,7 @@ impl TodoView {
             for task in &entry.review.subtasks {
                 subtasks.push(old.remove(&task.id).unwrap_or_else(|| {
                     let task_id = task.id.clone();
-                    let state = line(&task.title, "Subtarefa", window, cx);
+                    let state = line(&task.title, subtask_placeholder(), window, cx);
                     let title = Field::bind(state, &self.doc, window, cx, move |plan, text| {
                         if let Some(task) = subtask(plan, id, &task_id) {
                             task.title = text;
@@ -153,13 +169,18 @@ impl TodoView {
 
     fn new_row(&mut self, key: DraftKey, entry: &Entry, window: &mut Window, cx: &mut Context<Self>) -> TodoRow {
         let id = entry.id;
-        let note = area(&entry.review.progress_note, "O que avançou? Há algum bloqueio?", (2, 8), window, cx);
+        let note = area(&entry.review.progress_note, progress_placeholder(), (2, 8), window, cx);
         let note = Field::bind(note, &self.doc, window, cx, move |plan, text| {
             if let Some(entry) = plan.entry_mut(id) {
                 entry.review.progress_note = text;
             }
         });
-        let new = Field::watch(line("", "Nova subtarefa", window, cx), window, cx, |_: &mut Self, _, _, _| {});
+        let new = Field::watch(
+            line("", new_subtask_placeholder(), window, cx),
+            window,
+            cx,
+            |_: &mut Self, _, _, _| {},
+        );
         let enter = cx.subscribe_in(&new.state, window, move |this, _, event: &InputEvent, window, cx| {
             if let InputEvent::PressEnter { .. } = event {
                 this.add_subtask(id, window, cx);
@@ -204,9 +225,14 @@ impl TodoView {
     fn render_main(&self, plan: &Plan, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let p = Palette::of(cx);
         let progress = plan.progress();
-        let mut summary = format!("{} de {} feitos", progress.done, progress.total);
+        let mut summary = planner_core::trf!("{} de {} feitos", "{} of {} completed", progress.done, progress.total);
         if progress.total_min > 0 {
-            summary += &format!(" · {} de {}", fmt_minutes(progress.done_min), fmt_minutes(progress.total_min));
+            summary += &planner_core::trf!(
+                " · {} de {}",
+                " · {} of {}",
+                fmt_minutes(progress.done_min),
+                fmt_minutes(progress.total_min)
+            );
         }
         let main = div().w_full().flex().flex_col().child(page_heading(Tab::Todo, summary, window, cx));
         if progress.total == 0 {
@@ -226,21 +252,22 @@ impl TodoView {
                         .border_color(p.line_strong)
                         .text_size(px(13.))
                         .text_color(p.muted)
+                        .child(div().text_center().child(tr(
+                            "Nenhum item no plano. Monte o plano na aba Planejamento e ele aparece aqui.",
+                            "The plan is empty. Build it in the Plan tab to see it here.",
+                        )))
                         .child(
-                            div()
-                                .text_center()
-                                .child("Nenhum item no plano. Monte o plano na aba Planejamento e ele aparece aqui."),
-                        )
-                        .child(
-                            text_button("go-to-plan", None, "Ir para o plano", Kind::Secondary, cx).on_click(move |_, window, cx| {
-                                weak.update(cx, |workspace, cx| workspace.select_tab(Tab::Plan, window, cx)).ok();
-                            }),
+                            text_button("go-to-plan", None, tr("Ir para o plano", "Go to plan"), Kind::Secondary, cx).on_click(
+                                move |_, window, cx| {
+                                    weak.update(cx, |workspace, cx| workspace.select_tab(Tab::Plan, window, cx)).ok();
+                                },
+                            ),
                         ),
                 )
                 .into_any_element();
         }
         let ratio = progress.done as f32 / progress.total as f32;
-        let bar_name = format!("Itens feitos: {} de {}", progress.done, progress.total);
+        let bar_name = planner_core::trf!("Itens feitos: {} de {}", "Completed items: {} of {}", progress.done, progress.total);
         let items: Vec<_> = plan
             .titled()
             .enumerate()
@@ -267,6 +294,17 @@ impl TodoView {
 
 impl Render for TodoView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.language != language() {
+            self.language = language();
+            self.heading.placeholder(heading_placeholder(), window, cx);
+            for row in self.rows.values() {
+                row.note.placeholder(progress_placeholder(), window, cx);
+                row.new.placeholder(new_subtask_placeholder(), window, cx);
+                for subtask in &row.subtasks {
+                    subtask.title.placeholder(subtask_placeholder(), window, cx);
+                }
+            }
+        }
         let p = Palette::of(cx);
         let Some(workspace) = self.workspace.upgrade() else {
             return div().into_any_element();
@@ -277,20 +315,18 @@ impl Render for TodoView {
         let main = self.render_main(&plan, window, cx);
         let message = progress_message(&plan);
 
-        let include = aside_section("Atualização do plano", None, None)
-            .child(
-                div()
-                    .text_size(px(12.))
-                    .text_color(p.muted)
-                    .child("Inclua itens com subtarefas, status ou uma atualização."),
-            )
+        let include = aside_section(tr("Atualização do plano", "Plan update"), None, None)
+            .child(div().text_size(px(12.)).text_color(p.muted).child(tr(
+                "Inclua itens com subtarefas, status ou uma atualização.",
+                "Include items with subtasks, a status, or an update.",
+            )))
             .children(plan.titled().map(|(_, entry)| {
                 let id = entry.id;
                 let title = entry.item.title.clone();
                 div().w_full().mt(px(10.)).child(
                     Checkbox::new(("include", id.as_u64()))
                         .checked(!entry.review.exclude_from_update)
-                        .accessibility_label(format!("Incluir na atualização: {title}"))
+                        .accessibility_label(planner_core::trf!("Incluir na atualização: {title}", "Include in update: {title}"))
                         .w_full()
                         .on_click(cx.listener(move |this, on: &bool, _, cx| {
                             let on = *on;
@@ -318,12 +354,12 @@ impl Render for TodoView {
                     .child(format!("#{channel}"))
                     .into_any_element()
             });
-        let preview = aside_section("Prévia no Slack", None, channel)
+        let preview = aside_section(tr("Prévia no Slack", "Slack preview"), None, channel)
             .child(slack::preview(
                 &shown,
                 tracked.map(|t| t.name.as_str()),
                 &self.heading,
-                "Título da atualização do plano",
+                tr("Título da atualização do plano", "Plan update title"),
                 cx,
             ))
             .when(message.is_none(), |this| {
@@ -332,12 +368,19 @@ impl Render for TodoView {
                         .mt(px(8.))
                         .text_size(px(13.))
                         .text_color(p.muted)
-                        .child("Nenhuma atualização para compartilhar."),
+                        .child(tr("Nenhuma atualização para compartilhar.", "No updates to share.")),
                 )
             })
             .into_any_element();
 
-        let footer = message.map(|_| copy_footer(&self.workspace, "Copiar atualização", "Cole na thread do plano no Slack.", cx));
+        let footer = message.map(|_| {
+            copy_footer(
+                &self.workspace,
+                tr("Copiar atualização", "Copy update"),
+                tr("Cole na thread do plano no Slack.", "Paste into the plan thread on Slack."),
+                cx,
+            )
+        });
         panes(
             Panes {
                 main,
@@ -345,7 +388,7 @@ impl Render for TodoView {
                 footer,
                 scroll: &self.scroll,
                 aside_scroll: &self.aside_scroll,
-                aside_label: "Atualização do plano",
+                aside_label: tr("Atualização do plano", "Plan update"),
             },
             window,
             cx,

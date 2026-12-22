@@ -7,6 +7,8 @@ use gpui_kit::{
     TestSupportExt as _, WeakEntity, Window, div, point, px,
 };
 use planner_core::clock::{DeadlineState, fmt_day_short, fmt_minutes, minutes_to_deadline};
+use planner_core::i18n::tr;
+use planner_core::trf;
 
 use crate::keys::CopyMessage;
 use crate::theme::Palette;
@@ -43,8 +45,8 @@ pub fn copy_footer(workspace: &WeakEntity<Workspace>, text: impl Into<SharedStri
         .upgrade()
         .and_then(|w| w.read(cx).copy_feedback.as_ref().map(|(ok, _)| *ok));
     let (glyph, text): (Option<&'static str>, SharedString) = match feedback {
-        Some(true) => (Some("check"), "Copiado".into()),
-        Some(false) => (Some("alert"), "Falhou ao copiar".into()),
+        Some(true) => (Some("check"), tr("Copiado", "Copied").into()),
+        Some(false) => (Some("alert"), tr("Falhou ao copiar", "Copy failed").into()),
         None => (Some("copy"), text.into()),
     };
     let workspace = workspace.clone();
@@ -57,9 +59,11 @@ pub fn copy_footer(workspace: &WeakEntity<Workspace>, text: impl Into<SharedStri
         .flex()
         .flex_col()
         .gap(px(6.))
-        .child(with_shortcut(copy, "Copiar para o Slack", &CopyMessage).on_click(move |_, _, cx| {
-            workspace.update(cx, |workspace, cx| workspace.copy_current(cx)).ok();
-        }))
+        .child(
+            with_shortcut(copy, tr("Copiar para o Slack", "Copy to Slack"), &CopyMessage).on_click(move |_, _, cx| {
+                workspace.update(cx, |workspace, cx| workspace.copy_current(cx)).ok();
+            }),
+        )
         .child(div().text_size(px(12.)).line_height(px(16.)).text_color(p.muted).child(note))
         .into_any_element()
 }
@@ -104,34 +108,40 @@ pub fn deadline_block(workspace: &Workspace, cx: &App) -> Option<AnyElement> {
     let over = -minutes_to_deadline(time);
     let (title, body, tone, glyph) = if workspace.copied_today() {
         (
-            "Plano copiado".to_string(),
-            "Cole no canal como nova mensagem.",
+            tr("Plano copiado", "Plan copied").to_string(),
+            tr("Cole no canal como nova mensagem.", "Paste it into the channel as a new message."),
             Some(p.ok),
             "check-circle",
         )
     } else {
         match state {
             DeadlineState::Ahead { left } => (
-                format!("Faltam {} para as 10:00", fmt_minutes(left)),
-                "Poste primeiro, refine depois na thread.",
+                trf!("Faltam {} para as 10:00", "{} until 10:00 a.m.", fmt_minutes(left)),
+                tr("Poste primeiro, refine depois na thread.", "Post first, then refine in the thread."),
                 None,
                 "clock",
             ),
             DeadlineState::Close { left } => (
-                format!("Faltam {} para as 10:00", fmt_minutes(left)),
-                "Poste o que está pronto agora e refine na thread.",
+                trf!("Faltam {} para as 10:00", "{} until 10:00 a.m.", fmt_minutes(left)),
+                tr(
+                    "Poste o que está pronto agora e refine na thread.",
+                    "Post what is ready now and refine it in the thread.",
+                ),
                 Some(p.warn),
                 "clock",
             ),
             DeadlineState::Late { .. } => {
                 let since = if (1..120).contains(&over) {
-                    format!(" há {}", fmt_minutes(over as u32))
+                    trf!(" há {}", " by {}", fmt_minutes(over as u32))
                 } else {
                     String::new()
                 };
                 (
-                    format!("Passou das 10:00{since}"),
-                    "O bot marca como atrasado. Um plano atrasado ainda vale mais que nenhum: poste agora.",
+                    trf!("Passou das 10:00{since}", "Past 10:00 a.m.{since}"),
+                    tr(
+                        "O bot marca como atrasado. Um plano atrasado ainda vale mais que nenhum: poste agora.",
+                        "The bot marks it as late. A late plan is still worth posting.",
+                    ),
                     Some(p.danger),
                     "clock",
                 )
@@ -183,7 +193,10 @@ pub fn coaching<V: 'static>(
             div()
                 .text_size(px(13.))
                 .text_color(p.danger.fg)
-                .child(format!("Não foi possível ler o repositório do bot. {error}"))
+                .child(trf!(
+                    "Não foi possível ler o repositório do bot. {error}",
+                    "Could not read the bot repository. {error}"
+                ))
                 .into_any_element(),
         );
     }
@@ -211,7 +224,11 @@ pub fn coaching<V: 'static>(
     let long = text.chars().count() > 150;
     let extra = date.map(|date| div().text_size(px(13.)).text_color(p.muted).child(date).into_any_element());
     let more = long.then(|| {
-        let name = if open { "Ver menos" } else { "Ver tudo" };
+        let name = if open {
+            tr("Ver menos", "Show less")
+        } else {
+            tr("Ver tudo", "Show all")
+        };
         div().flex().child(
             pressable("coaching-more", name, cx)
                 .aria_expanded(open)
@@ -224,7 +241,7 @@ pub fn coaching<V: 'static>(
         )
     });
     Some(
-        aside_section("Coaching do bot", extra, None)
+        aside_section(tr("Coaching do bot", "Bot coaching"), extra, None)
             .child(
                 div()
                     .id("coaching-text")

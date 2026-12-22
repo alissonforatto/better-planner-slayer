@@ -5,6 +5,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Entity, FontWeight, Role, SharedString, TestSupportExt as _, Window, div, px};
 use planner_core::ai::GradeQuality;
 use planner_core::checks::{self, Check, Severity, check_plan};
+use planner_core::i18n::tr;
 use planner_core::message::plan_message;
 use planner_core::plan::Plan;
 use planner_core::repo::Quality;
@@ -32,11 +33,19 @@ impl PlanView {
         let message = plan_message(&plan);
         let count = pending.count();
         let copy_text = match count {
-            0 => "Copiar · pronto".to_string(),
-            1 => "Copiar · 1 pendência".to_string(),
-            n => format!("Copiar · {n} pendências"),
+            0 => tr("Copiar · pronto", "Copy · ready").to_string(),
+            1 => tr("Copiar · 1 pendência", "Copy · 1 issue").to_string(),
+            n => planner_core::trf!("Copiar · {n} pendências", "Copy · {n} issues"),
         };
-        let footer = copy_footer(&self.workspace, copy_text, "Antes das 10h, cole como nova mensagem no canal.", cx);
+        let footer = copy_footer(
+            &self.workspace,
+            copy_text,
+            tr(
+                "Antes das 10h, cole como nova mensagem no canal.",
+                "Before 10 a.m., paste as a new message in the channel.",
+            ),
+            cx,
+        );
 
         let mut sections = Vec::new();
         sections.extend(deadline_block(workspace.read(cx), cx));
@@ -64,15 +73,21 @@ impl PlanView {
                     .child(format!("#{channel}"))
                     .into_any_element()
             });
-        let preview = slack::preview(&message, tracked.map(|t| t.name.as_str()), &self.greeting, "Saudação", cx)
-            .on_prepaint(self.placed_at(Target::Greeting));
+        let preview = slack::preview(
+            &message,
+            tracked.map(|t| t.name.as_str()),
+            &self.greeting,
+            tr("Saudação", "Greeting"),
+            cx,
+        )
+        .on_prepaint(self.placed_at(Target::Greeting));
         let mrkdwn_open = self.mrkdwn_open;
         sections.push(
-            aside_section("Prévia no Slack", None, channel)
+            aside_section(tr("Prévia no Slack", "Slack preview"), None, channel)
                 .child(preview)
                 .child(div().mt(px(12.)).child(disclosure(
                     "mrkdwn",
-                    "Texto puro (mrkdwn)",
+                    tr("Texto puro (mrkdwn)", "Plain text (mrkdwn)"),
                     None,
                     mrkdwn_open,
                     cx.listener(|this, _, _, cx| {
@@ -110,7 +125,7 @@ impl PlanView {
                     .w_full()
                     .child(disclosure(
                         "posted",
-                        "Seu último plano postado",
+                        tr("Seu último plano postado", "Your last posted plan"),
                         Some(format!("· {}", posted.at).into()),
                         open,
                         cx.listener(|this, _, _, cx| {
@@ -158,7 +173,11 @@ impl PlanView {
         });
         let weak = self.workspace.clone();
         let evaluate = ai.then(|| {
-            let text = if busy { "Avaliando…" } else { "Avaliar com IA" };
+            let text = if busy {
+                tr("Avaliando…", "Evaluating…")
+            } else {
+                tr("Avaliar com IA", "Evaluate with AI")
+            };
             button("grade", text, Kind::Ghost, cx)
                 .h(px(28.))
                 .px(px(8.))
@@ -207,9 +226,14 @@ impl PlanView {
                 continue;
             };
             let title = plan.entries[index].item.title.trim();
-            let title = if title.is_empty() { "Novo item" } else { title }.to_string();
+            let title = if title.is_empty() { tr("Novo item", "New item") } else { title }.to_string();
             let texts: Vec<String> = found.iter().map(|c| c.text.clone()).collect();
-            let name = format!("Pendências do item {}: {title}. {}", index + 1, texts.join(" "));
+            let name = planner_core::trf!(
+                "Pendências do item {}: {title}. {}",
+                "Issues for item {}: {title}. {}",
+                index + 1,
+                texts.join(" ")
+            );
             let worst = found.iter().map(|c| c.severity).max().unwrap_or(Severity::Warn);
             let field = found.first().and_then(|c| c.field).unwrap_or(checks::Field::Title);
             list = list.child(
@@ -246,13 +270,13 @@ impl PlanView {
                 .id("all-clear")
                 .test_support()
                 .role(Role::Status)
-                .aria_label("Tudo certo: nenhum item com pendência.")
+                .aria_label(tr("Tudo certo: nenhum item com pendência.", "All clear: no items have issues."))
                 .flex()
                 .items_center()
                 .gap(px(8.))
                 .text_size(px(13.))
                 .child(icon("check-circle", 16.).text_color(p.ok.fg))
-                .child("Tudo certo: nenhum item com pendência.")
+                .child(tr("Tudo certo: nenhum item com pendência.", "All clear: no items have issues."))
                 .into_any_element()
         } else {
             list.into_any_element()
@@ -265,7 +289,7 @@ impl PlanView {
                 .id("bot-report")
                 .test_support()
                 .role(Role::Status)
-                .aria_label(format!("Estimativa local: {:?}", report.quality))
+                .aria_label(planner_core::trf!("Estimativa local: {:?}", "Local estimate: {:?}", report.quality))
                 .w_full()
                 .flex()
                 .flex_col()
@@ -280,12 +304,24 @@ impl PlanView {
                         .flex()
                         .items_center()
                         .gap(px(8.))
-                        .child(div().font_weight(FontWeight::SEMIBOLD).child("Estimativa local"))
+                        .child(
+                            div()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child(tr("Estimativa local", "Local estimate")),
+                        )
                         .child(quality_badge(&report.quality, cx)),
                 )
                 .when(report.feedback.is_empty(), |el| {
-                    el.child("Entregas, resultados, validação e tempo definidos.")
-                        .when(count > 0, |el| el.child("Confira também os avisos abaixo antes de publicar."))
+                    el.child(tr(
+                        "Entregas, resultados, validação e tempo definidos.",
+                        "Deliverables, outcomes, validation, and time are defined.",
+                    ))
+                    .when(count > 0, |el| {
+                        el.child(tr(
+                            "Confira também os avisos abaixo antes de publicar.",
+                            "Check the notices below before posting.",
+                        ))
+                    })
                 });
             for (i, issue) in report.feedback.into_iter().enumerate() {
                 let (entry, field) = (issue.entry, issue.field);
@@ -309,31 +345,34 @@ impl PlanView {
                 }
             }
             panel
-                .child(
-                    div()
-                        .text_color(p.muted)
-                        .text_size(px(12.))
-                        .child("Atualiza ao editar. O bot avalia a mensagem publicada no Slack."),
-                )
+                .child(div().text_color(p.muted).text_size(px(12.)).child(tr(
+                    "Atualiza ao editar. O bot avalia a mensagem publicada no Slack.",
+                    "Updates as you edit. The bot scores the message posted to Slack.",
+                )))
                 .child(improvement_actions(workspace, plan, cx))
         });
-        aside_section("Pendências", total, evaluate)
+        aside_section(tr("Pendências", "Issues"), total, evaluate)
             .child(
-                button("bot-check", "Verificar plano pelos critérios do bot", Kind::Secondary, cx)
-                    .w_full()
-                    .mb(px(10.))
-                    .child(label(
-                        Some("check-circle"),
-                        if open {
-                            "Ocultar verificação"
-                        } else {
-                            "Verificar plano · critérios do bot"
-                        },
-                    ))
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.bot_check = !this.bot_check;
-                        cx.notify();
-                    })),
+                button(
+                    "bot-check",
+                    tr("Verificar plano pelos critérios do bot", "Check plan against the bot's criteria"),
+                    Kind::Secondary,
+                    cx,
+                )
+                .w_full()
+                .mb(px(10.))
+                .child(label(
+                    Some("check-circle"),
+                    if open {
+                        tr("Ocultar verificação", "Hide check")
+                    } else {
+                        tr("Verificar plano · critérios do bot", "Check plan · bot criteria")
+                    },
+                ))
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.bot_check = !this.bot_check;
+                    cx.notify();
+                })),
             )
             .children(report)
             .child(body)
@@ -349,10 +388,11 @@ impl PlanView {
                     .id("grade-result")
                     .test_support()
                     .role(Role::Group)
-                    .aria_label(SharedString::from(format!(
+                    .aria_label(SharedString::from(planner_core::trf!(
                         "Nota prevista do bot: {}{}. {}",
+                        "Predicted bot score: {}{}. {}",
                         format!("{:?}", grade.quality).to_lowercase(),
-                        if stale { " (desatualizada)" } else { "" },
+                        if stale { tr(" (desatualizada)", " (outdated)") } else { "" },
                         grade.summary
                     )))
                     .mt(px(12.))
@@ -369,15 +409,23 @@ impl PlanView {
                             .flex_wrap()
                             .items_center()
                             .gap(px(8.))
-                            .child(div().text_size(px(12.)).text_color(p.muted).child("Nota prevista do bot:"))
+                            .child(
+                                div()
+                                    .text_size(px(12.))
+                                    .text_color(p.muted)
+                                    .child(tr("Nota prevista do bot:", "Predicted bot score:")),
+                            )
                             .child(quality_badge(&quality, cx)),
                     )
                     .when(stale, |this| {
-                        this.child(
-                            div()
-                                .flex()
-                                .child(badge(p.warn, Some("alert"), "desatualizada: o plano mudou desde esta avaliação")),
-                        )
+                        this.child(div().flex().child(badge(
+                            p.warn,
+                            Some("alert"),
+                            tr(
+                                "desatualizada: o plano mudou desde esta avaliação",
+                                "outdated: the plan changed after this evaluation",
+                            ),
+                        )))
                     })
                     .child(grade.summary.clone())
                     .when(!grade.coaching.is_empty(), |this| {
@@ -399,29 +447,36 @@ fn improvement_actions(workspace: &Entity<Workspace>, plan: &Plan, cx: &gpui_kit
     let grade = &state.grade;
     let mut actions = div().w_full().flex().flex_col().gap(px(8.)).mt(px(4.));
     if !state.ai_enabled() {
-        return actions.child(
-            div()
-                .text_size(px(12.))
-                .text_color(p.muted)
-                .child("Para sugerir ajustes com IA, escolha um assistente nas configurações."),
-        );
+        return actions.child(div().text_size(px(12.)).text_color(p.muted).child(tr(
+            "Para sugerir ajustes com IA, escolha um assistente nas configurações.",
+            "To get AI suggestions, choose an assistant in Settings.",
+        )));
     }
     if let Some(proposal) = &grade.proposal {
         let current = proposal.current(plan);
         if !current {
-            actions = actions.child("O plano mudou. Peça novas sugestões para esta versão.");
+            actions = actions.child(tr(
+                "O plano mudou. Peça novas sugestões para esta versão.",
+                "The plan changed. Request new suggestions for this version.",
+            ));
         } else if grade.applied {
-            actions = actions.child("Ajustes aplicados. A estimativa foi atualizada.");
+            actions = actions.child(tr(
+                "Ajustes aplicados. A estimativa foi atualizada.",
+                "Changes applied. The estimate has been updated.",
+            ));
         } else {
             if proposal.preview.is_empty() {
-                actions = actions.child("Nenhum ajuste seguro com os dados atuais.");
+                actions = actions.child(tr(
+                    "Nenhum ajuste seguro com os dados atuais.",
+                    "No safe changes with the current information.",
+                ));
             } else {
                 actions = actions.child(
                     div()
                         .flex()
                         .items_center()
                         .gap(px(8.))
-                        .child("Com os ajustes")
+                        .child(tr("Com os ajustes", "With changes"))
                         .child(quality_badge(&proposal.predicted, cx)),
                 );
                 for text in &proposal.preview {
@@ -434,7 +489,11 @@ fn improvement_actions(workspace: &Entity<Workspace>, plan: &Plan, cx: &gpui_kit
         }
         if current && !proposal.preview.is_empty() {
             let weak = workspace.downgrade();
-            let text = if grade.applied { "Desfazer ajustes" } else { "Aplicar ajustes" };
+            let text = if grade.applied {
+                tr("Desfazer ajustes", "Undo changes")
+            } else {
+                tr("Aplicar ajustes", "Apply changes")
+            };
             actions = actions.child(
                 button(
                     "apply-improvement",
@@ -450,7 +509,11 @@ fn improvement_actions(workspace: &Entity<Workspace>, plan: &Plan, cx: &gpui_kit
             );
         }
         let weak = workspace.downgrade();
-        let text = if grade.applied { "Concluir" } else { "Descartar" };
+        let text = if grade.applied {
+            tr("Concluir", "Complete")
+        } else {
+            tr("Descartar", "Discard")
+        };
         return actions.child(
             button("discard-improvement", text, Kind::Ghost, cx)
                 .child(label(None, text))
@@ -466,9 +529,9 @@ fn improvement_actions(workspace: &Entity<Workspace>, plan: &Plan, cx: &gpui_kit
     }
     let weak = workspace.downgrade();
     let text = if grade.improving {
-        "Preparando ajustes…"
+        tr("Preparando ajustes…", "Preparing changes…")
     } else {
-        "Melhorar plano com IA"
+        tr("Melhorar plano com IA", "Improve plan with AI")
     };
     let empty = !plan.entries.iter().any(|e| e.item.is_posted());
     actions
@@ -482,8 +545,12 @@ fn improvement_actions(workspace: &Entity<Workspace>, plan: &Plan, cx: &gpui_kit
                 }),
         )
         .child(div().text_size(px(12.)).text_color(p.muted).child(if empty {
-            "Adicione uma tarefa para receber sugestões.".to_owned()
+            tr("Adicione uma tarefa para receber sugestões.", "Add a task to get suggestions.").to_owned()
         } else {
-            format!("Revise as sugestões de {} antes de aplicar.", state.settings.provider.label())
+            planner_core::trf!(
+                "Revise as sugestões de {} antes de aplicar.",
+                "Review the suggestions from {} before applying them.",
+                state.settings.provider.label()
+            )
         }))
 }

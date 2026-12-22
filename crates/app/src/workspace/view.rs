@@ -1,4 +1,6 @@
 use super::*;
+use planner_core::i18n::tr;
+use planner_core::trf;
 
 impl Workspace {
     pub(super) fn render_content(&mut self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
@@ -8,7 +10,11 @@ impl Workspace {
         let doc = self.doc.read(cx);
         if let Some(error) = doc.load_error() {
             let p = Palette::of(cx);
-            let message = format!("Não foi possível carregar o plano de {}. {error}", doc.date());
+            let message = trf!(
+                "Não foi possível carregar o plano de {}. {error}",
+                "Could not load the plan for {}. {error}",
+                doc.date()
+            );
             return div()
                 .size_full()
                 .flex()
@@ -37,7 +43,7 @@ impl Workspace {
                         .text_size(px(13.))
                         .child(div().w_full().child(message))
                         .child(
-                            text_button("retry-load", None, "Tentar de novo", Kind::Secondary, cx)
+                            text_button("retry-load", None, tr("Tentar de novo", "Retry"), Kind::Secondary, cx)
                                 .on_click(cx.listener(|this, _, window, cx| this.retry_load(window, cx))),
                         ),
                 )
@@ -62,8 +68,8 @@ impl Workspace {
             .rev()
             .map(|removal| {
                 let text = match removal.removed {
-                    planner_core::plan::Removed::Entry { .. } => "Item removido",
-                    planner_core::plan::Removed::Meeting { .. } => "Reunião removida",
+                    planner_core::plan::Removed::Entry { .. } => tr("Item removido", "Item removed"),
+                    planner_core::plan::Removed::Meeting { .. } => tr("Reunião removida", "Meeting removed"),
                 };
                 (removal.seq, text)
             })
@@ -99,7 +105,7 @@ impl Workspace {
                         .shadow_lg()
                         .child(text)
                         .child(
-                            text_button(("undo", seq), Some("undo"), "Desfazer", Kind::Secondary, cx)
+                            text_button(("undo", seq), Some("undo"), tr("Desfazer", "Undo"), Kind::Secondary, cx)
                                 .h(px(28.))
                                 .px(px(8.))
                                 .on_click(cx.listener(move |this, _, _, cx| this.doc.update(cx, |doc, cx| doc.undo(seq, cx)))),

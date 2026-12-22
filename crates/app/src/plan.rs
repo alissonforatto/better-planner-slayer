@@ -1,5 +1,6 @@
 //! The morning plan tab: the items, carry-overs, meetings and the AI draft.
 
+use planner_core::i18n::{Language, language, tr};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -33,7 +34,18 @@ pub struct MeetingRow {
     pub minutes: Field<InputMode>,
 }
 
+fn greeting_placeholder() -> &'static str {
+    tr("Escreva uma abertura…", "Write an opening…")
+}
+fn notes_placeholder() -> &'static str {
+    tr(
+        "Escreva solto o que vai fazer hoje: tickets, reuniões, o que ficou de ontem, bloqueios… A IA monta (ou melhora) o plano no formato que o bot avalia como strong.",
+        "Jot down what you'll do today: tickets, meetings, leftovers from yesterday, blockers… AI drafts or improves your plan using the format the bot scores as strong.",
+    )
+}
+
 pub struct PlanView {
+    language: Language,
     pub task_schedule: Entity<crate::schedule::Editor>,
     pub bot_check: bool,
     pub schedule: Entity<crate::schedule::Editor>,
@@ -56,21 +68,16 @@ pub struct PlanView {
 
 impl PlanView {
     pub fn new(doc: Entity<Document>, workspace: WeakEntity<Workspace>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let greeting_state = area("", "Escreva uma abertura…", (1, 6), window, cx);
+        let greeting_state = area("", greeting_placeholder(), (1, 6), window, cx);
         let greeting = Field::bind(greeting_state, &doc, window, cx, |plan, text| plan.greeting = text);
-        let notes_state = area(
-            "",
-            "Escreva solto o que vai fazer hoje: tickets, reuniões, o que ficou de ontem, bloqueios… A IA monta (ou melhora) o plano no formato que o bot avalia como strong.",
-            (3, 12),
-            window,
-            cx,
-        );
+        let notes_state = area("", notes_placeholder(), (3, 12), window, cx);
         let notes = Field::watch(notes_state, window, cx, |_: &mut Self, _, _, cx| cx.notify());
         let subscriptions = vec![cx.subscribe_in(&doc, window, |this, _, event, window, cx| match event {
             DocumentEvent::Edited => this.sync(window, cx),
             DocumentEvent::Replaced => this.rebuild(window, cx),
         })];
         let mut this = Self {
+            language: language(),
             bot_check: false,
             task_schedule: cx.new(|cx| crate::schedule::Editor::tasks(doc.clone(), cx)),
             schedule: cx.new(|cx| crate::schedule::Editor::new(doc.clone(), cx)),
@@ -248,6 +255,11 @@ impl PlanView {
 
 impl Render for PlanView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.language != language() {
+            self.language = language();
+            self.greeting.placeholder(greeting_placeholder(), window, cx);
+            self.notes.placeholder(notes_placeholder(), window, cx);
+        }
         let Some(workspace) = self.workspace.upgrade() else {
             return div().into_any_element();
         };
@@ -263,7 +275,7 @@ impl Render for PlanView {
                 footer: Some(footer),
                 scroll: &self.scroll,
                 aside_scroll: &self.aside_scroll,
-                aside_label: "Resumo e prévia do plano",
+                aside_label: tr("Resumo e prévia do plano", "Plan summary and preview"),
             },
             window,
             cx,

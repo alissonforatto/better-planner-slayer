@@ -1,5 +1,6 @@
 //! The end-of-day review: a status, a note and a next step per item, and the message built from them.
 
+use planner_core::i18n::{Language, language, tr};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -26,8 +27,15 @@ use crate::widgets::{
 };
 use crate::workspace::{Tab, Workspace};
 
-const DONE_PLACEHOLDER: &str = "Qual foi o resultado? Inclua um link ou evidência.";
-const NOT_DONE_PLACEHOLDER: &str = "O que ficou pendente e por quê?";
+fn done_placeholder() -> &'static str {
+    tr(
+        "Qual foi o resultado? Inclua um link ou evidência.",
+        "What was the outcome? Include a link or evidence.",
+    )
+}
+fn not_done_placeholder() -> &'static str {
+    tr("O que ficou pendente e por quê?", "What was left unfinished and why?")
+}
 
 struct ReviewRow {
     note: Field<TextareaMode>,
@@ -43,7 +51,27 @@ enum Target {
     Learning,
 }
 
+fn heading_placeholder() -> &'static str {
+    tr("Escreva uma abertura…", "Write an opening…")
+}
+fn unplanned_placeholder() -> &'static str {
+    tr(
+        "O que surgiu fora do plano e quanto tempo levou?",
+        "What came up outside the plan and how long did it take?",
+    )
+}
+fn learning_placeholder() -> &'static str {
+    tr("O que você faria diferente amanhã?", "What would you do differently tomorrow?")
+}
+fn next_placeholder() -> &'static str {
+    tr(
+        "Qual é o próximo passo e quando será feito?",
+        "What's the next step, and when will it be done?",
+    )
+}
+
 pub struct ReviewView {
+    language: Language,
     doc: Entity<Document>,
     workspace: WeakEntity<Workspace>,
     rows: HashMap<RowId, ReviewRow>,
@@ -58,11 +86,11 @@ pub struct ReviewView {
 
 impl ReviewView {
     pub fn new(doc: Entity<Document>, workspace: WeakEntity<Workspace>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let unplanned = area("", "O que surgiu fora do plano e quanto tempo levou?", (2, 8), window, cx);
+        let unplanned = area("", unplanned_placeholder(), (2, 8), window, cx);
         let unplanned = Field::bind(unplanned, &doc, window, cx, |plan, text| plan.unplanned = text);
-        let learning = area("", "O que você faria diferente amanhã?", (2, 8), window, cx);
+        let learning = area("", learning_placeholder(), (2, 8), window, cx);
         let learning = Field::bind(learning, &doc, window, cx, |plan, text| plan.learning = text);
-        let heading = area("", "Escreva uma abertura…", (1, 6), window, cx);
+        let heading = area("", heading_placeholder(), (1, 6), window, cx);
         let heading = Field::bind(heading, &doc, window, cx, |plan, text| plan.review_heading = Some(text));
         let subscriptions = vec![cx.subscribe_in(&doc, window, |this, _, event, window, cx| {
             if let DocumentEvent::Replaced = event {
@@ -72,6 +100,7 @@ impl ReviewView {
             this.sync(window, cx);
         })];
         let mut this = Self {
+            language: language(),
             doc,
             workspace,
             rows: HashMap::new(),
@@ -109,13 +138,13 @@ impl ReviewView {
             if self.rows.contains_key(&id) {
                 continue;
             }
-            let note = area(&entry.review.note, NOT_DONE_PLACEHOLDER, (2, 8), window, cx);
+            let note = area(&entry.review.note, not_done_placeholder(), (2, 8), window, cx);
             let note = Field::bind(note, &self.doc, window, cx, move |plan, text| {
                 if let Some(entry) = plan.entry_mut(id) {
                     entry.review.note = text;
                 }
             });
-            let next = line(&entry.review.next, "Qual é o próximo passo e quando será feito?", window, cx);
+            let next = line(&entry.review.next, next_placeholder(), window, cx);
             let next = Field::bind(next, &self.doc, window, cx, move |plan, text| {
                 if let Some(entry) = plan.entry_mut(id) {
                     entry.review.next = text;
@@ -143,8 +172,8 @@ impl ReviewView {
                 continue;
             };
             row.asks_evidence = done;
-            let text = if done { DONE_PLACEHOLDER } else { NOT_DONE_PLACEHOLDER };
-            row.note.state.update(cx, |state, cx| state.set_placeholder(text, window, cx));
+            let text = if done { done_placeholder() } else { not_done_placeholder() };
+            row.note.placeholder(text, window, cx);
         }
     }
 
@@ -192,12 +221,22 @@ impl ReviewView {
         let (id, key, n) = (entry.id, entry.id.as_u64(), index + 1);
         let done = entry.review.status == Status::Done;
         let end_state = entry.item.end_state.trim();
-        let note_label = if done { "Evidência" } else { "O que aconteceu e por quê" };
+        let note_label = if done {
+            tr("Evidência", "Evidence")
+        } else {
+            tr("O que aconteceu e por quê", "What happened and why")
+        };
 
         let statuses = [
-            (Status::Done, "feito", "check-circle", p.ok, "status-done"),
-            (Status::Partial, "parcial", "half-circle", p.warn, "status-partial"),
-            (Status::NotDone, "não feito", "x-circle", p.danger, "status-not-done"),
+            (Status::Done, tr("feito", "done"), "check-circle", p.ok, "status-done"),
+            (Status::Partial, tr("parcial", "partial"), "half-circle", p.warn, "status-partial"),
+            (
+                Status::NotDone,
+                tr("não feito", "not done"),
+                "x-circle",
+                p.danger,
+                "status-not-done",
+            ),
         ];
         let chips = statuses.into_iter().enumerate().map(|(k, (status, text, glyph, tone, element))| {
             let on = entry.review.status == status;
@@ -229,7 +268,7 @@ impl ReviewView {
                 .id(("review-item", key))
                 .test_support()
                 .role(Role::ListItem)
-                .aria_label(format!("Revisão do item {n}"))
+                .aria_label(planner_core::trf!("Revisão do item {n}", "Review of item {n}"))
                 .w_full()
                 .py(px(16.))
                 .when(!first, |this| this.border_t_1().border_color(p.line))
@@ -257,8 +296,9 @@ impl ReviewView {
                             )
                         }),
                 )
-                .child(div().mt(px(4.)).text_size(px(13.)).text_color(p.muted).child(format!(
+                .child(div().mt(px(4.)).text_size(px(13.)).text_color(p.muted).child(planner_core::trf!(
                     "Fim do dia planejado: {}",
+                    "Planned end-of-day outcome: {}",
                     if end_state.is_empty() { "—" } else { end_state }
                 )))
                 .child(div().mt(px(12.)).flex().flex_wrap().gap(px(6.)).children(chips))
@@ -273,7 +313,7 @@ impl ReviewView {
                                 div().id(("review-note", key)).test_support().w_full().child(
                                     Textarea::new(&row.note.state)
                                         .bg(p.field)
-                                        .aria_label(format!("{note_label} do item {n}"))
+                                        .aria_label(planner_core::trf!("{note_label} do item {n}", "{note_label} for item {n}"))
                                         .text_size(px(13.))
                                         .line_height(px(20.)),
                                 ),
@@ -281,11 +321,11 @@ impl ReviewView {
                         )
                         .when(!done, |this| {
                             this.child(
-                                div().w_full().child(field_label("Próximo passo")).child(
+                                div().w_full().child(field_label(tr("Próximo passo", "Next step"))).child(
                                     div().id(("review-next", key)).test_support().w_full().child(
                                         Input::new(&row.next.state)
                                             .bg(p.field)
-                                            .aria_label(format!("Próximo passo do item {n}"))
+                                            .aria_label(planner_core::trf!("Próximo passo do item {n}", "Next step for item {n}"))
                                             .text_size(px(13.)),
                                     ),
                                 ),
@@ -335,7 +375,7 @@ impl ReviewView {
             .flex_col()
             .child(page_heading(
                 Tab::Review,
-                format!("{set} de {total} com status definido"),
+                planner_core::trf!("{set} de {total} com status definido", "{set} of {total} with a status"),
                 window,
                 cx,
             ))
@@ -352,26 +392,34 @@ impl ReviewView {
                         .text_center()
                         .text_size(px(13.))
                         .text_color(p.muted)
-                        .child("Nenhum item no plano de hoje. Monte o plano primeiro."),
+                        .child(tr(
+                            "Nenhum item no plano de hoje. Monte o plano primeiro.",
+                            "Today's plan is empty. Create the plan first.",
+                        )),
                 )
             })
             .children(items)
             .child(
                 div().w_full().mt(px(8.)).child(
-                    section("Fechamento", None, cx).child(
+                    section(tr("Fechamento", "Wrap-up"), None, cx).child(
                         div()
                             .flex()
                             .flex_col()
                             .gap(px(12.))
                             .child(closing(
-                                "Não planejado",
-                                "o que tomou tempo e não estava no plano",
+                                tr("Não planejado", "Unplanned work"),
+                                tr("o que tomou tempo e não estava no plano", "what took time and was outside the plan"),
                                 "unplanned",
                                 &self.unplanned,
                             ))
                             .child(
-                                closing("Aprendizado", "o que muda no plano de amanhã", "learning", &self.learning)
-                                    .on_prepaint(self.placed_at(Target::Learning)),
+                                closing(
+                                    tr("Aprendizado", "Lessons learned"),
+                                    tr("o que muda no plano de amanhã", "what changes in tomorrow's plan"),
+                                    "learning",
+                                    &self.learning,
+                                )
+                                .on_prepaint(self.placed_at(Target::Learning)),
                             ),
                     ),
                 ),
@@ -382,6 +430,21 @@ impl ReviewView {
 
 impl Render for ReviewView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.language != language() {
+            self.language = language();
+            self.heading.placeholder(heading_placeholder(), window, cx);
+            self.unplanned.placeholder(unplanned_placeholder(), window, cx);
+            self.learning.placeholder(learning_placeholder(), window, cx);
+            for row in self.rows.values() {
+                row.next.placeholder(next_placeholder(), window, cx);
+                let text = if row.asks_evidence {
+                    done_placeholder()
+                } else {
+                    not_done_placeholder()
+                };
+                row.note.placeholder(text, window, cx);
+            }
+        }
         let p = Palette::of(cx);
         let Some(workspace) = self.workspace.upgrade() else {
             return div().into_any_element();
@@ -423,19 +486,21 @@ impl Render for ReviewView {
                 .id("review-complete")
                 .test_support()
                 .role(Role::Status)
-                .aria_label("Revisão completa.")
+                .aria_label(tr("Revisão completa.", "Review complete."))
                 .flex()
                 .items_center()
                 .gap(px(8.))
                 .text_size(px(13.))
                 .child(icon("check-circle", 16.).text_color(p.ok.fg))
-                .child("Revisão completa.")
+                .child(tr("Revisão completa.", "Review complete."))
                 .into_any_element()
         } else {
             list.into_any_element()
         };
         let total = (count > 0).then(|| badge(status_tone(worst, cx), None, count.to_string()).into_any_element());
-        let pendings = aside_section("Pendências", total, None).child(body).into_any_element();
+        let pendings = aside_section(tr("Pendências", "Issues"), total, None)
+            .child(body)
+            .into_any_element();
 
         let context = workspace.read(cx).context.value.clone();
         let tracked = context.as_ref().and_then(|context| context.tracked.as_ref());
@@ -454,31 +519,35 @@ impl Render for ReviewView {
             blocks: Vec::new(),
             compact: false,
         });
-        let preview = aside_section("Prévia no Slack", None, channel)
+        let preview = aside_section(tr("Prévia no Slack", "Slack preview"), None, channel)
             .child(slack::preview(
                 &shown,
                 tracked.map(|t| t.name.as_str()),
                 &self.heading,
-                "Título da revisão do dia",
+                tr("Título da revisão do dia", "Daily review title"),
                 cx,
             ))
             .when(message.is_none(), |this| {
-                this.child(div().mt(px(8.)).text_size(px(13.)).text_color(p.muted).child(SharedString::from(
+                this.child(div().mt(px(8.)).text_size(px(13.)).text_color(p.muted).child(SharedString::from(tr(
                     "Selecione o status de um item ou preencha o fechamento para copiar a revisão.",
-                )))
+                    "Set an item's status or fill in the wrap-up to copy the review.",
+                ))))
             })
             .into_any_element();
 
         let footer = message.map(|_| {
             let text = match count {
-                0 => "Copiar · pronto".to_string(),
-                1 => "Copiar · 1 pendência".to_string(),
-                n => format!("Copiar · {n} pendências"),
+                0 => tr("Copiar · pronto", "Copy · ready").to_string(),
+                1 => tr("Copiar · 1 pendência", "Copy · 1 issue").to_string(),
+                n => planner_core::trf!("Copiar · {n} pendências", "Copy · {n} issues"),
             };
             copy_footer(
                 &self.workspace,
                 text,
-                "Cole na thread do plano. Amanhã, os itens pendentes aparecem como sugestões.",
+                tr(
+                    "Cole na thread do plano. Amanhã, os itens pendentes aparecem como sugestões.",
+                    "Paste into the plan thread. Unfinished items will appear as suggestions tomorrow.",
+                ),
                 cx,
             )
         });
@@ -489,7 +558,7 @@ impl Render for ReviewView {
                 footer,
                 scroll: &self.scroll,
                 aside_scroll: &self.aside_scroll,
-                aside_label: "Resumo e prévia da revisão",
+                aside_label: tr("Resumo e prévia da revisão", "Review summary and preview"),
             },
             window,
             cx,

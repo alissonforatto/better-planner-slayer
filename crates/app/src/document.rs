@@ -115,6 +115,17 @@ impl Document {
         matches!(&self.content, Content::Open { disk, .. } if !lock(disk).revision.exists()) && self.save == SaveState::Saved
     }
 
+    pub fn refresh_default_greeting(&mut self, previous: &str, cx: &mut Context<Self>) {
+        if self.pristine()
+            && let Content::Open { plan, .. } = &mut self.content
+            && plan.greeting == previous
+        {
+            plan.greeting = planner_core::plan::default_greeting().into();
+            cx.emit(DocumentEvent::Replaced);
+            cx.notify();
+        }
+    }
+
     pub fn load_error(&self) -> Option<&SharedString> {
         match &self.content {
             Content::Open { .. } => None,

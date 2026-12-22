@@ -9,6 +9,7 @@ use gpui_kit::{
     TestSupportExt as _, Window, div, hsla, point, px, transparent_black,
 };
 use planner_core::checks::Severity;
+use planner_core::i18n::tr;
 use planner_core::repo::Quality;
 
 use crate::theme::{Palette, Tone};
@@ -342,9 +343,9 @@ pub fn badge(tone: Tone, glyph: Option<&'static str>, text: impl Into<SharedStri
 pub fn quality_badge(quality: &Quality, cx: &App) -> Div {
     let p = Palette::of(cx);
     match quality {
-        Quality::Strong => badge(p.ok, Some("check-circle"), "strong"),
-        Quality::Adequate => badge(p.neutral, Some("dash-circle"), "adequate"),
-        Quality::Weak => badge(p.warn, Some("alert"), "weak"),
+        Quality::Strong => badge(p.ok, Some("check-circle"), tr("forte", "strong")),
+        Quality::Adequate => badge(p.neutral, Some("dash-circle"), tr("adequada", "adequate")),
+        Quality::Weak => badge(p.warn, Some("alert"), tr("fraca", "weak")),
         Quality::Other(other) if other.is_empty() => badge(p.neutral, None, "—"),
         Quality::Other(other) => badge(p.neutral, None, other.clone()),
     }

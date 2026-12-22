@@ -1,4 +1,5 @@
 use super::*;
+use planner_core::i18n::tr;
 
 impl TodoView {
     pub(super) fn render_item(&self, index: usize, entry: &Entry, first: bool, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -10,22 +11,26 @@ impl TodoView {
         let url = entry.item.url.trim().to_string();
         let end_state = entry.item.end_state.trim().to_string();
         let status = match entry.review.status {
-            Status::Partial => Some(badge(p.warn, Some("half-circle"), "parcial")),
-            Status::NotDone => Some(badge(p.danger, Some("x-circle"), "não feito")),
+            Status::Partial => Some(badge(p.warn, Some("half-circle"), tr("parcial", "partial"))),
+            Status::NotDone => Some(badge(p.danger, Some("x-circle"), tr("não feito", "not done"))),
             Status::Done | Status::Unset => None,
         };
         let title_view = if url.is_empty() {
             div().min_w_0().child(title.clone()).into_any_element()
         } else {
             let open = url.clone();
-            pressable(("todo-link", key), format!("Abrir o link: {title}"), cx)
-                .role(Role::Link)
-                .ml(px(-2.))
-                .min_w_0()
-                .text_color(if done { p.subtle } else { p.accented.fg })
-                .on_click(move |_, _, cx| cx.open_url(&open))
-                .child(title.clone())
-                .into_any_element()
+            pressable(
+                ("todo-link", key),
+                planner_core::trf!("Abrir o link: {title}", "Open link: {title}"),
+                cx,
+            )
+            .role(Role::Link)
+            .ml(px(-2.))
+            .min_w_0()
+            .text_color(if done { p.subtle } else { p.accented.fg })
+            .on_click(move |_, _, cx| cx.open_url(&open))
+            .child(title.clone())
+            .into_any_element()
         };
         let head = div()
             .w_full()
@@ -37,7 +42,11 @@ impl TodoView {
                 div().pt(px(2.)).child(
                     Checkbox::new(("todo-done", key))
                         .checked(done)
-                        .accessibility_label(format!("Concluir o item {}: {title}", index + 1))
+                        .accessibility_label(planner_core::trf!(
+                            "Concluir o item {}: {title}",
+                            "Complete item {}: {title}",
+                            index + 1
+                        ))
                         .on_click(cx.listener(move |this, on: &bool, _, cx| {
                             let on = *on;
                             this.edit_entry(id, cx, |entry| entry.set_done(on));
@@ -102,7 +111,7 @@ impl TodoView {
                     .child(
                         Checkbox::new(gpui_kit::ElementId::Name(format!("sub-{element_key}").into()))
                             .checked(checked)
-                            .accessibility_label(format!("Concluir {name}"))
+                            .accessibility_label(planner_core::trf!("Concluir {name}", "Complete {name}"))
                             .on_click(cx.listener(move |this, on: &bool, _, cx| {
                                 let (on, task_id) = (*on, check_id.clone());
                                 this.doc.update(cx, |doc, cx| {
@@ -122,7 +131,7 @@ impl TodoView {
                             .child(
                                 Input::new(&field.title.state)
                                     .bg(p.field)
-                                    .aria_label(format!("Subtarefa {}", n + 1))
+                                    .aria_label(planner_core::trf!("Subtarefa {}", "Subtask {}", n + 1))
                                     .text_size(px(13.)),
                             ),
                     )
@@ -130,7 +139,7 @@ impl TodoView {
                         icon_button(
                             gpui_kit::ElementId::Name(format!("sub-remove-{element_key}").into()),
                             "x",
-                            format!("Remover {name}"),
+                            planner_core::trf!("Remover {name}", "Remove {name}"),
                             Kind::Ghost,
                             cx,
                         )
@@ -152,16 +161,21 @@ impl TodoView {
                 div().id(("new-subtask", key)).test_support().flex_1().min_w_0().child(
                     Input::new(&row.new.state)
                         .bg(p.field)
-                        .aria_label(format!("Nova subtarefa de {title}"))
+                        .aria_label(planner_core::trf!("Nova subtarefa de {title}", "New subtask for {title}"))
                         .text_size(px(13.)),
                 ),
             )
             .child(
-                button(("add-subtask", key), format!("Adicionar subtarefa de {title}"), Kind::Secondary, cx)
-                    .h(px(28.))
-                    .px(px(8.))
-                    .child(label(Some("plus"), "Adicionar"))
-                    .on_click(cx.listener(move |this, _, window, cx| this.add_subtask(id, window, cx))),
+                button(
+                    ("add-subtask", key),
+                    planner_core::trf!("Adicionar subtarefa de {title}", "Add subtask for {title}"),
+                    Kind::Secondary,
+                    cx,
+                )
+                .h(px(28.))
+                .px(px(8.))
+                .child(label(Some("plus"), tr("Adicionar", "Add")))
+                .on_click(cx.listener(move |this, _, window, cx| this.add_subtask(id, window, cx))),
             );
 
         Some(
@@ -184,13 +198,13 @@ impl TodoView {
                                 .flex_col()
                                 .gap(px(4.))
                                 .when(!subtasks.is_empty(), |this| {
-                                    this.child(
-                                        div()
-                                            .text_size(px(12.))
-                                            .font_weight(FontWeight::MEDIUM)
-                                            .text_color(p.muted)
-                                            .child(format!("Subtarefas · {done_tasks} de {}", subtasks.len())),
-                                    )
+                                    this.child(div().text_size(px(12.)).font_weight(FontWeight::MEDIUM).text_color(p.muted).child(
+                                        planner_core::trf!(
+                                            "Subtarefas · {done_tasks} de {}",
+                                            "Subtasks · {done_tasks} of {}",
+                                            subtasks.len()
+                                        ),
+                                    ))
                                 })
                                 .children(tasks)
                                 .child(add),
@@ -206,13 +220,17 @@ impl TodoView {
                                         .text_size(px(12.))
                                         .font_weight(FontWeight::MEDIUM)
                                         .text_color(p.muted)
-                                        .child("Atualização para o Slack"),
+                                        .child(tr("Atualização para o Slack", "Slack update")),
                                 )
                                 .child(
                                     div().id(("progress-note", key)).test_support().w_full().child(
                                         Textarea::new(&row.note.state)
                                             .bg(p.field)
-                                            .aria_label(format!("Atualização para o Slack do item {}", index + 1))
+                                            .aria_label(planner_core::trf!(
+                                                "Atualização para o Slack do item {}",
+                                                "Slack update for item {}",
+                                                index + 1
+                                            ))
                                             .text_size(px(13.))
                                             .line_height(px(20.)),
                                     ),

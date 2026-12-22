@@ -1,4 +1,5 @@
 use super::*;
+use planner_core::i18n::tr;
 
 impl ItemEditor {
     pub(super) fn render_fields(
@@ -29,7 +30,15 @@ impl ItemEditor {
             (!item.is_blank()).then(|| badge(p.ok, Some("check-circle"), "ok"))
         } else {
             let worst = pending.iter().map(|c| c.severity).max().unwrap_or(Severity::Warn);
-            let text = format!("{} {}", pending.len(), if pending.len() == 1 { "pendência" } else { "pendências" });
+            let text = format!(
+                "{} {}",
+                pending.len(),
+                if pending.len() == 1 {
+                    tr("pendência", "issue")
+                } else {
+                    tr("pendências", "issues")
+                }
+            );
             Some(badge(status_tone(worst, cx), Some("alert"), text))
         };
         let title = div()
@@ -46,7 +55,7 @@ impl ItemEditor {
                         .appearance(false)
                         .xsmall()
                         .py(px(6.))
-                        .aria_label(format!("Título do item {n}"))
+                        .aria_label(planner_core::trf!("Título do item {n}", "Title of item {n}"))
                         .text_size(px(15.))
                         .line_height(px(20.)),
                 ),
@@ -110,7 +119,10 @@ impl ItemEditor {
                         Input::new(&self.url.state)
                             .appearance(false)
                             .id(("url-input", key))
-                            .aria_label(format!("Link do item {n} (ticket ou PR)"))
+                            .aria_label(planner_core::trf!(
+                                "Link do item {n} (ticket ou PR)",
+                                "Link for item {n} (ticket or PR)"
+                            ))
                             .text_size(px(13.))
                             .text_color(p.muted),
                     ),
@@ -118,7 +130,7 @@ impl ItemEditor {
             .child(
                 Checkbox::new(("carry-over", key))
                     .checked(item.carry_over)
-                    .accessibility_label(format!("Item {n} é carry-over"))
+                    .accessibility_label(planner_core::trf!("Item {n} é carry-over", "Item {n} is a carry-over"))
                     .on_click(cx.listener(|this, checked: &bool, _, cx| {
                         let (id, checked) = (this.id, *checked);
                         this.doc
@@ -130,7 +142,7 @@ impl ItemEditor {
         let mut chips = div()
             .id(("timebox", key))
             .role(Role::Group)
-            .aria_label(format!("Timebox do item {n}"))
+            .aria_label(planner_core::trf!("Timebox do item {n}", "Timebox for item {n}"))
             .flex()
             .flex_wrap()
             .items_center()
@@ -156,14 +168,14 @@ impl ItemEditor {
         chips = chips.child(
             button(
                 ("chip-other", key),
-                "Outro",
+                tr("Outro", "Other"),
                 if show_custom { Kind::Selected } else { Kind::Secondary },
                 cx,
             )
             .h(px(28.))
             .px(px(8.))
             .toggled(show_custom)
-            .child(label(None, "Outro"))
+            .child(label(None, tr("Outro", "Other")))
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.custom_open = custom_value || !this.custom_open;
                 if this.custom_open {
@@ -178,7 +190,10 @@ impl ItemEditor {
                     Input::new(&self.minutes.state)
                         .bg(p.field)
                         .id(("minutes-input", key))
-                        .aria_label(format!("Timebox do item {n} em minutos"))
+                        .aria_label(planner_core::trf!(
+                            "Timebox do item {n} em minutos",
+                            "Timebox for item {n} in minutes"
+                        ))
                         .h(px(28.))
                         .text_size(px(13.)),
                 ),
@@ -226,37 +241,53 @@ impl ItemEditor {
         ));
         if item.carry_over {
             grid = grid.child(row(
-                "Já feito",
+                tr("Já feito", "Already done"),
                 None,
-                text("item-done", &self.already_done, format!("Já feito do item {n}")),
+                text(
+                    "item-done",
+                    &self.already_done,
+                    planner_core::trf!("Já feito do item {n}", "Already done for item {n}"),
+                ),
                 None,
             ));
         }
         grid = grid
             .child(row(
-                "Fim do dia",
-                Some("o resultado, não a atividade"),
-                text("item-end", &self.end_state, format!("Fim do dia do item {n}")),
+                tr("Fim do dia", "End-of-day outcome"),
+                Some(tr("o resultado, não a atividade", "the expected outcome")),
+                text(
+                    "item-end",
+                    &self.end_state,
+                    planner_core::trf!("Fim do dia do item {n}", "End-of-day outcome for item {n}"),
+                ),
                 end_issues,
             ))
             .child(row(
-                "Validação",
-                Some("como alguém confere amanhã"),
-                text("item-validation", &self.validation, format!("Validação do item {n}")),
+                tr("Validação", "Validation"),
+                Some(tr("como alguém confere amanhã", "how someone can verify it tomorrow")),
+                text(
+                    "item-validation",
+                    &self.validation,
+                    planner_core::trf!("Validação do item {n}", "Validation for item {n}"),
+                ),
                 validation_issues,
             ));
         grid = if show_risk {
             grid.child(row(
-                "Dependência/risco",
-                Some("opcional"),
-                text("item-risk", &self.risk, format!("Dependência/risco do item {n}")),
+                tr("Dependência/risco", "Dependency or risk"),
+                Some(tr("opcional", "optional")),
+                text(
+                    "item-risk",
+                    &self.risk,
+                    planner_core::trf!("Dependência/risco do item {n}", "Dependency or risk for item {n}"),
+                ),
                 risk_issues,
             ))
         } else {
-            let add = button(("add-risk", key), "Dependência/risco", Kind::Ghost, cx)
+            let add = button(("add-risk", key), tr("Dependência/risco", "Dependency or risk"), Kind::Ghost, cx)
                 .h(px(28.))
                 .px(px(8.))
-                .child(label(Some("plus"), "Dependência/risco"))
+                .child(label(Some("plus"), tr("Dependência/risco", "Dependency or risk")))
                 .on_click(cx.listener(|this, _, window, cx| this.focus_field(checks::Field::Risk, window, cx)));
             grid.child(
                 div()
@@ -267,7 +298,11 @@ impl ItemEditor {
         };
 
         let note = self.ai_note(cx).map(|(note, stale)| {
-            let heading = if stale { "IA (desatualizada):" } else { "IA:" };
+            let heading = if stale {
+                tr("IA (desatualizada):", "AI (outdated):")
+            } else {
+                tr("IA:", "AI:")
+            };
             let spoken = format!("{heading} {} {}", note.issues.join(" "), note.suggestion);
             div()
                 .id(("ai-note", key))
@@ -295,7 +330,11 @@ impl ItemEditor {
                         .child(div().font_weight(FontWeight::BOLD).child(heading))
                         .child(note.issues.join(" "))
                         .when(!note.suggestion.is_empty(), |this| {
-                            this.child(div().mt(px(4.)).italic().child(format!("Sugestão: {}", note.suggestion)))
+                            this.child(div().mt(px(4.)).italic().child(planner_core::trf!(
+                                "Sugestão: {}",
+                                "Suggestion: {}",
+                                note.suggestion
+                            )))
                         }),
                 )
         });

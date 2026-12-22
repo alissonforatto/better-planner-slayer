@@ -1,5 +1,6 @@
 //! The window's root: which day and tab are shown, the settings, and the keyboard actions.
 
+use planner_core::i18n::tr;
 use std::time::Duration;
 
 use gpui_kit::component::TitleBar;
@@ -367,10 +368,10 @@ impl Workspace {
 
     pub fn save_state_label(&self, cx: &App) -> (&'static str, bool) {
         match self.doc.read(cx).save_state() {
-            SaveState::Saved => ("salvo", false),
-            SaveState::Saving => ("salvando…", false),
-            SaveState::Dirty => ("editando…", false),
-            SaveState::Failed(_) | SaveState::Conflict => ("Não salvou", true),
+            SaveState::Saved => (tr("salvo", "saved"), false),
+            SaveState::Saving => (tr("salvando…", "saving…"), false),
+            SaveState::Dirty => (tr("editando…", "editing…"), false),
+            SaveState::Failed(_) | SaveState::Conflict => (tr("Não salvou", "Save failed"), true),
         }
     }
 }

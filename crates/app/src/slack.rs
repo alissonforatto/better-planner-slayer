@@ -1,5 +1,6 @@
 //! The message as Slack will show it, drawn from the same [`Message`] the clipboard gets.
 
+use planner_core::i18n::tr;
 use std::ops::Range;
 
 use gpui_kit::component::input::{Textarea, TextareaMode};
@@ -15,7 +16,7 @@ use crate::theme::{MONO, Palette, SANS};
 /// The preview with the editable opening line inside it, where it will appear.
 pub fn preview(message: &Message, name: Option<&str>, heading: &Field<TextareaMode>, label: &'static str, cx: &App) -> Div {
     let p = Palette::of(cx);
-    let name: SharedString = name.filter(|name| !name.is_empty()).unwrap_or("Você").to_string().into();
+    let name: SharedString = name.filter(|name| !name.is_empty()).unwrap_or(tr("Você", "You")).to_string().into();
     let initial: SharedString = name.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_default().into();
     let mut texts = 0;
     let body = div()
@@ -69,7 +70,7 @@ pub fn preview(message: &Message, name: Option<&str>, heading: &Field<TextareaMo
                         .gap(px(6.))
                         .text_size(px(14.))
                         .child(div().font_weight(FontWeight::BOLD).child(name))
-                        .child(div().text_size(px(12.)).text_color(p.slack.muted).child("agora")),
+                        .child(div().text_size(px(12.)).text_color(p.slack.muted).child(tr("agora", "now"))),
                 )
                 .child(
                     // Pulled out by the field's own inner padding, so the opening lines up with the message.

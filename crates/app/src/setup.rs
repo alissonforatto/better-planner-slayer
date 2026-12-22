@@ -9,6 +9,7 @@ use gpui_kit::{
     hsla, img, px,
 };
 use planner_core::ai::{self, Detected};
+use planner_core::i18n::{Language, language, tr};
 use planner_core::settings::{Provider, Settings};
 use planner_core::store::Store;
 
@@ -18,8 +19,6 @@ use crate::theme::{MONO, Palette};
 use crate::widgets::{Kind, icon_button, notice, pressable, text_button};
 
 mod steps;
-
-const STEPS: [&str; 3] = ["Seu perfil", "Assistente de IA", "Confirmar configuração"];
 
 pub enum SetupEvent {
     Saved(Settings),
@@ -34,6 +33,7 @@ enum Busy {
 }
 
 pub struct SetupView {
+    doc: gpui_kit::Entity<crate::document::Document>,
     task_schedule: gpui_kit::Entity<crate::schedule::Editor>,
     schedule: gpui_kit::Entity<crate::schedule::Editor>,
     store: Store,
@@ -63,13 +63,18 @@ impl SetupView {
         cx: &mut Context<Self>,
     ) -> Self {
         let user = Field::watch(
-            line(&settings.user, "Seu nome", window, cx),
+            line(&settings.user, tr("Seu nome", "Your name"), window, cx),
             window,
             cx,
             |_: &mut Self, _, _, cx| cx.notify(),
         );
         let repo = Field::watch(
-            line(&settings.repo, "Caminho da pasta de avaliações", window, cx),
+            line(
+                &settings.repo,
+                tr("Caminho da pasta de avaliações", "Path to the review folder"),
+                window,
+                cx,
+            ),
             window,
             cx,
             |_: &mut Self, _, _, cx| cx.notify(),
@@ -86,7 +91,8 @@ impl SetupView {
         user.focus(window, cx);
         Self {
             task_schedule: cx.new(|cx| crate::schedule::Editor::tasks(doc.clone(), cx)),
-            schedule: cx.new(|cx| crate::schedule::Editor::new(doc, cx)),
+            schedule: cx.new(|cx| crate::schedule::Editor::new(doc.clone(), cx)),
+            doc,
             store,
             configured,
             provider: settings.provider,
@@ -101,6 +107,29 @@ impl SetupView {
             focus: cx.focus_handle(),
             _enter: enter,
         }
+    }
+
+    fn change_language(&mut self, selected: Language, window: &mut Window, cx: &mut Context<Self>) {
+        if selected == language() {
+            return;
+        }
+        if let Err(error) = self.store.save_language(selected) {
+            self.error = Some(error.to_string().into());
+            cx.notify();
+            return;
+        }
+        let previous_greeting = planner_core::plan::default_greeting();
+        crate::apply_language(selected);
+        self.doc.update(cx, |doc, cx| doc.refresh_default_greeting(previous_greeting, cx));
+        self.error = None;
+        self.user.state.update(cx, |state, cx| {
+            state.set_placeholder(tr("Seu nome", "Your name"), window, cx);
+        });
+        self.repo.state.update(cx, |state, cx| {
+            state.set_placeholder(tr("Caminho da pasta de avaliações", "Path to the review folder"), window, cx);
+        });
+        cx.refresh_windows();
+        cx.notify();
     }
 
     fn form(&self, cx: &gpui_kit::App) -> Settings {
@@ -234,12 +263,17 @@ impl Render for SetupView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = Palette::of(cx);
         let step = self.step;
+        let steps = [
+            tr("Seu perfil", "Your profile"),
+            tr("Assistente de IA", "AI assistant"),
+            tr("Confirmar configuração", "Confirm settings"),
+        ];
         let kicker = format!(
             "{} · {}/3",
             if self.configured {
-                "Configurações"
+                tr("Configurações", "Settings")
             } else {
-                "Boas-vindas ao PLANNERSLAYER"
+                tr("Boas-vindas ao PLANNERSLAYER", "Welcome to PLANNERSLAYER")
             },
             step + 1
         );
@@ -249,16 +283,16 @@ impl Render for SetupView {
             _ => self.confirm(cx),
         };
         let back = if step > 0 {
-            "Voltar"
+            tr("Voltar", "Back")
         } else if self.configured {
-            "Cancelar"
+            tr("Cancelar", "Cancel")
         } else {
-            "Mais tarde"
+            tr("Mais tarde", "Later")
         };
         let advance = match (step, self.busy) {
-            (2, Some(Busy::Save)) => "Salvando…",
-            (2, _) => "Salvar configurações",
-            _ => "Continuar",
+            (2, Some(Busy::Save)) => tr("Salvando…", "Saving…"),
+            (2, _) => tr("Salvar configurações", "Save settings"),
+            _ => tr("Continuar", "Continue"),
         };
         let can_advance = self.can_advance(cx);
 
@@ -266,7 +300,7 @@ impl Render for SetupView {
             .id("setup")
             .test_support()
             .role(Role::Dialog)
-            .aria_label(SharedString::from(format!("{kicker}: {}", STEPS[step])))
+            .aria_label(SharedString::from(format!("{kicker}: {}", steps[step])))
             .key_context("Setup")
             .track_focus(&self.focus)
             .occlude()
@@ -308,11 +342,11 @@ impl Render for SetupView {
                                     .text_size(px(20.))
                                     .line_height(px(28.))
                                     .font_weight(FontWeight::BOLD)
-                                    .child(STEPS[step]),
+                                    .child(steps[step]),
                             ),
                     )
                     .child(
-                        icon_button("close-setup", "x", "Fechar configurações", Kind::Ghost, cx)
+                        icon_button("close-setup", "x", tr("Fechar configurações", "Close settings"), Kind::Ghost, cx)
                             .disabled(self.busy.is_some())
                             .on_click(cx.listener(|this, _, _, cx| this.close(cx))),
                     ),

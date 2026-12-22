@@ -44,6 +44,10 @@ impl<M: InputModeKind> Field<M> {
         })
     }
 
+    pub fn placeholder(&self, text: &'static str, window: &mut Window, cx: &mut App) {
+        self.state.update(cx, |state, cx| state.set_placeholder(text, window, cx));
+    }
+
     pub fn seed(&self, value: &str, window: &mut Window, cx: &mut App) {
         if self.state.read(cx).value().as_ref() != value {
             self.state.update(cx, |state, cx| state.set_value(value.to_string(), window, cx));

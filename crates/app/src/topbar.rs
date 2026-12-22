@@ -11,7 +11,9 @@ use gpui_kit::{
     Window, div, img, px,
 };
 use planner_core::clock::{DeadlineState, fmt_day_long, fmt_day_short};
+use planner_core::i18n::tr;
 use planner_core::settings::ThemeChoice;
+use planner_core::trf;
 
 use crate::document::SaveState;
 use crate::keys::{GoToday, NextDay, OpenSettings, PreviousDay, SaveNow, TabHistory, TabPlan, TabReview, TabTodo};
@@ -25,10 +27,10 @@ const WINDOW_BUTTONS: f32 = 102.;
 impl Tab {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Plan => "Planejamento",
-            Self::Todo => "Tarefas",
-            Self::Review => "Atualizações",
-            Self::History => "Histórico",
+            Self::Plan => tr("Planejamento", "Planning"),
+            Self::Todo => tr("Tarefas", "Tasks"),
+            Self::Review => tr("Atualizações", "Updates"),
+            Self::History => tr("Histórico", "History"),
         }
     }
 
@@ -208,7 +210,7 @@ impl Workspace {
         div()
             .id("tabs")
             .role(Role::TabList)
-            .aria_label("Seções")
+            .aria_label(tr("Seções", "Sections"))
             .flex()
             .flex_none()
             .gap(px(4.))
@@ -220,16 +222,20 @@ impl Workspace {
         let date = self.doc.read(cx).date();
         let is_today = self.is_today(cx);
         let short = fmt_day_short(date, self.clock.date());
-        let name = format!("{}. Escolher outra data", fmt_day_long(date, self.clock.date()));
+        let name = trf!(
+            "{}. Escolher outra data",
+            "{}. Choose another date",
+            fmt_day_long(date, self.clock.date())
+        );
         let calendar = self.calendar.clone();
         let this = cx.weak_entity();
 
         let previous = with_shortcut(
-            crate::widgets::button("previous-day", "Dia anterior", Kind::Ghost, cx)
+            crate::widgets::button("previous-day", tr("Dia anterior", "Previous day"), Kind::Ghost, cx)
                 .w(px(28.))
                 .px(px(0.))
                 .child(icon("chevron-left", 16.)),
-            "Dia anterior",
+            tr("Dia anterior", "Previous day"),
             &PreviousDay,
         )
         .on_click(cx.listener(|this, _, window, cx| {
@@ -238,11 +244,11 @@ impl Workspace {
             }
         }));
         let next = with_shortcut(
-            crate::widgets::button("next-day", "Próximo dia", Kind::Ghost, cx)
+            crate::widgets::button("next-day", tr("Próximo dia", "Next day"), Kind::Ghost, cx)
                 .w(px(28.))
                 .px(px(0.))
                 .child(icon("chevron-right", 16.)),
-            "Próximo dia",
+            tr("Próximo dia", "Next day"),
             &NextDay,
         )
         .on_click(cx.listener(|this, _, window, cx| {
@@ -251,8 +257,14 @@ impl Workspace {
             }
         }));
         let today = with_shortcut(
-            text_button("today", None, "Hoje", if is_today { Kind::Ghost } else { Kind::Secondary }, cx),
-            "Hoje",
+            text_button(
+                "today",
+                None,
+                tr("Hoje", "Today"),
+                if is_today { Kind::Ghost } else { Kind::Secondary },
+                cx,
+            ),
+            tr("Hoje", "Today"),
             &GoToday,
         )
         .h(px(28.))
@@ -290,7 +302,7 @@ impl Workspace {
         let p = Palette::of(cx);
         let state = DeadlineState::at(self.clock.time());
         let (tone, text): (Tone, SharedString) = if self.copied_today() {
-            (p.ok, "Plano copiado".into())
+            (p.ok, tr("Plano copiado", "Plan copied").into())
         } else {
             let tone = match state {
                 DeadlineState::Ahead { .. } => p.neutral,
@@ -321,7 +333,11 @@ impl Workspace {
                 .font_weight(FontWeight::MEDIUM)
                 .whitespace_nowrap()
                 .tooltip(move |window, cx| {
-                    gpui_kit::component::tooltip::Tooltip::new("Prazo do plano no Slack: 10:00 (horário de Brasília)").build(window, cx)
+                    gpui_kit::component::tooltip::Tooltip::new(tr(
+                        "Prazo do plano no Slack: 10:00 (horário de Brasília)",
+                        "Slack plan deadline: 10:00 a.m. Brasília time",
+                    ))
+                    .build(window, cx)
                 })
                 .child(icon(glyph, 14.))
                 .child(text)
@@ -348,11 +364,11 @@ impl Workspace {
             .when(failed, |this| this.font_weight(FontWeight::MEDIUM).child(icon("alert", 14.)))
             .child(text);
         with_shortcut(
-            crate::widgets::button("save-now", "Salvar agora", Kind::Ghost, cx)
+            crate::widgets::button("save-now", tr("Salvar agora", "Save now"), Kind::Ghost, cx)
                 .h(px(24.))
                 .px(px(6.))
                 .child(state),
-            "Salvar agora",
+            tr("Salvar agora", "Save now"),
             &SaveNow,
         )
         .on_click(cx.listener(|this, _, _, cx| this.save_now(cx)))
@@ -361,9 +377,9 @@ impl Workspace {
 
     fn render_settings(&mut self, _: &mut Window, cx: &mut Context<Self>) -> Div {
         let (glyph, name) = match self.app_state.theme {
-            ThemeChoice::System => ("half-circle", "Tema: do sistema"),
-            ThemeChoice::Light => ("sun", "Tema: claro"),
-            ThemeChoice::Dark => ("moon", "Tema: escuro"),
+            ThemeChoice::System => ("half-circle", tr("Tema: do sistema", "Theme: system")),
+            ThemeChoice::Light => ("sun", tr("Tema: claro", "Theme: light")),
+            ThemeChoice::Dark => ("moon", tr("Tema: escuro", "Theme: dark")),
         };
         let busy = self.draft.busy || self.grade.busy || self.grade.improving;
         div()
@@ -373,11 +389,11 @@ impl Workspace {
             .when(self.settings_error.is_none(), |this| {
                 this.child(
                     with_shortcut(
-                        crate::widgets::button("settings", "Configurações", Kind::Ghost, cx)
+                        crate::widgets::button("settings", tr("Configurações", "Settings"), Kind::Ghost, cx)
                             .w(px(28.))
                             .px(px(0.))
                             .child(icon("settings", 16.)),
-                        "Configurações",
+                        tr("Configurações", "Settings"),
                         &OpenSettings,
                     )
                     .disabled(busy)
@@ -399,35 +415,45 @@ impl Workspace {
         let state = self.doc.read(cx).save_state().clone();
         match state {
             SaveState::Failed(error) => {
-                let retry = text_button("retry-save", None, "Tentar de novo", Kind::Secondary, cx)
+                let retry = text_button("retry-save", None, tr("Tentar de novo", "Retry"), Kind::Secondary, cx)
                     .h(px(24.))
                     .on_click(cx.listener(|this, _, _, cx| this.save_now(cx)));
-                let text = format!("Há alterações não salvas. Mantenha o app aberto e tente novamente. {error}");
+                let text = trf!(
+                    "Há alterações não salvas. Mantenha o app aberto e tente novamente. {error}",
+                    "There are unsaved changes. Keep the app open and try again. {error}"
+                );
                 strips.push(strip("save-failed", p.danger, "alert", text.into(), vec![retry]));
             }
             SaveState::Conflict => {
-                let theirs = text_button("use-disk", None, "Usar a versão do disco", Kind::Secondary, cx)
-                    .h(px(24.))
-                    .on_click(cx.listener(|this, _, _, cx| this.doc.update(cx, |doc, cx| doc.reload(cx))));
-                let mine = text_button("keep-mine", None, "Manter a minha", Kind::Secondary, cx)
+                let theirs = text_button(
+                    "use-disk",
+                    None,
+                    tr("Usar a versão do disco", "Use the version on disk"),
+                    Kind::Secondary,
+                    cx,
+                )
+                .h(px(24.))
+                .on_click(cx.listener(|this, _, _, cx| this.doc.update(cx, |doc, cx| doc.reload(cx))));
+                let mine = text_button("keep-mine", None, tr("Manter a minha", "Keep my version"), Kind::Secondary, cx)
                     .h(px(24.))
                     .on_click(cx.listener(|this, _, _, cx| this.doc.update(cx, |doc, cx| doc.keep_mine(cx))));
                 strips.push(strip(
                     "conflict",
                     p.warn,
                     "alert",
-                    "Este plano mudou fora do app.".into(),
+                    tr("Este plano mudou fora do app.", "This plan changed outside the app.").into(),
                     vec![theirs, mine],
                 ));
             }
             SaveState::Saved | SaveState::Dirty | SaveState::Saving => {}
         }
         if !self.is_today(cx) {
-            let back = text_button("back-to-today", None, "Voltar para hoje", Kind::Secondary, cx)
+            let back = text_button("back-to-today", None, tr("Voltar para hoje", "Back to today"), Kind::Secondary, cx)
                 .h(px(24.))
                 .on_click(cx.listener(|this, _, window, cx| this.go_to(this.clock.date(), window, cx)));
-            let text = format!(
+            let text = trf!(
                 "Plano de {}: não é o de hoje.",
+                "Plan for {}. This is a different day.",
                 fmt_day_long(self.doc.read(cx).date(), self.clock.date())
             );
             strips.push(strip("not-today", p.warn, "clock", text.into(), vec![back]));

@@ -1,5 +1,6 @@
 //! What the workspace fetches or sends out: the review repository, the AI assistant, the clipboard and reminders.
 
+use planner_core::i18n::tr;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -271,9 +272,19 @@ impl Workspace {
         self.reminder = Some((today, due));
         let left = fmt_minutes(minutes_to_deadline(self.clock.time()).unsigned_abs() as u32);
         let body = match due {
-            Reminder::ThirtyMinutes => format!("Faltam {left} para as 10:00. Poste primeiro, refine depois na thread."),
-            Reminder::TenMinutes => format!("Faltam {left} para as 10:00. Poste o que está pronto agora e refine na thread."),
-            Reminder::Late => "Passou das 10:00. Um plano atrasado ainda vale mais que nenhum: poste agora.".into(),
+            Reminder::ThirtyMinutes => planner_core::trf!(
+                "Faltam {left} para as 10:00. Poste primeiro, refine depois na thread.",
+                "{left} until 10 a.m. Post first and refine it in the thread."
+            ),
+            Reminder::TenMinutes => planner_core::trf!(
+                "Faltam {left} para as 10:00. Poste o que está pronto agora e refine na thread.",
+                "{left} until 10 a.m. Post what's ready now and refine it in the thread."
+            ),
+            Reminder::Late => tr(
+                "Passou das 10:00. Um plano atrasado ainda vale mais que nenhum: poste agora.",
+                "It's past 10 a.m. A late plan still helps. Post it now.",
+            )
+            .into(),
         };
         cx.show_system_notification(SystemNotification {
             tag: REMINDER_TAG.into(),

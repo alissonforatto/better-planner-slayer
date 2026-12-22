@@ -6,9 +6,20 @@ use crate::widgets::{Kind, button, icon_button, label};
 use gpui_kit::component::input::{Input, InputMode};
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Entity, FontWeight, Window, div, px};
+use planner_core::i18n::{Language, language, tr};
 use planner_core::schedule::{Frequency, Routine, Schedule, Template, WORKDAYS};
 
-const DAYS: [&str; 7] = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+fn weekday_labels() -> [&'static str; 7] {
+    [
+        tr("Seg", "Mon"),
+        tr("Ter", "Tue"),
+        tr("Qua", "Wed"),
+        tr("Qui", "Thu"),
+        tr("Sex", "Fri"),
+        tr("Sáb", "Sat"),
+        tr("Dom", "Sun"),
+    ]
+}
 
 struct Row {
     frequency: Frequency,
@@ -20,7 +31,24 @@ struct Row {
     days: [bool; 7],
 }
 
+fn name_placeholder(tasks: bool) -> &'static str {
+    if tasks {
+        tr("Título da tarefa", "Task title")
+    } else {
+        tr("Nome da reunião", "Meeting name")
+    }
+}
+
+fn detail_placeholders() -> [&'static str; 3] {
+    [
+        tr("Fim do dia esperado", "Expected end-of-day outcome"),
+        tr("Como validar", "How to validate"),
+        tr("Link opcional", "Optional link"),
+    ]
+}
+
 pub struct Editor {
+    language: Language,
     routine: Routine,
     doc: Entity<Document>,
     _document: gpui_kit::Subscription,
@@ -40,6 +68,7 @@ impl Editor {
 
     pub fn new(doc: Entity<Document>, cx: &mut Context<Self>) -> Self {
         Self {
+            language: language(),
             routine: Routine::Meetings,
             _document: cx.observe(&doc, |_, _, cx| cx.notify()),
             doc,
@@ -51,12 +80,12 @@ impl Editor {
     }
     fn add(&mut self, item: &Template, window: &mut Window, cx: &mut Context<Self>) {
         let tasks = self.routine == Routine::Tasks;
-        let name = line(&item.name, if tasks { "Título da tarefa" } else { "Nome da reunião" }, window, cx);
+        let name = line(&item.name, name_placeholder(tasks), window, cx);
         let details = tasks.then(|| {
             [
-                (&item.outcome, "Fim do dia esperado"),
-                (&item.validation, "Como validar"),
-                (&item.url, "Link opcional"),
+                (&item.outcome, detail_placeholders()[0]),
+                (&item.validation, detail_placeholders()[1]),
+                (&item.url, detail_placeholders()[2]),
             ]
             .map(|(value, hint)| {
                 let state = line(value, hint, window, cx);
@@ -157,14 +186,14 @@ impl Editor {
 impl Editor {
     fn recurrence(&self, index: usize, template: &Template, cx: &mut Context<Self>) -> gpui_kit::Div {
         let tasks = self.routine == Routine::Tasks;
-        let noun = if tasks { "tarefa" } else { "reunião" };
+        let noun = if tasks { tr("tarefa", "task") } else { tr("reunião", "meeting") };
         let p = Palette::of(cx);
         let row = &self.rows[index];
         let key = row.key;
         let n = index + 1;
         let monthly = row.frequency != Frequency::Weekly;
         let mut frequency = div().flex().flex_wrap().items_center().gap(px(6.));
-        for (which, text) in ["Semanal", "Mensal"].into_iter().enumerate() {
+        for (which, text) in [tr("Semanal", "Weekly"), tr("Mensal", "Monthly")].into_iter().enumerate() {
             let on = monthly == (which == 1);
             frequency = frequency.child(
                 button(
@@ -203,12 +232,12 @@ impl Editor {
         let mut ordinal = div().flex().flex_wrap().gap(px(4.));
         if monthly {
             for (i, (value, text)) in [
-                (Frequency::First, "1ª"),
-                (Frequency::Second, "2ª"),
-                (Frequency::Third, "3ª"),
-                (Frequency::Fourth, "4ª"),
-                (Frequency::Fifth, "5ª"),
-                (Frequency::Last, "Última"),
+                (Frequency::First, tr("1ª", "1st")),
+                (Frequency::Second, tr("2ª", "2nd")),
+                (Frequency::Third, tr("3ª", "3rd")),
+                (Frequency::Fourth, tr("4ª", "4th")),
+                (Frequency::Fifth, tr("5ª", "5th")),
+                (Frequency::Last, tr("Última", "Last")),
             ]
             .into_iter()
             .enumerate()
@@ -217,7 +246,7 @@ impl Editor {
                 ordinal = ordinal.child(
                     button(
                         (if tasks { "task-ordinal" } else { "ordinal" }, key * 6 + i),
-                        format!("{text} ocorrência · {noun} {n}"),
+                        planner_core::trf!("{text} ocorrência · {noun} {n}", "{text} occurrence · {noun} {n}"),
                         if on { Kind::Selected } else { Kind::Secondary },
                         cx,
                     )
@@ -237,15 +266,21 @@ impl Editor {
         let upcoming = template
             .upcoming(self.doc.read(cx).date())
             .take(3)
-            .map(|d| format!("{} {}", DAYS[d.weekday().to_monday_zero_offset() as usize], d.strftime("%d/%m")))
+            .map(|d| {
+                format!(
+                    "{} {}",
+                    weekday_labels()[d.weekday().to_monday_zero_offset() as usize],
+                    d.strftime(tr("%d/%m", "%m/%d"))
+                )
+            })
             .collect::<Vec<_>>();
         let preview = if upcoming.is_empty() {
-            "Selecione um dia".into()
+            tr("Selecione um dia", "Select a day").into()
         } else {
-            format!("Próximas datas · {}", upcoming.join("  ·  "))
+            planner_core::trf!("Próximas datas · {}", "Upcoming dates · {}", upcoming.join("  ·  "))
         };
         let mut days = div().flex().flex_wrap().gap(px(4.));
-        for (day, text) in DAYS.iter().copied().enumerate() {
+        for (day, text) in weekday_labels().iter().copied().enumerate() {
             let on = row.days[day];
             days = days.child(
                 button(
@@ -284,9 +319,24 @@ impl Editor {
 }
 
 impl Render for Editor {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tasks = self.routine == Routine::Tasks;
-        let heading = if tasks { "Tarefas recorrentes" } else { "Reuniões recorrentes" };
+        if self.language != language() {
+            self.language = language();
+            for row in &self.rows {
+                row.name.placeholder(name_placeholder(tasks), window, cx);
+                if let Some(fields) = &row.details {
+                    for (field, placeholder) in fields.iter().zip(detail_placeholders()) {
+                        field.placeholder(placeholder, window, cx);
+                    }
+                }
+            }
+        }
+        let heading = if tasks {
+            tr("Tarefas recorrentes", "Recurring tasks")
+        } else {
+            tr("Reuniões recorrentes", "Recurring meetings")
+        };
 
         let p = Palette::of(cx);
         let error = self
@@ -317,7 +367,7 @@ impl Render for Editor {
                 draft.missing(plan.date, &plan.meetings).len()
             }
         });
-        let date = doc.date().strftime("%d/%m").to_string();
+        let date = doc.date().strftime(tr("%d/%m", "%m/%d")).to_string();
         let mut panel = base
             .bg(p.surface)
             .rounded(px(12.))
@@ -330,7 +380,7 @@ impl Render for Editor {
                     .child(heading),
             )
             .child(div().text_size(px(13.)).text_color(p.muted).child(
-                if tasks {"Escolha os dias e a duração em minutos. Cada novo plano começa com a tarefa em aberto. Resultado, validação e link são opcionais."} else {"Escolha os dias e a duração em minutos. A rotina preenche novos planos. Alterar uma reunião no plano só afeta aquele dia."},
+                if tasks {tr("Escolha os dias e a duração em minutos. Cada novo plano começa com a tarefa em aberto. Resultado, validação e link são opcionais.", "Choose the days and duration in minutes. The task starts open in each new plan. Outcome, validation, and link are optional.")} else {tr("Escolha os dias e a duração em minutos. A rotina preenche novos planos. Alterar uma reunião no plano só afeta aquele dia.", "Choose the days and duration in minutes. Your routine fills in new plans. Editing a meeting in the plan only affects that day.")},
             ));
         for (index, row) in self.rows.iter().enumerate() {
             let key = row.key;
@@ -350,14 +400,14 @@ impl Render for Editor {
                                 div().min_w_0().flex_1().child(
                                     Input::new(&row.name.state)
                                         .bg(p.field)
-                                        .aria_label(format!("Nome da recorrência {n}")),
+                                        .aria_label(planner_core::trf!("Nome da recorrência {n}", "Name of recurrence {n}")),
                                 ),
                             )
                             .child(
                                 div().w(px(68.)).child(
                                     Input::new(&row.minutes.state)
                                         .bg(p.field)
-                                        .aria_label(format!("Minutos da recorrência {n}")),
+                                        .aria_label(planner_core::trf!("Minutos da recorrência {n}", "Minutes for recurrence {n}")),
                                 ),
                             )
                             .child(div().text_size(px(13.)).text_color(p.muted).child("min"))
@@ -365,7 +415,7 @@ impl Render for Editor {
                                 icon_button(
                                     (if tasks { "task-weekly-remove" } else { "weekly-remove" }, key),
                                     "x",
-                                    "Remover recorrência",
+                                    tr("Remover recorrência", "Remove recurrence"),
                                     Kind::Danger,
                                     cx,
                                 )
@@ -377,7 +427,11 @@ impl Render for Editor {
                     )
                     .child(self.recurrence(index, &draft.0[index], cx))
                     .when_some(row.details.as_ref(), |mut panel, fields| {
-                        for (field, title) in fields.iter().zip(["Fim do dia", "Validação", "Link"]) {
+                        for (field, title) in
+                            fields
+                                .iter()
+                                .zip([tr("Fim do dia", "End-of-day outcome"), tr("Validação", "Validation"), "Link"])
+                        {
                             panel = panel.child(
                                 div()
                                     .w_full()
@@ -385,13 +439,9 @@ impl Render for Editor {
                                     .gap(px(8.))
                                     .items_center()
                                     .child(div().w(px(74.)).text_color(p.muted).text_size(px(13.)).child(title))
-                                    .child(
-                                        div().min_w_0().flex_1().child(
-                                            Input::new(&field.state)
-                                                .bg(p.field)
-                                                .aria_label(format!("{title} da tarefa recorrente {n}")),
-                                        ),
-                                    ),
+                                    .child(div().min_w_0().flex_1().child(Input::new(&field.state).bg(p.field).aria_label(
+                                        planner_core::trf!("{title} da tarefa recorrente {n}", "{title} for recurring task {n}"),
+                                    ))),
                             );
                         }
                         panel
@@ -403,11 +453,11 @@ impl Render for Editor {
                 div().flex().child(
                     button(
                         if tasks { "task-weekly-add" } else { "weekly-add" },
-                        "Adicionar recorrência",
+                        tr("Adicionar recorrência", "Add recurrence"),
                         Kind::Ghost,
                         cx,
                     )
-                    .child(label(Some("plus"), "Adicionar recorrência"))
+                    .child(label(Some("plus"), tr("Adicionar recorrência", "Add recurrence")))
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.add(
                             &Template {
@@ -438,29 +488,45 @@ impl Render for Editor {
             .when(tasks && self.rows.is_empty(), |panel| {
                 panel.child(
                     div().flex().child(
-                        button("inventory-preset", "Exemplo: Conferir inventário", Kind::Secondary, cx)
-                            .child(label(Some("plus"), "Exemplo: Conferir inventário · seg"))
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.add(
-                                    &Template {
-                                        name: "Conferir inventário".into(),
-                                        frequency: Frequency::Weekly,
-                                        minutes: 30,
-                                        days: [true, false, false, false, false, false, false],
-                                        url: String::new(),
-                                        outcome: "Divergências registradas na planilha de estoque".into(),
-                                        validation: "Comparar as contagens com a planilha de estoque".into(),
-                                    },
-                                    window,
-                                    cx,
-                                );
-                                cx.notify()
-                            })),
+                        button(
+                            "inventory-preset",
+                            tr("Exemplo: Conferir inventário", "Example: Check inventory"),
+                            Kind::Secondary,
+                            cx,
+                        )
+                        .child(label(
+                            Some("plus"),
+                            tr("Exemplo: Conferir inventário · seg", "Example: Check inventory · Mon"),
+                        ))
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.add(
+                                &Template {
+                                    name: tr("Conferir inventário", "Check inventory").into(),
+                                    frequency: Frequency::Weekly,
+                                    minutes: 30,
+                                    days: [true, false, false, false, false, false, false],
+                                    url: String::new(),
+                                    outcome: tr(
+                                        "Divergências registradas na planilha de estoque",
+                                        "Discrepancies recorded in the stock spreadsheet",
+                                    )
+                                    .into(),
+                                    validation: tr(
+                                        "Comparar as contagens com a planilha de estoque",
+                                        "Compare the counts with the stock spreadsheet",
+                                    )
+                                    .into(),
+                                },
+                                window,
+                                cx,
+                            );
+                            cx.notify()
+                        })),
                     ),
                 )
             })
             .when(!tasks && self.rows.is_empty(), |panel| {
-                panel.child("Novos planos começarão sem reuniões.")
+                panel.child(tr("Novos planos começarão sem reuniões.", "New plans will start without meetings."))
             })
             .children(error)
             .child(
@@ -471,33 +537,36 @@ impl Render for Editor {
                     .child(
                         button(
                             if tasks { "task-weekly-save" } else { "weekly-save" },
-                            "Salvar rotina",
+                            tr("Salvar rotina", "Save routine"),
                             Kind::Primary,
                             cx,
                         )
-                        .child(label(None, "Salvar rotina"))
+                        .child(label(None, tr("Salvar rotina", "Save routine")))
                         .on_click(cx.listener(|this, _, _, cx| this.save(false, cx))),
                     )
                     .when(missing > 0, |bar| {
                         bar.child(
                             button(
                                 if tasks { "task-weekly-fill" } else { "weekly-fill" },
-                                "Salvar e adicionar ao plano",
+                                tr("Salvar e adicionar ao plano", "Save and add to plan"),
                                 Kind::Secondary,
                                 cx,
                             )
-                            .child(label(None, format!("Salvar e adicionar {missing} em {date}")))
+                            .child(label(
+                                None,
+                                planner_core::trf!("Salvar e adicionar {missing} em {date}", "Save and add {missing} on {date}"),
+                            ))
                             .on_click(cx.listener(|this, _, _, cx| this.save(true, cx))),
                         )
                     })
                     .child(
                         button(
                             if tasks { "task-weekly-cancel" } else { "weekly-cancel" },
-                            "Cancelar",
+                            tr("Cancelar", "Cancel"),
                             Kind::Ghost,
                             cx,
                         )
-                        .child(label(None, "Cancelar"))
+                        .child(label(None, tr("Cancelar", "Cancel")))
                         .on_click(cx.listener(|this, _, _, cx| this.close(cx))),
                     ),
             )

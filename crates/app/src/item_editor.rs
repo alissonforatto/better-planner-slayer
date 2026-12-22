@@ -11,6 +11,7 @@ use gpui_kit::{
 use planner_core::ai::GradeNote;
 use planner_core::checks::{self, Check, Severity};
 use planner_core::clock::fmt_minutes;
+use planner_core::i18n::{Language, language, tr};
 use planner_core::plan::{Entry, Item, RowId};
 
 use crate::document::Document;
@@ -30,7 +31,30 @@ const ROOMY_ROW: f32 = 672.;
 /// Width of the three 28 px row controls.
 const CONTROLS: f32 = 84.;
 
+fn title_placeholder() -> &'static str {
+    tr("Título da tarefa", "Task title")
+}
+fn url_placeholder() -> &'static str {
+    tr("Cole o link da tarefa ou do documento", "Paste the task or document link")
+}
+fn already_done_placeholder() -> &'static str {
+    tr("O que já foi concluído antes de hoje", "What was completed before today?")
+}
+fn end_state_placeholder() -> &'static str {
+    tr("O que estará pronto ao fim do dia?", "What will be ready by the end of the day?")
+}
+fn validation_placeholder() -> &'static str {
+    tr("Como verificar o resultado?", "How can the result be verified?")
+}
+fn risk_placeholder() -> &'static str {
+    tr(
+        "O que pode impedir a entrega? Qual é o plano alternativo?",
+        "What could block delivery? What's the fallback plan?",
+    )
+}
+
 pub struct ItemEditor {
+    language: Language,
     pub id: RowId,
     doc: Entity<Document>,
     workspace: WeakEntity<Workspace>,
@@ -60,7 +84,7 @@ impl ItemEditor {
         let id = entry.id;
         let item = &entry.item;
 
-        let title_state = area(&item.title, "Título da tarefa", (1, 12), window, cx);
+        let title_state = area(&item.title, title_placeholder(), (1, 12), window, cx);
         title_state.update(cx, |state, cx| state.set_submit_on_enter(true, cx));
         let title_doc = doc.clone();
         let title = Field::watch(title_state, window, cx, move |this: &mut Self, mut text, window, cx| {
@@ -79,34 +103,28 @@ impl ItemEditor {
         };
         let already_done = bind_area(
             &item.already_done,
-            "O que já foi concluído antes de hoje",
+            already_done_placeholder(),
             |item, text| item.already_done = text,
             window,
             cx,
         );
         let end_state = bind_area(
             &item.end_state,
-            "O que estará pronto ao fim do dia?",
+            end_state_placeholder(),
             |item, text| item.end_state = text,
             window,
             cx,
         );
         let validation = bind_area(
             &item.validation,
-            "Como verificar o resultado?",
+            validation_placeholder(),
             |item, text| item.validation = text,
             window,
             cx,
         );
-        let risk = bind_area(
-            &item.risk,
-            "O que pode impedir a entrega? Qual é o plano alternativo?",
-            |item, text| item.risk = text,
-            window,
-            cx,
-        );
+        let risk = bind_area(&item.risk, risk_placeholder(), |item, text| item.risk = text, window, cx);
 
-        let url_state = line(&item.url, "Cole o link da tarefa ou do documento", window, cx);
+        let url_state = line(&item.url, url_placeholder(), window, cx);
         let url_doc = doc.clone();
         let url = Field::watch(url_state, window, cx, move |_: &mut Self, text, _, cx| {
             url_doc.update(cx, |doc, cx| set_item(doc, cx, id, |item| item.url = text))
@@ -148,6 +166,7 @@ impl ItemEditor {
         ];
 
         Self {
+            language: language(),
             id,
             doc,
             workspace,
@@ -251,23 +270,31 @@ impl ItemEditor {
     fn controls(&self, index: usize, count: usize, cx: &mut Context<Self>) -> Div {
         let id = self.id.as_u64();
         let up = with_shortcut(
-            icon_button(("up", id), "arrow-up", "Subir prioridade", Kind::Ghost, cx),
-            "Subir prioridade",
+            icon_button(("up", id), "arrow-up", tr("Subir prioridade", "Raise priority"), Kind::Ghost, cx),
+            tr("Subir prioridade", "Raise priority"),
             &MoveItemUp,
         )
         .disabled(index == 0)
         .on_click(cx.listener(|this, _, window, cx| this.move_by(-1, window, cx)));
         let down = with_shortcut(
-            icon_button(("down", id), "arrow-down", "Descer prioridade", Kind::Ghost, cx),
-            "Descer prioridade",
+            icon_button(
+                ("down", id),
+                "arrow-down",
+                tr("Descer prioridade", "Lower priority"),
+                Kind::Ghost,
+                cx,
+            ),
+            tr("Descer prioridade", "Lower priority"),
             &MoveItemDown,
         )
         .disabled(index + 1 >= count)
         .on_click(cx.listener(|this, _, window, cx| this.move_by(1, window, cx)));
-        let remove = icon_button(("remove", id), "x", "Remover item", Kind::Danger, cx).on_click(cx.listener(|this, _, _, cx| {
-            let id = this.id;
-            this.doc.update(cx, |doc, cx| doc.remove(cx, |plan| plan.remove_entry(id)));
-        }));
+        let remove = icon_button(("remove", id), "x", tr("Remover item", "Remove item"), Kind::Danger, cx).on_click(cx.listener(
+            |this, _, _, cx| {
+                let id = this.id;
+                this.doc.update(cx, |doc, cx| doc.remove(cx, |plan| plan.remove_entry(id)));
+            },
+        ));
         div().flex().flex_none().child(up).child(down).child(remove)
     }
 
@@ -282,19 +309,23 @@ impl ItemEditor {
             div().min_w_0().child(title.clone()).into_any_element()
         } else {
             let open = url.clone();
-            pressable(("open-link", key), format!("Abrir o link do item {n}: {title}"), cx)
-                .role(Role::Link)
-                .ml(px(-2.))
-                .min_w_0()
-                .underline()
-                .text_decoration_color(p.line_strong)
-                .occlude()
-                .on_click(move |_, _, cx| {
-                    cx.stop_propagation();
-                    cx.open_url(&open)
-                })
-                .child(title.clone())
-                .into_any_element()
+            pressable(
+                ("open-link", key),
+                planner_core::trf!("Abrir o link do item {n}: {title}", "Open the link for item {n}: {title}"),
+                cx,
+            )
+            .role(Role::Link)
+            .ml(px(-2.))
+            .min_w_0()
+            .underline()
+            .text_decoration_color(p.line_strong)
+            .occlude()
+            .on_click(move |_, _, cx| {
+                cx.stop_propagation();
+                cx.open_url(&open)
+            })
+            .child(title.clone())
+            .into_any_element()
         };
         let head = div()
             .w_full()
@@ -335,7 +366,7 @@ impl ItemEditor {
                                         .iter()
                                         .any(|check| check.field == Some(checks::Field::Url))
                                 {
-                                    badge(p.warn, None, "Sem link")
+                                    badge(p.warn, None, tr("Sem link", "No link"))
                                 } else {
                                     badge(p.ok, Some("check-circle"), "ok")
                                 },
@@ -355,15 +386,19 @@ impl ItemEditor {
             .relative()
             .w_full()
             .child(
-                pressable(("item-row", key), format!("Editar item {n}: {title}"), cx)
-                    .aria_expanded(false)
-                    .absolute()
-                    .top_0()
-                    .bottom_0()
-                    .left(px(-8.))
-                    .right(px(-8.))
-                    .hover(|style| style.bg(p.hover))
-                    .on_click(cx.listener(|this, _, window, cx| this.focus_field(checks::Field::Title, window, cx))),
+                pressable(
+                    ("item-row", key),
+                    planner_core::trf!("Editar item {n}: {title}", "Edit item {n}: {title}"),
+                    cx,
+                )
+                .aria_expanded(false)
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .left(px(-8.))
+                .right(px(-8.))
+                .hover(|style| style.bg(p.hover))
+                .on_click(cx.listener(|this, _, window, cx| this.focus_field(checks::Field::Title, window, cx))),
             )
             .child(
                 div().relative().w_full().py(px(12.)).child(head).child(
@@ -377,8 +412,8 @@ impl ItemEditor {
                         .text_size(px(12.))
                         .line_height(px(17.))
                         .text_color(p.muted)
-                        .child(summary("Fim do dia", &entry.item.end_state))
-                        .child(summary("Validação", &entry.item.validation)),
+                        .child(summary(tr("Fim do dia", "End-of-day outcome"), &entry.item.end_state))
+                        .child(summary(tr("Validação", "Validation"), &entry.item.validation)),
                 ),
             )
             .into_any_element()
@@ -387,6 +422,15 @@ impl ItemEditor {
 
 impl Render for ItemEditor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.language != language() {
+            self.language = language();
+            self.title.placeholder(title_placeholder(), window, cx);
+            self.url.placeholder(url_placeholder(), window, cx);
+            self.already_done.placeholder(already_done_placeholder(), window, cx);
+            self.end_state.placeholder(end_state_placeholder(), window, cx);
+            self.validation.placeholder(validation_placeholder(), window, cx);
+            self.risk.placeholder(risk_placeholder(), window, cx);
+        }
         let p = Palette::of(cx);
         let Some(plan) = self.doc.read(cx).plan() else {
             return div().into_any_element();

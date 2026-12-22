@@ -1,0 +1,19 @@
+at 2026-03-10 09:20:00
+plan 2026-03-10 strong
+expect Planejamento => id:tab-plan
+key secondary-,
+click id:language-en
+expect Settings => role:dialog
+key escape
+expect Planning => id:tab-plan
+restart
+expect Planning => id:tab-plan
+key secondary-enter
+clip text/html ABC-123: exportar relatório.*Meetings
+key secondary-,
+click id:language-pt
+expect Configurações => role:dialog
+key escape
+expect Planejamento => id:tab-plan
+key secondary-enter
+clip text/html ABC-123: exportar relatório.*Reuniões
