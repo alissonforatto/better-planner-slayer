@@ -6,6 +6,7 @@ pub mod checks;
 pub mod clock;
 pub mod message;
 pub mod plan;
+mod proc;
 pub mod repo;
 pub mod settings;
 pub mod store;
