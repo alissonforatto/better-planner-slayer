@@ -37,7 +37,7 @@ const TEST_PROMPT: &str = r#"Connection test. Return exactly {"ok":true}."#;
 
 const SYSTEM: &str = r#"You help one engineer write their daily plan for a Slack project channel.
 A planning-review bot rates every plan each night with the rubric below, and its ratings feed the engineer's feedback sessions.
-Your goal is a plan the bot rates "✅ strong", written in Brazilian Portuguese in the engineer's own voice (ticket titles and technical terms stay in their original language).
+Your goal is a plan the bot rates "✅ strong", written in the engineer's own voice (ticket titles and technical terms stay in their original language).
 
 Hard rules:
 - Never invent tickets, links, people, numbers, approvals or results. Use only what the engineer wrote or what the context shows.
@@ -104,7 +104,7 @@ impl Draft {
     }
 }
 
-/// Every message is pt-BR text the UI shows as-is.
+/// Localized text the UI shows as-is.
 #[derive(Debug, thiserror::Error)]
 #[error("{0}")]
 pub struct AiError(pub String);
@@ -214,16 +214,27 @@ impl GradeAnswer {
 
 fn ask<T: DeserializeOwned>(provider: Provider, context: Option<&Context>, prompt: &str, schema: &str) -> Result<T, AiError> {
     if provider == Provider::None {
-        return Err(AiError("Escolha um assistente em Configurações para usar IA.".into()));
+        return Err(AiError(
+            crate::i18n::tr(
+                "Escolha um assistente em Configurações para usar IA.",
+                "Choose an assistant in Settings to use AI.",
+            )
+            .into(),
+        ));
     }
     let context = context_block(context)?;
+    let output_language = crate::i18n::tr(
+        "Write all user-facing output in Brazilian Portuguese. Use ‘planejamento’ in any new greeting.",
+        "Write all user-facing output in English. Use ‘planning’ in any new greeting.",
+    );
+    let system = format!("{SYSTEM}\n{output_language}");
     match provider {
-        Provider::Anthropic => Api::from_env()?.ask(Some(SYSTEM), &format!("{context}\n\n{prompt}"), schema, "medium"),
+        Provider::Anthropic => Api::from_env()?.ask(Some(&system), &format!("{context}\n\n{prompt}"), schema, "medium"),
         cli => run_cli(
             cli,
             Path::new(program(cli)),
             schema,
-            &[SYSTEM, &context, prompt].join("\n\n"),
+            &[&system, &context, prompt].join("\n\n"),
             RUN_TIMEOUT,
         ),
     }
@@ -291,8 +302,9 @@ fn program(provider: Provider) -> &'static str {
 }
 
 fn wrong_format(provider: Provider) -> AiError {
-    AiError(format!(
+    AiError(crate::trf!(
         "{} não retornou o formato esperado. Verifique a conexão e tente novamente.",
+        "{} returned an unexpected format. Check the connection and try again.",
         provider.label()
     ))
 }
@@ -311,12 +323,13 @@ fn execute(provider: Provider, program: &Path, args: &[&str], cwd: &Path, input:
             .to_string()),
         Err(failure) => {
             let reason = match failure {
-                Failure::TimedOut => "Tempo esgotado",
-                Failure::NotFound => "CLI não encontrada",
-                Failure::Failed => "Confira o login e a versão da CLI",
+                Failure::TimedOut => crate::i18n::tr("Tempo esgotado", "Timed out"),
+                Failure::NotFound => crate::i18n::tr("CLI não encontrada", "CLI not found"),
+                Failure::Failed => crate::i18n::tr("Confira o login e a versão da CLI", "Check the CLI login and version"),
             };
-            Err(AiError(format!(
+            Err(AiError(crate::trf!(
                 "{}: {reason}. Verifique a conexão em Configurações.",
+                "{}: {reason}. Check the connection in Settings.",
                 provider.label()
             )))
         }
@@ -350,7 +363,15 @@ fn run_cli<T: DeserializeOwned>(
     instruction: &str,
     timeout: Duration,
 ) -> Result<T, AiError> {
-    let temp_error = |_| AiError("Não foi possível criar a pasta temporária para a CLI.".into());
+    let temp_error = |_| {
+        AiError(
+            crate::i18n::tr(
+                "Não foi possível criar a pasta temporária para a CLI.",
+                "Could not create a temporary folder for the CLI.",
+            )
+            .into(),
+        )
+    };
     let cwd = tempfile::Builder::new().prefix("plannerslayer-").tempdir().map_err(temp_error)?;
     let schema = serde_json::from_str::<Value>(schema).expect("bundled schemas are JSON").to_string();
     let prompt = format!(
@@ -437,8 +458,15 @@ struct Api {
 
 impl Api {
     fn from_env() -> Result<Self, AiError> {
-        let key = non_empty_env("ANTHROPIC_API_KEY")
-            .ok_or_else(|| AiError("Defina a variável de ambiente ANTHROPIC_API_KEY para usar a API da Anthropic.".into()))?;
+        let key = non_empty_env("ANTHROPIC_API_KEY").ok_or_else(|| {
+            AiError(
+                crate::i18n::tr(
+                    "Defina a variável de ambiente ANTHROPIC_API_KEY para usar a API da Anthropic.",
+                    "Set the ANTHROPIC_API_KEY environment variable to use the Anthropic API.",
+                )
+                .into(),
+            )
+        })?;
         Ok(Self {
             url: API_URL.into(),
             key,
@@ -516,19 +544,49 @@ fn read_reply<T: DeserializeOwned>(reply: &Value) -> Result<T, AiError> {
 
 fn status_error(status: u16) -> AiError {
     AiError(match status {
-        401 => "A API da Anthropic recusou a chave. Confira ANTHROPIC_API_KEY.".into(),
-        403 => "Sua chave da Anthropic não tem permissão para este pedido.".into(),
-        404 => "Modelo não encontrado na API da Anthropic. Confira PLANNER_MODEL.".into(),
-        429 => "Limite de uso da API da Anthropic atingido. Aguarde e tente novamente.".into(),
-        500.. => format!("A API da Anthropic está indisponível agora (HTTP {status}). Tente novamente."),
-        _ => format!("A API da Anthropic recusou o pedido (HTTP {status}). Confira a conta e o modelo."),
+        401 => crate::i18n::tr(
+            "A API da Anthropic recusou a chave. Confira ANTHROPIC_API_KEY.",
+            "The Anthropic API rejected the key. Check ANTHROPIC_API_KEY.",
+        )
+        .into(),
+        403 => crate::i18n::tr(
+            "Sua chave da Anthropic não tem permissão para este pedido.",
+            "Your Anthropic key lacks permission for this request.",
+        )
+        .into(),
+        404 => crate::i18n::tr(
+            "Modelo não encontrado na API da Anthropic. Confira PLANNER_MODEL.",
+            "The Anthropic API could not find the model. Check PLANNER_MODEL.",
+        )
+        .into(),
+        429 => crate::i18n::tr(
+            "Limite de uso da API da Anthropic atingido. Aguarde e tente novamente.",
+            "The Anthropic API usage limit was reached. Wait and try again.",
+        )
+        .into(),
+        500.. => crate::trf!(
+            "A API da Anthropic está indisponível agora (HTTP {status}). Tente novamente.",
+            "The Anthropic API is currently unavailable (HTTP {status}). Try again."
+        ),
+        _ => crate::trf!(
+            "A API da Anthropic recusou o pedido (HTTP {status}). Confira a conta e o modelo.",
+            "The Anthropic API rejected the request (HTTP {status}). Check the account and model."
+        ),
     })
 }
 
 fn transport_error(error: ureq::Error) -> AiError {
     AiError(match error {
-        ureq::Error::Timeout(_) => "API da Anthropic: tempo esgotado. Tente novamente.".into(),
-        _ => "Não foi possível conversar com a API da Anthropic. Verifique a conexão.".into(),
+        ureq::Error::Timeout(_) => crate::i18n::tr(
+            "API da Anthropic: tempo esgotado. Tente novamente.",
+            "The Anthropic API request timed out. Try again.",
+        )
+        .into(),
+        _ => crate::i18n::tr(
+            "Não foi possível conversar com a API da Anthropic. Verifique a conexão.",
+            "Could not reach the Anthropic API. Check the connection.",
+        )
+        .into(),
     })
 }
 

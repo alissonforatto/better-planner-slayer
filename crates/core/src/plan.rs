@@ -12,6 +12,13 @@ pub const DEFAULT_GREETING: &str = "Pessoal, bom dia! Segue meu planejamento par
 pub const DEFAULT_REVIEW_HEADING: &str = "Revisão do dia:";
 pub const DEFAULT_UPDATE_HEADING: &str = "Atualização do plano:";
 
+pub fn default_greeting() -> &'static str {
+    crate::i18n::tr(
+        DEFAULT_GREETING,
+        "Good morning, team! Here's what I'm planning for today, in priority order:",
+    )
+}
+
 /// Identity of a row while the app runs, so UI state follows a row when it moves. Never saved.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct RowId(u64);
@@ -214,7 +221,7 @@ impl Plan {
     pub(crate) fn with_schedule(date: Date, schedule: &crate::schedule::Schedule) -> Self {
         Self {
             date,
-            greeting: DEFAULT_GREETING.into(),
+            greeting: default_greeting().into(),
             review_heading: None,
             update_heading: None,
             entries: vec![Entry::new(Item::default())],
@@ -225,11 +232,15 @@ impl Plan {
     }
 
     pub fn review_heading(&self) -> &str {
-        self.review_heading.as_deref().unwrap_or(DEFAULT_REVIEW_HEADING)
+        self.review_heading
+            .as_deref()
+            .unwrap_or(crate::i18n::tr(DEFAULT_REVIEW_HEADING, "Daily review:"))
     }
 
     pub fn update_heading(&self) -> &str {
-        self.update_heading.as_deref().unwrap_or(DEFAULT_UPDATE_HEADING)
+        self.update_heading
+            .as_deref()
+            .unwrap_or(crate::i18n::tr(DEFAULT_UPDATE_HEADING, "Plan update:"))
     }
 
     pub fn entry(&self, id: RowId) -> Option<&Entry> {

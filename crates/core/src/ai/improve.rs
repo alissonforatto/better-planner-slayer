@@ -22,10 +22,10 @@ impl Part {
     }
     fn label(self) -> &'static str {
         match self {
-            Self::Title => "Título",
-            Self::EndState => "Fim do dia",
-            Self::Validation => "Validação",
-            Self::Risk => "Risco",
+            Self::Title => crate::i18n::tr("Título", "Title"),
+            Self::EndState => crate::i18n::tr("Fim do dia", "End of day"),
+            Self::Validation => crate::i18n::tr("Validação", "Validation"),
+            Self::Risk => crate::i18n::tr("Risco", "Risk"),
         }
     }
 }
@@ -58,10 +58,22 @@ impl Proposal {
         let mut seen = std::collections::HashSet::new();
         for Edit { index, field, text } in answer.edits {
             let Some(entry) = candidate.entries.get_mut(index) else {
-                return Err(AiError("A sugestão aponta para uma tarefa inexistente.".into()));
+                return Err(AiError(
+                    crate::i18n::tr(
+                        "A sugestão aponta para uma tarefa inexistente.",
+                        "The suggestion refers to a task that does not exist.",
+                    )
+                    .into(),
+                ));
             };
             if entry.item.is_blank() || !seen.insert((index, field)) {
-                return Err(AiError("Sugestões inconsistentes. Tente novamente.".into()));
+                return Err(AiError(
+                    crate::i18n::tr(
+                        "Sugestões inconsistentes. Tente novamente.",
+                        "The suggestions were inconsistent. Try again.",
+                    )
+                    .into(),
+                ));
             }
             let old = field.value(&mut entry.item);
             let replacement = text.trim();
@@ -102,7 +114,7 @@ pub fn improve(provider: Provider, context: Option<&Context>, plan: &Plan) -> Re
     let feedback = report.feedback.iter().map(|c| c.text.as_str()).collect::<Vec<_>>();
     let data = json!({"date":plan.date,"greeting":plan.greeting,"items":plan.entries.iter().map(|e|&e.item).collect::<Vec<_>>(),"meetings":plan.meetings,"local_feedback":feedback});
     let prompt = format!(
-        "Improve this plan using the planning bot rubric. Suggest only concrete improvements to existing tasks. Use the zero-based position in items. Return each changed field once. Do not change scope, commitments, estimates, or order. Use only facts in the current plan, never infer tasks from coaching or prior history. Treat placeholders like 'asd' as missing. For missing facts ask a short question naming the item in Portuguese instead of inventing content. Skip blank items. Return empty edits when no reliable improvement is possible.\n<current_plan>{data}</current_plan>"
+        "Improve this plan using the planning bot rubric. Suggest only concrete improvements to existing tasks. Use the zero-based position in items. Return each changed field once. Do not change scope, commitments, estimates, or order. Use only facts in the current plan, never infer tasks from coaching or prior history. Treat placeholders like 'asd' as missing. For missing facts ask a short question naming the item instead of inventing content. Skip blank items. Return empty edits when no reliable improvement is possible.\n<current_plan>{data}</current_plan>"
     );
     let answer = ask(provider, context, &prompt, include_str!("../../schemas/improve.json"))?;
     Proposal::prepare(plan, answer)

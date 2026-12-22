@@ -22,8 +22,8 @@ impl Provider {
             Provider::Codex => "Codex",
             Provider::Claude => "Claude Code",
             Provider::Copilot => "GitHub Copilot",
-            Provider::Anthropic => "API da Anthropic",
-            Provider::None => "Sem IA",
+            Provider::Anthropic => crate::i18n::tr("API da Anthropic", "Anthropic API"),
+            Provider::None => crate::i18n::tr("Sem IA", "No AI"),
         }
     }
 }

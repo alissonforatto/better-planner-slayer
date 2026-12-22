@@ -4,7 +4,7 @@
   "properties": {
     "greeting": {
       "type": "string",
-      "description": "Opening line; must contain the word 'planejamento'"
+      "description": "Opening line; include the planning keyword for the requested language"
     },
     "items": {
       "type": "array",
@@ -86,14 +86,14 @@
       "items": {
         "type": "string"
       },
-      "description": "Short list, in Portuguese, of what you changed and why"
+      "description": "Short list of what you changed and why"
     },
     "questions": {
       "type": "array",
       "items": {
         "type": "string"
       },
-      "description": "Facts you need from the engineer to make the plan strong, in Portuguese"
+      "description": "Facts you need from the engineer to make the plan strong"
     }
   },
   "required": [

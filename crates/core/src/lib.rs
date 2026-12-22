@@ -4,6 +4,7 @@
 pub mod ai;
 pub mod checks;
 pub mod clock;
+pub mod i18n;
 pub mod message;
 pub mod plan;
 mod proc;

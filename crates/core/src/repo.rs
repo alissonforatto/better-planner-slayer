@@ -77,12 +77,17 @@ pub struct Posted {
     pub text: String,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CarrySource {
+    Plan(Date),
+    BotMemory,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CarryOver {
     pub title: String,
     pub url: String,
-    /// "plano de 2026-03-09" or "memória do bot".
-    pub source: String,
+    pub source: CarrySource,
     pub note: String,
 }
 
@@ -108,7 +113,7 @@ pub struct Context {
     pub carry: Vec<CarryOver>,
 }
 
-/// Every message is pt-BR text the UI shows as-is.
+/// Localized text the UI shows as-is.
 #[derive(Debug, thiserror::Error)]
 #[error("{0}")]
 pub struct RepoError(pub String);
@@ -140,7 +145,9 @@ pub fn load_context(settings: &Settings, store: &Store, date: Date) -> Result<Co
 /// `git pull --ff-only` in the review repository. Blocking, up to 30 seconds.
 pub fn pull(settings: &Settings) -> Result<(), RepoError> {
     if settings.repo.trim().is_empty() {
-        return Err(RepoError("Configure o repositório primeiro.".into()));
+        return Err(RepoError(
+            crate::i18n::tr("Configure o repositório primeiro.", "Configure the repository first.").into(),
+        ));
     }
     let mut git = Command::new("git");
     git.arg("-C")
@@ -149,7 +156,7 @@ pub fn pull(settings: &Settings) -> Result<(), RepoError> {
     git.env("GIT_TERMINAL_PROMPT", "0");
     proc::run(git, "", Duration::from_secs(30)).map(drop).map_err(|_| {
         RepoError(
-            "Não foi possível atualizar. Verifique a conexão e o acesso ao Git ou rode git pull --ff-only no repositório de avaliações."
+            crate::i18n::tr("Não foi possível atualizar. Verifique a conexão e o acesso ao Git ou rode git pull --ff-only no repositório de avaliações.", "Could not update. Check your connection and Git access or run git pull --ff-only in the reviews repository.")
                 .into(),
         )
     })
@@ -179,7 +186,11 @@ pub fn rubric(repo: &Path, target_id: &str) -> Result<String, RepoError> {
 }
 
 fn cannot_read(path: &Path, reason: String) -> RepoError {
-    RepoError(format!("Não foi possível ler {}: {reason}", path.display()))
+    RepoError(crate::trf!(
+        "Não foi possível ler {}: {reason}",
+        "Could not read {}: {reason}",
+        path.display()
+    ))
 }
 
 fn read_text(path: &Path) -> Result<String, RepoError> {
@@ -204,8 +215,9 @@ fn find_user(settings: &Settings) -> Result<Tracked, RepoError> {
     collect_memberships(&portfolio["analyses"], who, &mut HashSet::new(), &mut found);
     let mut found = found.into_iter();
     let first = found.next().ok_or_else(|| {
-        RepoError(format!(
-            "Usuário \"{who}\" não encontrado em portfolio.json. Confira o nome ou ID do Slack."
+        RepoError(crate::trf!(
+            "Usuário \"{who}\" não encontrado em portfolio.json. Confira o nome ou ID do Slack.",
+            "User \"{who}\" was not found in portfolio.json. Check the name or Slack ID."
         ))
     })?;
     Ok(Tracked {
@@ -525,7 +537,7 @@ fn carry_overs(previous: Option<&Plan>, memory: Option<&Memory>) -> Vec<CarryOve
             out.push(CarryOver {
                 title: entry.item.title.clone(),
                 url: entry.item.url.clone(),
-                source: format!("plano de {}", plan.date),
+                source: CarrySource::Plan(plan.date),
                 note: note.cloned().unwrap_or_default(),
             });
         }
@@ -537,7 +549,7 @@ fn carry_overs(previous: Option<&Plan>, memory: Option<&Memory>) -> Vec<CarryOve
     out.extend(open.map(|n| CarryOver {
         title: n.description.clone(),
         url: String::new(),
-        source: "memória do bot".into(),
+        source: CarrySource::BotMemory,
         note: n.next_step.clone(),
     }));
     out

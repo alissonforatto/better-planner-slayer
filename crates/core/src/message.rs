@@ -263,10 +263,10 @@ pub fn code_runs(text: &str) -> Vec<(bool, &str)> {
 
 pub fn status_label(status: Status) -> &'static str {
     match status {
-        Status::Done => "✅ feito",
-        Status::Partial => "⏳ parcial",
-        Status::NotDone => "❌ não feito",
-        Status::Unset => "❔ sem status",
+        Status::Done => crate::i18n::tr("✅ feito", "✅ done"),
+        Status::Partial => crate::i18n::tr("⏳ parcial", "⏳ partial"),
+        Status::NotDone => crate::i18n::tr("❌ não feito", "❌ not done"),
+        Status::Unset => crate::i18n::tr("❔ sem status", "❔ no status"),
     }
 }
 
@@ -279,8 +279,9 @@ pub fn plan_message(plan: &Plan) -> Message {
     let meetings: Vec<_> = plan.meetings.iter().filter(|m| !m.name.trim().is_empty()).collect();
     if !meetings.is_empty() {
         let total = meetings.iter().map(|m| m.minutes).sum();
-        blocks.push(Block::Paragraphs(vec![vec![Span::text(format!(
+        blocks.push(Block::Paragraphs(vec![vec![Span::text(crate::trf!(
             "Reuniões ({} no total):",
+            "Meetings ({} total):",
             fmt_minutes(total)
         ))]]));
         let bullets = meetings.iter().map(|m| {
@@ -312,10 +313,10 @@ fn plan_row(entry: &Entry) -> Row {
     }
     let already_done = if item.carry_over { item.already_done.as_str() } else { "" };
     let children = [
-        ("Já feito: ", already_done),
-        ("Fim do dia: ", &item.end_state),
-        ("Validação: ", &item.validation),
-        ("Dependência/risco: ", &item.risk),
+        (crate::i18n::tr("Já feito: ", "Already done: "), already_done),
+        (crate::i18n::tr("Fim do dia: ", "End of day: "), &item.end_state),
+        (crate::i18n::tr("Validação: ", "Validation: "), &item.validation),
+        (crate::i18n::tr("Dependência/risco: ", "Dependency/risk: "), &item.risk),
     ]
     .into_iter()
     .filter(|(_, value)| !value.trim().is_empty())
@@ -339,7 +340,7 @@ pub fn review_message(plan: &Plan) -> Option<Message> {
             let dash = if note.is_empty() { String::new() } else { format!(" — {note}") };
             let mut spans = vec![headline(e), Span::text(format!(": {}{dash}", status_label(e.review.status)))];
             if e.review.status != Status::Done && !next.is_empty() {
-                spans.push(Span::text(format!(" Próximo passo: {next}")));
+                spans.push(Span::text(crate::trf!(" Próximo passo: {next}", " Next step: {next}")));
             }
             Row {
                 spans,
@@ -351,11 +352,14 @@ pub fn review_message(plan: &Plan) -> Option<Message> {
     if !rows.is_empty() {
         blocks.push(Block::Ordered(rows));
     }
-    let tail: Vec<Vec<Span>> = [("Não planejado: ", &plan.unplanned), ("Aprendizado: ", &plan.learning)]
-        .into_iter()
-        .filter(|(_, value)| !value.trim().is_empty())
-        .map(|(label, value)| vec![Span::bold(label), Span::text(value.trim())])
-        .collect();
+    let tail: Vec<Vec<Span>> = [
+        (crate::i18n::tr("Não planejado: ", "Unplanned: "), &plan.unplanned),
+        (crate::i18n::tr("Aprendizado: ", "Lesson learned: "), &plan.learning),
+    ]
+    .into_iter()
+    .filter(|(_, value)| !value.trim().is_empty())
+    .map(|(label, value)| vec![Span::bold(label), Span::text(value.trim())])
+    .collect();
     if !tail.is_empty() {
         blocks.push(Block::Paragraphs(tail));
     }

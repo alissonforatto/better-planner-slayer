@@ -12,7 +12,7 @@
     },
     "summary": {
       "type": "string",
-      "description": "One sentence in Portuguese: why this grade"
+      "description": "One sentence: why this grade"
     },
     "items": {
       "type": "array",
@@ -33,7 +33,7 @@
             "items": {
               "type": "string"
             },
-            "description": "What the bot would flag, in Portuguese; empty if ok"
+            "description": "What the bot would flag; empty if ok"
           },
           "suggestion": {
             "type": "string",
@@ -51,7 +51,7 @@
     },
     "coaching": {
       "type": "string",
-      "description": "The single most useful improvement, in Portuguese, as the bot's Planning coaching would say it"
+      "description": "The single most useful improvement as the bot's Planning coaching would say it"
     }
   },
   "required": [

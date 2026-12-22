@@ -8,6 +8,7 @@ use std::process::Command;
 
 use jiff::civil::Date;
 
+use crate::i18n::Language;
 use crate::message::{plan_message, review_message};
 use crate::plan::{Plan, Status};
 use crate::schedule::{Routine, Schedule};
@@ -17,6 +18,7 @@ const DEFAULT_DIR: &str = "~/.local/share/daily-plan";
 const SETTINGS_FILE: &str = ".plannerslayer.json";
 const TASK_FILE: &str = ".plannerslayer-tasks.json";
 const SCHEDULE_FILE: &str = ".plannerslayer-meetings.json";
+const LANGUAGE_FILE: &str = ".plannerslayer-language";
 const STATE_FILE: &str = ".plannerslayer-native.json";
 
 /// What the plan file contained when it was read or written. Differs as soon as another program changes the file.
@@ -30,16 +32,34 @@ impl Revision {
     }
 }
 
-/// Every message is pt-BR text the UI shows as-is.
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug)]
 pub enum StoreError {
-    #[error("O plano de {0} mudou fora do app.")]
     Conflict(Date),
-    #[error("Não foi possível ler {path}: {reason}")]
     Unreadable { path: PathBuf, reason: String },
-    #[error("Não foi possível salvar {path}: {reason}")]
     Unwritable { path: PathBuf, reason: String },
 }
+
+impl std::fmt::Display for StoreError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let message = match self {
+            Self::Conflict(date) => crate::trf!(
+                "O plano de {date} mudou fora do app.",
+                "The plan for {date} changed outside the app."
+            ),
+            Self::Unreadable { path, reason } => {
+                crate::trf!("Não foi possível ler {}: {reason}", "Could not read {}: {reason}", path.display())
+            }
+            Self::Unwritable { path, reason } => crate::trf!(
+                "Não foi possível salvar {}: {reason}",
+                "Could not save {}: {reason}",
+                path.display()
+            ),
+        };
+        f.write_str(&message)
+    }
+}
+
+impl std::error::Error for StoreError {}
 
 pub struct Loaded {
     /// The saved plan, or an empty one when the day has none.
@@ -148,7 +168,10 @@ impl Store {
         };
         // The web app rejects the file without a name.
         if settings.user.is_empty() {
-            return Err(unwritable(&path, "informe seu nome ou ID do Slack".into()));
+            return Err(unwritable(
+                &path,
+                crate::i18n::tr("informe seu nome ou ID do Slack", "enter your name or Slack ID").into(),
+            ));
         }
         let json = serde_json::to_string_pretty(&settings).map_err(|e| unwritable(&path, json_reason(&e)))?;
         self.write(SETTINGS_FILE, &json, Some(0o600))
@@ -164,6 +187,21 @@ impl Store {
     pub fn save_state(&self, state: &AppState) -> Result<(), StoreError> {
         let json = serde_json::to_string_pretty(state).map_err(|e| unwritable(&self.dir.join(STATE_FILE), json_reason(&e)))?;
         self.write(STATE_FILE, &json, None)
+    }
+
+    pub fn load_language(&self) -> Language {
+        match fs::read_to_string(self.dir.join(LANGUAGE_FILE)).as_deref().map(str::trim) {
+            Ok("en") => Language::En,
+            _ => Language::Pt,
+        }
+    }
+
+    pub fn save_language(&self, language: Language) -> Result<(), StoreError> {
+        let value = match language {
+            Language::Pt => "pt\n",
+            Language::En => "en\n",
+        };
+        self.write(LANGUAGE_FILE, value, Some(0o600))
     }
 
     pub fn load_schedule(&self) -> Result<Schedule, StoreError> {
@@ -193,7 +231,14 @@ impl Store {
         let path = self.dir.join(file);
         schedule.validate().map_err(|e| unwritable(&path, e))?;
         if self.load_routine(kind)? != *original {
-            return Err(unwritable(&path, "A rotina mudou. Feche e abra novamente para revisar.".into()));
+            return Err(unwritable(
+                &path,
+                crate::i18n::tr(
+                    "A rotina mudou. Feche e abra novamente para revisar.",
+                    "The routine changed. Close and reopen it to review the changes.",
+                )
+                .into(),
+            ));
         }
         let json = serde_json::to_string_pretty(schedule).map_err(|e| unwritable(&path, json_reason(&e)))?;
         self.write(file, &json, Some(0o600))
@@ -259,21 +304,28 @@ fn unwritable(path: &Path, reason: String) -> StoreError {
 
 pub(crate) fn io_reason(error: &io::Error) -> String {
     match error.kind() {
-        io::ErrorKind::NotFound => "arquivo ou pasta não encontrado".into(),
-        io::ErrorKind::PermissionDenied => "sem permissão".into(),
-        io::ErrorKind::StorageFull => "disco cheio".into(),
-        io::ErrorKind::ReadOnlyFilesystem => "sistema de arquivos somente leitura".into(),
-        io::ErrorKind::NotADirectory => "um dos itens do caminho não é uma pasta".into(),
-        io::ErrorKind::IsADirectory => "o caminho é uma pasta".into(),
+        io::ErrorKind::NotFound => crate::i18n::tr("arquivo ou pasta não encontrado", "file or folder not found").into(),
+        io::ErrorKind::PermissionDenied => crate::i18n::tr("sem permissão", "permission denied").into(),
+        io::ErrorKind::StorageFull => crate::i18n::tr("disco cheio", "disk full").into(),
+        io::ErrorKind::ReadOnlyFilesystem => crate::i18n::tr("sistema de arquivos somente leitura", "read-only file system").into(),
+        io::ErrorKind::NotADirectory => {
+            crate::i18n::tr("um dos itens do caminho não é uma pasta", "a component of the path is not a folder").into()
+        }
+        io::ErrorKind::IsADirectory => crate::i18n::tr("o caminho é uma pasta", "the path is a folder").into(),
         _ => match error.raw_os_error() {
-            Some(code) => format!("erro de E/S {code}"),
-            None => "erro de E/S".into(),
+            Some(code) => crate::trf!("erro de E/S {code}", "I/O error {code}"),
+            None => crate::i18n::tr("erro de E/S", "I/O error").into(),
         },
     }
 }
 
 pub(crate) fn json_reason(error: &serde_json::Error) -> String {
-    format!("conteúdo JSON inválido (linha {}, coluna {})", error.line(), error.column())
+    crate::trf!(
+        "conteúdo JSON inválido (linha {}, coluna {})",
+        "invalid JSON (line {}, column {})",
+        error.line(),
+        error.column()
+    )
 }
 
 pub(crate) fn non_empty_env(name: &str) -> Option<String> {

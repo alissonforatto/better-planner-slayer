@@ -6,7 +6,7 @@ use std::process::Command;
 
 use jiff::civil::{Date, date};
 use planner_core::plan::{Item, Plan, Status};
-use planner_core::repo::{Quality, load_context, pull, rubric};
+use planner_core::repo::{CarrySource, Quality, load_context, pull, rubric};
 use planner_core::settings::{Provider, Settings};
 use planner_core::store::Store;
 
@@ -168,14 +168,14 @@ fn reads_the_owner_from_the_repository() {
     let carry: Vec<_> = context
         .carry
         .iter()
-        .map(|c| (c.title.as_str(), c.source.as_str(), c.note.as_str()))
+        .map(|c| (c.title.as_str(), c.source, c.note.as_str()))
         .collect();
     assert_eq!(
         carry,
         [
-            ("Pendente", "plano de 2026-03-09", "PR aberto"),
-            ("Parcial", "plano de 2026-03-09", "terminar"),
-            ("Fechar ABC-7", "memória do bot", "pedir review"),
+            ("Pendente", CarrySource::Plan(date(2026, 3, 9)), "PR aberto"),
+            ("Parcial", CarrySource::Plan(date(2026, 3, 9)), "terminar"),
+            ("Fechar ABC-7", CarrySource::BotMemory, "pedir review"),
         ]
     );
 }

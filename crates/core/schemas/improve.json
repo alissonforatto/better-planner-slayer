@@ -12,7 +12,7 @@
         "properties": {
           "index": {"type":"integer", "description":"Zero-based task index"},
           "field": {"type":"string", "enum":["title","endState","validation","risk"]},
-          "text": {"type":"string", "description":"Exact replacement text in Brazilian Portuguese"}
+          "text": {"type":"string", "description":"Exact replacement text in the requested language"}
         }
       }
     },

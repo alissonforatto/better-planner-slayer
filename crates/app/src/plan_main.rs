@@ -5,7 +5,9 @@ use gpui_kit::component::input::{Input, Textarea};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Entity, FontWeight, Role, SharedString, TestSupportExt as _, Window, div, px};
 use planner_core::clock::fmt_minutes;
+use planner_core::i18n::tr;
 use planner_core::plan::Meeting;
+use planner_core::repo::CarrySource;
 
 use crate::panels::disclosure;
 use crate::plan::{PlanView, placed_row};
@@ -20,8 +22,9 @@ impl PlanView {
             return div().into_any_element();
         };
         let totals = plan.totals();
-        let heading = format!(
+        let heading = planner_core::trf!(
             "{} de trabalho · {} em reuniões",
+            "{} of work · {} in meetings",
             fmt_minutes(totals.work_min),
             fmt_minutes(totals.meeting_min)
         );
@@ -29,7 +32,7 @@ impl PlanView {
         let items = div()
             .id("items")
             .role(Role::List)
-            .aria_label("Itens de trabalho")
+            .aria_label(tr("Itens de trabalho", "Work items"))
             .w_full()
             .flex()
             .flex_col()
@@ -38,13 +41,13 @@ impl PlanView {
                 placed_row(row, self, id)
             }));
         let add_item = crate::widgets::with_shortcut(
-            button("add-item", "Item de trabalho", Kind::Secondary, cx)
+            button("add-item", tr("Item de trabalho", "Work item"), Kind::Secondary, cx)
                 .w_full()
                 .justify_start()
                 .border_dashed()
                 .text_color(p.muted)
-                .child(label(Some("plus"), "Item de trabalho")),
-            "Novo item",
+                .child(label(Some("plus"), tr("Item de trabalho", "Work item"))),
+            tr("Novo item", "New item"),
             &crate::keys::NewItem,
         )
         .on_click(cx.listener(|this, _, window, cx| this.new_item(window, cx)));
@@ -58,13 +61,17 @@ impl PlanView {
             .map(|context| {
                 let rows = context.carry.iter().enumerate().map(|(i, carry)| {
                     let used = plan.has_title(&carry.title);
+                    let source = match carry.source {
+                        CarrySource::Plan(date) => planner_core::trf!("plano de {}", "plan for {}", date),
+                        CarrySource::BotMemory => tr("memória do bot", "bot memory").into(),
+                    };
                     let detail = if carry.note.is_empty() {
-                        carry.source.clone()
+                        source
                     } else {
-                        format!("{} · {}", carry.source, carry.note)
+                        format!("{source} · {}", carry.note)
                     };
                     let (title, url) = (carry.title.clone(), carry.url.clone());
-                    let text = if used { "no plano" } else { "adicionar" };
+                    let text = if used { tr("no plano", "in plan") } else { tr("adicionar", "add") };
                     div()
                         .w_full()
                         .flex()
@@ -88,7 +95,15 @@ impl PlanView {
                         .child(
                             button(
                                 ("carry", i),
-                                format!("{}: {}", if used { "No plano" } else { "Adicionar ao plano" }, carry.title),
+                                format!(
+                                    "{}: {}",
+                                    if used {
+                                        tr("No plano", "In plan")
+                                    } else {
+                                        tr("Adicionar ao plano", "Add to plan")
+                                    },
+                                    carry.title
+                                ),
                                 Kind::Ghost,
                                 cx,
                             )
@@ -105,7 +120,7 @@ impl PlanView {
                             })),
                         )
                 });
-                section("Carry-overs sugeridos", None, cx).children(rows.collect::<Vec<_>>())
+                section(tr("Carry-overs sugeridos", "Suggested carry-overs"), None, cx).children(rows.collect::<Vec<_>>())
             });
 
         let meeting_total = div()
@@ -113,7 +128,7 @@ impl PlanView {
             .text_color(p.muted)
             .child(fmt_minutes(totals.meeting_min))
             .into_any_element();
-        let meetings = section("Reuniões", Some(meeting_total), cx)
+        let meetings = section(tr("Reuniões", "Meetings"), Some(meeting_total), cx)
             .child(self.schedule.clone())
             .child(
                 div()
@@ -133,7 +148,7 @@ impl PlanView {
                                     Input::new(&row.name.state)
                                         .bg(p.field)
                                         .id(("meeting-name-input", key))
-                                        .aria_label(format!("Nome da reunião {n}"))
+                                        .aria_label(planner_core::trf!("Nome da reunião {n}", "Name of meeting {n}"))
                                         .text_size(px(13.)),
                                 ),
                             )
@@ -142,23 +157,30 @@ impl PlanView {
                                     Input::new(&row.minutes.state)
                                         .bg(p.field)
                                         .id(("meeting-minutes-input", key))
-                                        .aria_label(format!("Minutos da reunião {n}"))
+                                        .aria_label(planner_core::trf!("Minutos da reunião {n}", "Minutes for meeting {n}"))
                                         .text_size(px(13.)),
                                 ),
                             )
                             .child(
-                                icon_button(("remove-meeting", key), "x", "Remover reunião", Kind::Danger, cx).on_click(cx.listener(
-                                    move |this, _, _, cx| this.doc.update(cx, |doc, cx| doc.remove(cx, |plan| plan.remove_meeting(id))),
-                                )),
+                                icon_button(
+                                    ("remove-meeting", key),
+                                    "x",
+                                    tr("Remover reunião", "Remove meeting"),
+                                    Kind::Danger,
+                                    cx,
+                                )
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.doc.update(cx, |doc, cx| doc.remove(cx, |plan| plan.remove_meeting(id)))
+                                })),
                             )
                     })),
             )
             .child(
                 div().mt(px(8.)).flex().child(
-                    button("add-meeting", "Reunião", Kind::Ghost, cx)
+                    button("add-meeting", tr("Reunião", "Meeting"), Kind::Ghost, cx)
                         .h(px(28.))
                         .px(px(8.))
-                        .child(label(Some("plus"), "Reunião"))
+                        .child(label(Some("plus"), tr("Reunião", "Meeting")))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.doc
                                 .update(cx, |doc, cx| doc.edit(cx, |plan| plan.meetings.push(Meeting::new("", 30))));
@@ -175,14 +197,19 @@ impl PlanView {
             .id("day-total")
             .test_support()
             .role(Role::Status)
-            .aria_label(format!("Total do dia {}", fmt_minutes(totals.day())))
+            .aria_label(planner_core::trf!("Total do dia {}", "Daily total {}", fmt_minutes(totals.day())))
             .absolute()
             .top(px(8.))
             .right_0()
             .flex()
             .flex_col()
             .items_end()
-            .child(div().text_size(px(12.)).text_color(p.muted).child("Total do dia"))
+            .child(
+                div()
+                    .text_size(px(12.))
+                    .text_color(p.muted)
+                    .child(tr("Total do dia", "Daily total")),
+            )
             .child(
                 div()
                     .text_size(px(20.))
@@ -229,8 +256,8 @@ impl PlanView {
             .gap(px(8.))
             .child(div().flex_1().child(disclosure(
                 "draft",
-                "Rascunho com IA",
-                busy.then(|| "gerando…".into()),
+                tr("Rascunho com IA", "AI draft"),
+                busy.then(|| tr("gerando…", "generating…").into()),
                 open,
                 cx.listener(move |this, _, _, cx| {
                     this.draft_open = Some(!open);
@@ -241,10 +268,10 @@ impl PlanView {
             .when(can_undo, |this| {
                 let weak = weak.clone();
                 this.child(
-                    button("undo-draft", "Desfazer rascunho", Kind::Ghost, cx)
+                    button("undo-draft", tr("Desfazer rascunho", "Undo draft"), Kind::Ghost, cx)
                         .h(px(28.))
                         .px(px(8.))
-                        .child(label(Some("undo"), "Desfazer"))
+                        .child(label(Some("undo"), tr("Desfazer", "Undo")))
                         .on_click(move |_, _, cx| {
                             weak.update(cx, |workspace, cx| workspace.undo_draft(cx)).ok();
                         }),
@@ -254,11 +281,11 @@ impl PlanView {
             return div().w_full().child(head);
         }
         let text = if busy {
-            "Gerando…"
+            tr("Gerando…", "Generating…")
         } else if titled {
-            "Melhorar plano"
+            tr("Melhorar plano", "Improve plan")
         } else {
-            "Gerar plano"
+            tr("Gerar plano", "Generate plan")
         };
         let list = |title: &'static str, items: &[SharedString]| {
             div()
@@ -282,7 +309,7 @@ impl PlanView {
                     div().id("draft-notes").test_support().child(
                         Textarea::new(&self.notes.state)
                             .bg(p.field)
-                            .aria_label("Notas para o rascunho com IA")
+                            .aria_label(tr("Notas para o rascunho com IA", "Notes for the AI draft"))
                             .text_size(px(13.))
                             .line_height(px(20.)),
                     ),
@@ -301,16 +328,19 @@ impl PlanView {
                                     weak.update(cx, |workspace, cx| workspace.run_draft(cx)).ok();
                                 }),
                         )
-                        .child(
-                            div()
-                                .text_size(px(12.))
-                                .text_color(p.muted)
-                                .child("Usa a rubrica do DAY_INSTRUCTIONS.md e seu coaching recente."),
-                        ),
+                        .child(div().text_size(px(12.)).text_color(p.muted).child(tr(
+                            "Usa a rubrica do DAY_INSTRUCTIONS.md e seu coaching recente.",
+                            "Uses the rubric from DAY_INSTRUCTIONS.md and your recent coaching.",
+                        ))),
                 )
                 .children(error.map(|error| notice("draft-error", p.danger, error)))
                 .when(!changes.is_empty(), |this| {
-                    this.child(div().text_size(px(12.)).text_color(p.muted).child(list("O que mudou:", &changes)))
+                    this.child(
+                        div()
+                            .text_size(px(12.))
+                            .text_color(p.muted)
+                            .child(list(tr("O que mudou:", "What changed:"), &changes)),
+                    )
                 })
                 .when(!questions.is_empty(), |this| {
                     this.child(
@@ -322,7 +352,7 @@ impl PlanView {
                             .bg(p.warn.soft)
                             .text_color(p.warn.fg)
                             .text_size(px(12.))
-                            .child(list("Preciso de você para fechar:", &questions)),
+                            .child(list(tr("Preciso de você para fechar:", "I need your help to finish:"), &questions)),
                     )
                 }),
         )

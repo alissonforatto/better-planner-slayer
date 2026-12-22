@@ -1,4 +1,4 @@
-//! Brasília time, the 10:00 deadline and pt-BR formatting.
+//! Brasília time, the 10:00 deadline and localized formatting.
 
 use jiff::civil::{Date, Time, Weekday};
 
@@ -51,9 +51,9 @@ impl DeadlineState {
     /// Short text for the top bar: "faltam 1h20", "10:00 passou há 25 min", "10:00 passou".
     pub fn label(self) -> String {
         match self {
-            Self::Ahead { left } | Self::Close { left } => format!("faltam {}", fmt_minutes(left)),
-            Self::Late { by: 0 | 120.. } => "10:00 passou".into(),
-            Self::Late { by } => format!("10:00 passou há {}", fmt_minutes(by)),
+            Self::Ahead { left } | Self::Close { left } => crate::trf!("faltam {}", "{} left", fmt_minutes(left)),
+            Self::Late { by: 0 | 120.. } => crate::i18n::tr("10:00 passou", "10:00 has passed").into(),
+            Self::Late { by } => crate::trf!("10:00 passou há {}", "10:00 passed {} ago", fmt_minutes(by)),
         }
     }
 }
@@ -86,21 +86,65 @@ pub fn fmt_minutes(min: u32) -> String {
     match (min / 60, min % 60) {
         (0, m) => format!("{m} min"),
         (h, 0) => format!("{h}h"),
-        (h, m) => format!("{h}h{m:02}"),
+        (h, m) => crate::trf!("{h}h{m:02}", "{h}h {m} min"),
     }
 }
 
 /// "seg., 21 de dez."; adds " de 2025" when the year is not `today`'s.
 pub fn fmt_day_short(date: Date, today: Date) -> String {
-    let (weekday, month) = (WEEKDAYS[weekday_index(date)].0, MONTHS[month_index(date)].0);
-    format!("{weekday}, {} de {month}{}", date.day(), year_suffix(date, today))
+    fmt_day(date, today, false)
 }
 
 /// "segunda-feira, 21 de dezembro"; adds " de 2025" when the year is not `today`'s.
 pub fn fmt_day_long(date: Date, today: Date) -> String {
-    let (weekday, month) = (WEEKDAYS[weekday_index(date)].1, MONTHS[month_index(date)].1);
-    format!("{weekday}, {} de {month}{}", date.day(), year_suffix(date, today))
+    fmt_day(date, today, true)
 }
+
+fn fmt_day(date: Date, today: Date, long: bool) -> String {
+    use crate::i18n::{Language, language};
+
+    let locale = language();
+    let (weekdays, months) = match locale {
+        Language::Pt => (&WEEKDAYS, &MONTHS),
+        Language::En => (&WEEKDAYS_EN, &MONTHS_EN),
+    };
+    let select = |(short, full): (&'static str, &'static str)| if long { full } else { short };
+    let weekday = select(weekdays[weekday_index(date)]);
+    let month = select(months[month_index(date)]);
+    let day = date.day();
+    let year = date.year();
+    match (locale, year == today.year()) {
+        (Language::Pt, true) => format!("{weekday}, {day} de {month}"),
+        (Language::Pt, false) => format!("{weekday}, {day} de {month} de {year}"),
+        (Language::En, true) => format!("{weekday}, {month} {day}"),
+        (Language::En, false) => format!("{weekday}, {month} {day}, {year}"),
+    }
+}
+
+const WEEKDAYS_EN: [(&str, &str); 7] = [
+    ("Mon", "Monday"),
+    ("Tue", "Tuesday"),
+    ("Wed", "Wednesday"),
+    ("Thu", "Thursday"),
+    ("Fri", "Friday"),
+    ("Sat", "Saturday"),
+    ("Sun", "Sunday"),
+];
+
+const MONTHS_EN: [(&str, &str); 12] = [
+    ("Jan", "January"),
+    ("Feb", "February"),
+    ("Mar", "March"),
+    ("Apr", "April"),
+    ("May", "May"),
+    ("Jun", "June"),
+    ("Jul", "July"),
+    ("Aug", "August"),
+    ("Sep", "September"),
+    ("Oct", "October"),
+    ("Nov", "November"),
+    ("Dec", "December"),
+];
 
 /// Short and long forms, Monday first.
 const WEEKDAYS: [(&str, &str); 7] = [
@@ -134,12 +178,4 @@ fn weekday_index(date: Date) -> usize {
 
 fn month_index(date: Date) -> usize {
     date.month() as usize - 1
-}
-
-fn year_suffix(date: Date, today: Date) -> String {
-    if date.year() == today.year() {
-        String::new()
-    } else {
-        format!(" de {}", date.year())
-    }
 }
