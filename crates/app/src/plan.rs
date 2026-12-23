@@ -5,7 +5,6 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui_kit::component::ElementExt as _;
 use gpui_kit::component::input::{InputMode, TextareaMode};
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Bounds, Context, Entity, Pixels, ScrollHandle, Subscription, WeakEntity, Window, div, point, px};
@@ -58,6 +57,7 @@ pub struct PlanView {
     /// `None` until the owner opens or closes it; then it opens when there is something in it.
     pub draft_open: Option<bool>,
     pub coaching_open: bool,
+    pub preview: crate::slack::PlanPreview,
     pub mrkdwn_open: bool,
     pub posted_open: bool,
     scroll: ScrollHandle,
@@ -89,6 +89,7 @@ impl PlanView {
             notes,
             draft_open: None,
             coaching_open: false,
+            preview: Default::default(),
             mrkdwn_open: false,
             posted_open: false,
             scroll: ScrollHandle::new(),
@@ -116,16 +117,28 @@ impl PlanView {
 
     /// Adds and drops row inputs to match the plan, leaving the text of the ones that stay alone.
     fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(plan) = self.plan(cx) else {
+        let Some(plan) = self.doc.read(cx).snapshot() else {
             self.rows.clear();
             self.meetings.clear();
             return;
         };
-        let entries = plan.entries.clone();
-        let meetings = plan.meetings.clone();
+        if self
+            .rows
+            .iter()
+            .map(|row| row.read(cx).id)
+            .eq(plan.entries.iter().map(|entry| entry.id))
+            && self
+                .meetings
+                .iter()
+                .map(|row| row.id)
+                .eq(plan.meetings.iter().map(|meeting| meeting.id))
+        {
+            cx.notify();
+            return;
+        }
 
         let mut old: HashMap<RowId, Entity<ItemEditor>> = self.rows.drain(..).map(|row| (row.read(cx).id, row)).collect();
-        for entry in &entries {
+        for entry in &plan.entries {
             let row = old.remove(&entry.id).unwrap_or_else(|| {
                 let (doc, workspace) = (self.doc.clone(), self.workspace.clone());
                 cx.new(|cx| ItemEditor::new(doc, workspace, entry, window, cx))
@@ -134,7 +147,7 @@ impl PlanView {
         }
 
         let mut old: HashMap<RowId, MeetingRow> = self.meetings.drain(..).map(|row| (row.id, row)).collect();
-        for meeting in &meetings {
+        for meeting in &plan.meetings {
             let id = meeting.id;
             let row = old.remove(&id).unwrap_or_else(|| {
                 let name = line(&meeting.name, "Daily, Refinement…", window, cx);
@@ -196,7 +209,14 @@ impl PlanView {
     }
 
     pub fn jump(&mut self, id: RowId, field: checks::Field, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(row) = self.rows.iter().find(|row| row.read(cx).id == id).cloned() else {
+        let Some(row) = self
+            .doc
+            .read(cx)
+            .position(id)
+            .and_then(|i| self.rows.get(i))
+            .filter(|row| row.read(cx).id == id)
+            .cloned()
+        else {
             return;
         };
         row.update(cx, |row, cx| row.focus_field(field, window, cx));
@@ -281,9 +301,4 @@ impl Render for PlanView {
             cx,
         )
     }
-}
-
-/// One row of the list, remembering where it was drawn.
-pub fn placed_row(row: Entity<ItemEditor>, view: &PlanView, id: RowId) -> gpui_kit::Div {
-    div().w_full().child(row).on_prepaint(view.placed_at(Target::Item(id)))
 }

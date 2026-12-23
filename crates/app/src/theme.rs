@@ -1,6 +1,6 @@
 //! Colors by meaning, light and dark. Views read [`Palette`]; the component library gets the same values.
 
-use gpui_kit::component::{Theme, ThemeMode};
+use gpui_kit::component::{Theme, ThemeMode, input::CursorBlink};
 use gpui_kit::{App, Background, Global, Hsla, WindowAppearance, linear_color_stop, linear_gradient, px, rgb};
 use planner_core::settings::{Sidebar, ThemeChoice};
 
@@ -294,6 +294,7 @@ pub fn apply(choice: ThemeChoice, sidebar: Sidebar, system: WindowAppearance, cx
     cx.set_global(p);
     Theme::change(if dark { ThemeMode::Dark } else { ThemeMode::Light }, None, cx);
     Theme::update(cx, |theme| {
+        theme.cursor_blink = CursorBlink::steady();
         theme.font_family = p.font.into();
         theme.mono_font_family = MONO.into();
         // The rem size. Views set their own text sizes; 16 keeps spacing on the same scale as the web app.

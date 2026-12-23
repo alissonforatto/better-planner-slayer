@@ -1,0 +1,33 @@
+# A long plan spans several groups in the preview. Editing the last task must keep the first reachable.
+at 2026-03-10 09:20:00
+tasks 2026-03-10 16
+expect Report\s1.*Report\s16 => id:slack-body
+key secondary-n
+type Final task
+expect "focused":true => label:"Título do item 17"
+expect Report\s16.*Final\stask => id:slack-body
+key tab
+expect "focused":true => label:"Link do item 17 (ticket ou PR)"
+expect Total\sdo\sdia\s40h30 => id:day-total
+key tab tab
+key enter
+expect Total\sdo\sdia\s41h => id:day-total
+key alt-up
+wait 300
+expect Final\stask.*Report\s16 => id:slack-body
+key secondary-enter
+clip UTF8_STRING Report\s1.*Final\stask.*Report\s16
+resize 480 800
+wait 300
+expect Final\stask.*Report\s16 => id:slack-body
+resize 1280 860
+wait 300
+click id:pending-item-15
+expect "focused":true => label:"Link do item 16 (ticket ou PR)"
+type https://example.com/report
+json 2026-03-10.json d.items[15].title === "Final task" && d.items[15].url === "https://example.com/report"
+key secondary-,
+click id:language-en
+key escape
+expect End\sof\sday => id:slack-body
+expect Edit => label:"Edit item 1: Report 1"

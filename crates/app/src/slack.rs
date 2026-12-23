@@ -1,7 +1,11 @@
 //! The message as Slack will show it, drawn from the same [`Message`] the clipboard gets.
 
+use gpui_kit::component::ElementExt as _;
+use gpui_kit::{Context, Entity, Pixels, StyleRefinement, Window};
 use planner_core::i18n::tr;
+use std::cell::Cell;
 use std::ops::Range;
+use std::rc::Rc;
 
 use gpui_kit::component::input::{Textarea, TextareaMode};
 use gpui_kit::prelude::*;
@@ -13,8 +17,84 @@ use planner_core::message::{Block, Message, Row, Span, code_runs};
 use crate::fields::Field;
 use crate::theme::{MONO, Palette, SANS};
 
+// Keep the native scroll surface and link hit targets. A changed group is measured
+// normally before its height can be used for GPUI's fixed-size view cache.
+#[derive(Default)]
+pub struct PlanPreview {
+    groups: Vec<Entity<PreviewGroup>>,
+}
+
+struct PreviewGroup {
+    start: usize,
+    rows: Vec<Row>,
+    width: f32,
+    scale: f32,
+    height: Rc<Cell<Option<Pixels>>>,
+}
+
+impl Render for PreviewGroup {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let height = self.height.clone();
+        list(&self.rows, Some(self.start), &mut 0, cx)
+            .id(("preview-group", self.start))
+            .on_prepaint(move |bounds, _, _| height.set(Some(bounds.size.height)))
+    }
+}
+
+impl PlanPreview {
+    pub fn ordered(&mut self, message: &Message, window: &Window, cx: &mut App) -> Option<Div> {
+        const GROUP: usize = 8;
+        let Some(Block::Ordered(rows)) = message.blocks.first() else {
+            self.groups.clear();
+            return None;
+        };
+        if rows.len() <= GROUP {
+            self.groups.clear();
+            return None;
+        }
+        let width = crate::widgets::columns(window).aside;
+        let scale = window.scale_factor();
+        self.groups.truncate(rows.len().div_ceil(GROUP));
+        let mut out = div().w_full().flex().flex_col().gap(px(2.));
+        for (index, chunk) in rows.chunks(GROUP).enumerate() {
+            if let Some(group) = self.groups.get(index) {
+                let old = group.read(cx);
+                if old.rows == chunk && old.width == width && old.scale == scale {
+                    if let Some(height) = old.height.get() {
+                        out = out.child(group.clone().cached(StyleRefinement::default().w_full().h(height)));
+                    } else {
+                        out = out.child(group.clone());
+                    }
+                    continue;
+                }
+            }
+            let group = cx.new(|_| PreviewGroup {
+                start: index * GROUP,
+                rows: chunk.to_vec(),
+                width,
+                scale,
+                height: Default::default(),
+            });
+            if index == self.groups.len() {
+                self.groups.push(group.clone());
+            } else {
+                self.groups[index] = group.clone();
+            }
+            out = out.child(group);
+        }
+        Some(out)
+    }
+}
+
 /// The preview with the editable opening line inside it, where it will appear.
-pub fn preview(message: &Message, name: Option<&str>, heading: &Field<TextareaMode>, label: &'static str, cx: &App) -> Div {
+pub fn preview(
+    message: &Message,
+    mut ordered: Option<Div>,
+    name: Option<&str>,
+    heading: &Field<TextareaMode>,
+    label: &'static str,
+    cx: &App,
+) -> Div {
     let p = Palette::of(cx);
     let name: SharedString = name.filter(|name| !name.is_empty()).unwrap_or(tr("Você", "You")).to_string().into();
     let initial: SharedString = name.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_default().into();
@@ -29,8 +109,8 @@ pub fn preview(message: &Message, name: Option<&str>, heading: &Field<TextareaMo
         .flex_col()
         .gap(px(6.))
         .children(message.blocks.iter().map(|block| match block {
-            Block::Ordered(rows) => list(rows, true, &mut texts, cx),
-            Block::Bulleted(rows) => list(rows, false, &mut texts, cx),
+            Block::Ordered(rows) => ordered.take().unwrap_or_else(|| list(rows, Some(0), &mut texts, cx)),
+            Block::Bulleted(rows) => list(rows, None, &mut texts, cx),
             Block::Paragraphs(rows) => div().w_full().children(rows.iter().map(|spans| rich(spans, &mut texts, cx))),
         }));
     div()
@@ -87,7 +167,7 @@ pub fn preview(message: &Message, name: Option<&str>, heading: &Field<TextareaMo
         )
 }
 
-fn list(rows: &[Row], ordered: bool, texts: &mut usize, cx: &App) -> Div {
+fn list(rows: &[Row], start: Option<usize>, texts: &mut usize, cx: &App) -> Div {
     let item = |marker: String, spans: &[Span], texts: &mut usize| {
         div()
             .w_full()
@@ -98,7 +178,11 @@ fn list(rows: &[Row], ordered: bool, texts: &mut usize, cx: &App) -> Div {
     };
     let mut out = div().w_full().flex().flex_col().gap(px(2.));
     for (i, row) in rows.iter().enumerate() {
-        let marker = if ordered { format!("{}.", i + 1) } else { "•".into() };
+        let marker = if let Some(start) = start {
+            format!("{}.", start + i + 1)
+        } else {
+            "•".into()
+        };
         out = out.child(item(marker, &row.spans, texts));
         if !row.children.is_empty() {
             let children = row.children.iter().map(|spans| item("◦".into(), spans, texts));

@@ -3,7 +3,7 @@ use planner_core::i18n::tr;
 use planner_core::trf;
 
 impl Workspace {
-    pub(super) fn render_content(&mut self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+    pub(super) fn render_content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
         if self.tab == Tab::History {
             return self.history.clone().into_any_element();
         }
@@ -51,8 +51,22 @@ impl Workspace {
         }
         match self.tab {
             Tab::Plan => self.plan.clone().into_any_element(),
-            Tab::Todo => self.todo.clone().into_any_element(),
-            Tab::Review => self.review.clone().into_any_element(),
+            Tab::Todo => self
+                .todo
+                .get_or_insert_with(|| {
+                    let workspace = cx.weak_entity();
+                    cx.new(|cx| TodoView::new(self.doc.clone(), workspace, window, cx))
+                })
+                .clone()
+                .into_any_element(),
+            Tab::Review => self
+                .review
+                .get_or_insert_with(|| {
+                    let workspace = cx.weak_entity();
+                    cx.new(|cx| ReviewView::new(self.doc.clone(), workspace, window, cx))
+                })
+                .clone()
+                .into_any_element(),
             Tab::History => unreachable!("handled above"),
         }
     }
@@ -196,7 +210,7 @@ impl Render for Workspace {
         }
         root.children(self.render_strips(cx))
             .child(
-                body.child(self.render_content(cx))
+                body.child(self.render_content(window, cx))
                     .children(self.setup.as_ref().map(|(view, _)| view.clone())),
             )
             .children(self.render_toasts(cx))

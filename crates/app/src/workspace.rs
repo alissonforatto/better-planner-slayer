@@ -12,7 +12,7 @@ use gpui_kit::{
 };
 use jiff::ToSpan as _;
 use jiff::civil::{Date, DateTime};
-use planner_core::clock::{self, Reminder};
+use planner_core::clock::{self, DeadlineState, Reminder};
 use planner_core::settings::{AppState, Settings, Sidebar, ThemeChoice};
 use planner_core::store::Store;
 
@@ -57,8 +57,8 @@ pub struct Workspace {
     pub day_seq: u64,
     pub copy_feedback: Option<(bool, Task<()>)>,
     pub plan: Entity<PlanView>,
-    pub todo: Entity<TodoView>,
-    pub review: Entity<ReviewView>,
+    todo: Option<Entity<TodoView>>,
+    review: Option<Entity<ReviewView>>,
     pub history: Entity<HistoryView>,
     pub setup: Option<(Entity<SetupView>, Subscription)>,
     pub calendar: Entity<CalendarState>,
@@ -88,6 +88,16 @@ pub fn open(cx: &mut App) {
 
 impl Workspace {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        if std::env::var_os("PLANNERSLAYER_LOG_GPU").is_some() {
+            if let Some(gpu) = window.gpu_specs() {
+                eprintln!(
+                    "Renderer: {} ({}, software={})",
+                    gpu.device_name, gpu.driver_name, gpu.is_software_emulated
+                );
+            } else {
+                eprintln!("Renderer: unavailable");
+            }
+        }
         let store = Store::from_env();
         let (settings, configured, settings_error) = match store.load_settings() {
             Ok(loaded) => (loaded.settings, loaded.configured, None),
@@ -100,8 +110,6 @@ impl Workspace {
         let doc = cx.new(|_| Document::new(store.clone(), now.date()));
         let this = cx.weak_entity();
         let plan = cx.new(|cx| PlanView::new(doc.clone(), this.clone(), window, cx));
-        let todo = cx.new(|cx| TodoView::new(doc.clone(), this.clone(), window, cx));
-        let review = cx.new(|cx| ReviewView::new(doc.clone(), this.clone(), window, cx));
         let history = cx.new(|_| HistoryView::new(this.clone()));
         let calendar = cx.new(|cx| CalendarState::new(window, cx));
         let focus = cx.focus_handle();
@@ -191,8 +199,8 @@ impl Workspace {
             day_seq: 0,
             copy_feedback: None,
             plan,
-            todo,
-            review,
+            todo: None,
+            review: None,
             history,
             setup: None,
             calendar,
@@ -257,8 +265,12 @@ impl Workspace {
         self.draft = DraftState::default();
         self.copy_feedback = None;
         self.plan.update(cx, |view, _| view.reset_scroll());
-        self.todo.update(cx, |view, cx| view.reset(cx));
-        self.review.update(cx, |view, _| view.reset_scroll());
+        if let Some(todo) = &self.todo {
+            todo.update(cx, |view, cx| view.reset(cx));
+        }
+        if let Some(review) = &self.review {
+            review.update(cx, |view, _| view.reset_scroll());
+        }
         self.context.value = None;
         self.load_context(cx);
         cx.notify();
@@ -364,10 +376,17 @@ impl Workspace {
     }
 
     pub fn tick(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let previous = self.clock;
         self.clock = clock::now();
         self.remind(cx);
         self.update_title(window);
-        cx.notify();
+        if previous.date() != self.clock.date()
+            || (self.is_today(cx)
+                && !self.copied_today()
+                && DeadlineState::at(previous.time()).label() != DeadlineState::at(self.clock.time()).label())
+        {
+            cx.notify();
+        }
     }
 }
 

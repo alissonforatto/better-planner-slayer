@@ -149,6 +149,32 @@ desktop or AI accounts.
 
 Geist is licensed under the SIL Open Font License (`crates/app/assets/fonts/OFL.txt`).
 
+### Measure CPU and memory on Linux
+
+Build with `cargo build --release --locked -p plannerslayer`. With Xvfb and xdotool installed, run
+
+```sh
+python3 tools/ui/idle.py target/release/plannerslayer --duration 45
+python3 tools/ui/idle.py target/release/plannerslayer --typing --items 20
+```
+
+The default Xvfb display often uses software rendering. Add `--wayland` to run a Wayland client
+inside Weston on Xvfb, or `--xwayland` to test an X11 client on a headless Weston GL compositor
+that can access the GPU. Both modes need Weston with the kiosk shell and xdotool. The first needs
+the Weston X11 backend and Xvfb. The second needs the headless backend, GL renderer and rootful Xwayland.
+
+Check the app’s `Renderer` line for the selected device and software fallback. To check your regular
+desktop session, launch `PLANNERSLAYER_LOG_GPU=1 target/release/plannerslayer` from a terminal.
+
+The benchmark creates a temporary plan, types a task, waits for autosave and settles for five seconds.
+The first command measures idle CPU. The second starts with 20 sample items, types eight characters
+per second into a new task and checks the saved title. During typing it samples resident memory (RSS)
+and the process’s proportional share of resident memory (PSS) every half second. Both commands report
+process CPU as a percentage of one logical core, excluding the display server and compositor.
+Each run checks that typing resumes in the same field after sampling. Compare optimized binaries on the same
+machine and display backend, and repeat runs in reverse order to check for drift.
+See the [renderer investigation](docs/renderer.md) for measured typing costs on Intel and software rendering.
+
 ## Build and share releases
 
 The [release workflow](.github/workflows/release.yml) and local builds use the same scripts.
