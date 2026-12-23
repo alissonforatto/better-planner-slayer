@@ -1,6 +1,7 @@
 //! The shown day's plan: the only place that changes it and writes it to disk.
 
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -9,7 +10,7 @@ use gpui_kit::{AppContext as _, Context, EventEmitter, SharedString, Task};
 use jiff::civil::Date;
 use planner_core::checks::{Pending, check_plan};
 use planner_core::i18n::{Language, language};
-use planner_core::plan::{Plan, Removed};
+use planner_core::plan::{Plan, Removed, RowId};
 use planner_core::store::{Loaded, Revision, Store, StoreError};
 
 const DEBOUNCE: Duration = Duration::from_millis(700);
@@ -73,6 +74,8 @@ pub struct Document {
     store: Store,
     date: Date,
     content: Content,
+    grade_signature: OnceCell<String>,
+    positions: OnceCell<HashMap<RowId, usize>>,
     checks: RefCell<Option<(Language, Rc<Pending>)>>,
     save: SaveState,
     generation: u64,
@@ -88,6 +91,8 @@ impl Document {
     pub fn new(store: Store, date: Date) -> Self {
         let mut document = Self {
             content: Content::Unreadable(SharedString::default()),
+            grade_signature: OnceCell::new(),
+            positions: OnceCell::new(),
             checks: RefCell::default(),
             save: SaveState::Saved,
             generation: 0,
@@ -104,6 +109,26 @@ impl Document {
 
     pub fn date(&self) -> Date {
         self.date
+    }
+
+    fn invalidate_plan_caches(&mut self) {
+        self.positions.take();
+        self.checks.take();
+        self.grade_signature.take();
+    }
+
+    pub fn grade_is_stale(&self, signature: &str) -> bool {
+        self.plan()
+            .is_some_and(|plan| self.grade_signature.get_or_init(|| plan.grade_signature()) != signature)
+    }
+
+    /// Shared by editor rows, pending links and focus jumps for this revision.
+    pub fn position(&self, id: RowId) -> Option<usize> {
+        let plan = self.plan()?;
+        self.positions
+            .get_or_init(|| plan.entries.iter().enumerate().map(|(index, entry)| (entry.id, index)).collect())
+            .get(&id)
+            .copied()
     }
 
     pub fn checks(&self) -> Rc<Pending> {
@@ -146,8 +171,8 @@ impl Document {
             && let Content::Open { plan, .. } = &mut self.content
             && plan.greeting == previous
         {
-            self.checks.take();
             Arc::make_mut(plan).greeting = planner_core::plan::default_greeting().into();
+            self.invalidate_plan_caches();
             cx.emit(DocumentEvent::Replaced);
             cx.notify();
         }
@@ -185,7 +210,7 @@ impl Document {
     }
 
     fn touched(&mut self, cx: &mut Context<Self>) {
-        self.checks.take();
+        self.invalidate_plan_caches();
         self.generation += 1;
         if self.save != SaveState::Conflict {
             self.save = SaveState::Dirty;
@@ -285,7 +310,7 @@ impl Document {
     }
 
     fn show(&mut self, content: Content, cx: &mut Context<Self>) {
-        self.checks.take();
+        self.invalidate_plan_caches();
         self.content = content;
         self.save = SaveState::Saved;
         self.debounce = None;

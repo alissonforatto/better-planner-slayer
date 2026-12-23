@@ -8,6 +8,7 @@
 //   screenshot <name.png>         the window as the X server has it, into --out
 //   size <WxH> / at <time>        same as the options
 //   plan <date> <case>            writes a golden case as that day's plan
+//   tasks <date> <count>         seeds numbered complete tasks for long-plan scenarios
 //   fixture <file> <name>         copies fixtures/<file> into the plans folder as <name>
 //   repo <dir>                    connects a copy of a review repository
 //   provider <name> / firstrun    changes or removes the settings
@@ -117,6 +118,13 @@ const before = {
 const local = {
   at: (...value) => (at = value.join(" ")),
   plan: (date, name) => writeFileSync(inPlans(`${date}.json`), golden[name].saved.replace(/"date": "[^"]+"/, `"date": "${date}"`)),
+  tasks: (date, count) => {
+    const plan = JSON.parse(golden.strong.saved);
+    plan.date = date;
+    plan.items = Array.from({ length: Number(count) }, (_, i) => ({ ...plan.items[0], title: `Report ${i + 1}` }));
+    plan.review.items = [];
+    writeFileSync(inPlans(`${date}.json`), JSON.stringify(plan));
+  },
   fixture: (file, name) => copyFileSync(path.join(here, "fixtures", file), inPlans(name)),
   repo: (dir) => {
     cpSync(path.resolve(root, dir), path.join(home, "reviews"), { recursive: true });
@@ -228,7 +236,7 @@ const run = (table, l) => {
 let failed = "";
 try {
   // The state the app starts with. Assertions that need the app end this block.
-  const setup = ["size", "at", "notifications", "plan", "fixture", "repo", "provider", "firstrun", "fakeclaude", "write", "mode"];
+  const setup = ["size", "at", "notifications", "plan", "tasks", "fixture", "repo", "provider", "firstrun", "fakeclaude", "write", "mode"];
   for (; i < lines.length && setup.includes(commandOf(lines[i])); i++) await run({ ...local, ...before }, lines[i]);
   await launch();
   for (; i < lines.length; i++) {

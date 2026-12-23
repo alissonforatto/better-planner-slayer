@@ -64,7 +64,18 @@ struct Inputs {
     _title_events: Subscription,
 }
 
+// Only compact rows have reusable measurements. A changed item can wrap differently
+// or need validation fields, even when its ID and position stay the same.
+struct CompactRow {
+    item: Item,
+    index: usize,
+    count: usize,
+    width: f32,
+    scale: f32,
+}
+
 pub struct ItemEditor {
+    compact: Option<Box<CompactRow>>,
     language: Language,
     pub id: RowId,
     doc: Entity<Document>,
@@ -102,10 +113,10 @@ impl ItemEditor {
                     cx.notify();
                 }
             }),
-            cx.observe(&doc, |_, _, cx| cx.notify()),
         ];
 
         Self {
+            compact: None,
             language: language(),
             id,
             doc,
@@ -203,8 +214,22 @@ impl ItemEditor {
         })
     }
 
+    pub fn can_reuse(&self, entry: &Entry, index: usize, count: usize, width: f32, scale: f32) -> bool {
+        !self.expanded
+            && self.language == language()
+            && self.compact.as_ref().is_some_and(|last| {
+                self.id == entry.id
+                    && last.index == index
+                    && last.count == count
+                    && last.width == width
+                    && last.scale == scale
+                    && last.item == entry.item
+            })
+    }
+
     fn entry<'a>(&self, cx: &'a gpui_kit::App) -> Option<&'a Entry> {
-        self.doc.read(cx).plan()?.entry(self.id)
+        let doc = self.doc.read(cx);
+        doc.plan()?.entries.get(doc.position(self.id)?)
     }
 
     /// A task without a ticket can be complete. Keep the advisory visible on its compact row.
@@ -219,18 +244,18 @@ impl ItemEditor {
                     .of(self.id)
                     .iter()
                     .any(|check| check.field != Some(checks::Field::Url))
-        }) || self.ai_note(cx).is_some()
+        }) || self
+            .workspace
+            .upgrade()
+            .is_some_and(|workspace| workspace.read(cx).grade.issue(self.id).is_some())
     }
 
     /// What the last grade found wrong with this item, and whether the plan changed since.
     fn ai_note(&self, cx: &gpui_kit::App) -> Option<(GradeNote, bool)> {
-        let grade = self.workspace.upgrade()?.read(cx).grade.result.clone()?;
-        let note = grade.notes.iter().find(|(id, note)| *id == self.id && !note.ok)?.1.clone();
-        let stale = self
-            .doc
-            .read(cx)
-            .plan()
-            .is_some_and(|plan| plan.grade_signature() != grade.signature);
+        let workspace = self.workspace.upgrade()?;
+        let grade = &workspace.read(cx).grade;
+        let note = grade.issue(self.id)?.clone();
+        let stale = self.doc.read(cx).grade_is_stale(&grade.result.as_ref()?.signature);
         Some((note, stale))
     }
 
@@ -238,7 +263,9 @@ impl ItemEditor {
     pub fn focus_field(&mut self, field: checks::Field, window: &mut Window, cx: &mut Context<Self>) {
         use checks::Field as F;
         let Some(plan) = self.doc.read(cx).snapshot() else { return };
-        let Some(entry) = plan.entry(self.id) else { return };
+        let Some(entry) = self.doc.read(cx).position(self.id).and_then(|index| plan.entries.get(index)) else {
+            return;
+        };
         self.expanded = true;
         self.risk_open |= field == F::Risk;
         let inputs = self.inputs(entry, window, cx);
@@ -469,11 +496,26 @@ impl Render for ItemEditor {
             return div().into_any_element();
         };
         let count = plan.entries.len();
-        let Some(index) = plan.entries.iter().position(|e| e.id == self.id) else {
+        let Some(index) = self.doc.read(cx).position(self.id) else {
             return div().into_any_element();
         };
         let entry = &plan.entries[index];
         let open = self.is_open(cx);
+        if open {
+            self.compact = None;
+        } else {
+            let width = columns(window).main;
+            let scale = window.scale_factor();
+            if !self.can_reuse(entry, index, count, width, scale) {
+                self.compact = Some(Box::new(CompactRow {
+                    item: entry.item.clone(),
+                    index,
+                    count,
+                    width,
+                    scale,
+                }));
+            }
+        }
         let body = if open {
             self.render_fields(entry, index, count, window, cx)
         } else {

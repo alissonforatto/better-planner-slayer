@@ -523,6 +523,7 @@ impl Render for ReviewView {
         let preview = aside_section(tr("Prévia no Slack", "Slack preview"), None, channel)
             .child(slack::preview(
                 &shown,
+                None,
                 tracked.map(|t| t.name.as_str()),
                 &self.heading,
                 tr("Título da revisão do dia", "Daily review title"),

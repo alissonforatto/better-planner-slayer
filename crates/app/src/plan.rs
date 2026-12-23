@@ -5,7 +5,6 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui_kit::component::ElementExt as _;
 use gpui_kit::component::input::{InputMode, TextareaMode};
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Bounds, Context, Entity, Pixels, ScrollHandle, Subscription, WeakEntity, Window, div, point, px};
@@ -58,6 +57,7 @@ pub struct PlanView {
     /// `None` until the owner opens or closes it; then it opens when there is something in it.
     pub draft_open: Option<bool>,
     pub coaching_open: bool,
+    pub preview: crate::slack::PlanPreview,
     pub mrkdwn_open: bool,
     pub posted_open: bool,
     scroll: ScrollHandle,
@@ -89,6 +89,7 @@ impl PlanView {
             notes,
             draft_open: None,
             coaching_open: false,
+            preview: Default::default(),
             mrkdwn_open: false,
             posted_open: false,
             scroll: ScrollHandle::new(),
@@ -208,7 +209,14 @@ impl PlanView {
     }
 
     pub fn jump(&mut self, id: RowId, field: checks::Field, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(row) = self.rows.iter().find(|row| row.read(cx).id == id).cloned() else {
+        let Some(row) = self
+            .doc
+            .read(cx)
+            .position(id)
+            .and_then(|i| self.rows.get(i))
+            .filter(|row| row.read(cx).id == id)
+            .cloned()
+        else {
             return;
         };
         row.update(cx, |row, cx| row.focus_field(field, window, cx));
@@ -293,9 +301,4 @@ impl Render for PlanView {
             cx,
         )
     }
-}
-
-/// One row of the list, remembering where it was drawn.
-pub fn placed_row(row: Entity<ItemEditor>, view: &PlanView, id: RowId) -> gpui_kit::Div {
-    div().w_full().child(row).on_prepaint(view.placed_at(Target::Item(id)))
 }

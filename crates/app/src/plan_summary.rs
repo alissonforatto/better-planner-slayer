@@ -22,7 +22,7 @@ impl PlanView {
     pub fn render_summary(
         &mut self,
         workspace: &Entity<Workspace>,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> (Vec<AnyElement>, AnyElement) {
         let p = Palette::of(cx);
@@ -75,6 +75,7 @@ impl PlanView {
             });
         let preview = slack::preview(
             &message,
+            self.preview.ordered(&message, window, cx),
             tracked.map(|t| t.name.as_str()),
             &self.greeting,
             tr("Saudação", "Greeting"),
@@ -227,7 +228,7 @@ impl PlanView {
         }
         for (id, found) in &pending.items {
             let id = *id;
-            let Some(index) = plan.entries.iter().position(|e| e.id == id) else {
+            let Some(index) = self.doc.read(cx).position(id) else {
                 continue;
             };
             let title = plan.entries[index].item.title.trim();
@@ -383,7 +384,7 @@ impl PlanView {
             .child(body)
             .children(error.map(|error| notice("grade-error", p.danger, error).mt(px(12.))))
             .children(grade.map(|grade| {
-                let stale = grade.signature != plan.grade_signature();
+                let stale = self.doc.read(cx).grade_is_stale(&grade.signature);
                 let quality = match grade.quality {
                     GradeQuality::Strong => Quality::Strong,
                     GradeQuality::Adequate => Quality::Adequate,

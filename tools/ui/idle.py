@@ -47,7 +47,7 @@ def process_clock(pid):
     return clock_id.value
 
 
-def benchmark(executable, duration, settle, wayland, typing, items):
+def benchmark(executable, duration, settle, backend, typing, items):
     with tempfile.TemporaryDirectory(prefix="planner-idle-") as directory:
         root = Path(directory)
         home = root / "home"
@@ -68,7 +68,7 @@ def benchmark(executable, duration, settle, wayland, typing, items):
         env = os.environ.copy()
         for key in list(env):
             if key.startswith("XDG_") or key in {
-                "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XAUTHORITY",
+                "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DBUS_SESSION_BUS_ADDRESS", "XAUTHORITY",
                 "LD_LIBRARY_PATH", "GPUI_KIT_DRIVER",
             }:
                 env.pop(key)
@@ -80,30 +80,42 @@ def benchmark(executable, duration, settle, wayland, typing, items):
                 stack.callback(stop, process)
                 return process
 
-            read_fd, write_fd = os.pipe()
-            with os.fdopen(read_fd) as display:
-                try:
-                    launch("Xvfb", "-displayfd", str(write_fd), "-screen", "0",
-                           "1600x1000x24", "-nolisten", "tcp", pass_fds=(write_fd,))
-                finally:
-                    os.close(write_fd)
-                if not select.select([display], [], [], 15)[0]:
-                    raise RuntimeError("Timed out starting Xvfb")
-                number = display.readline().strip()
-                if not number.isdecimal():
-                    raise RuntimeError("Xvfb failed to allocate a display")
-                env["DISPLAY"] = f":{number}"
-
-            if wayland:
+            def weston(backend_module, renderer, width, height):
                 env["XDG_RUNTIME_DIR"] = str(root)
-                launch("weston", "--backend=x11-backend.so", "--width=1280", "--height=860",
-                       "--renderer=pixman", "--shell=kiosk-shell.so", "--socket=wayland-test",
+                launch("weston", f"--backend={backend_module}", f"--width={width}", f"--height={height}",
+                       f"--renderer={renderer}", "--shell=kiosk-shell.so", "--socket=wayland-test",
                        "--no-config", "--idle-time=0")
                 wait_for(lambda: (root / "wayland-test").exists(), "Weston")
                 env["WAYLAND_DISPLAY"] = "wayland-test"
 
+            if backend == "xwayland":
+                env.pop("DISPLAY", None)
+                weston("headless-backend.so", "gl", 1600, 1000)
+                server = ["Xwayland", "-geometry", "1600x1000"]
+            else:
+                server = ["Xvfb", "-screen", "0", "1600x1000x24"]
+
+            read_fd, write_fd = os.pipe()
+            with os.fdopen(read_fd) as display:
+                try:
+                    launch(*server, "-displayfd", str(write_fd), "-nolisten", "tcp", pass_fds=(write_fd,))
+                finally:
+                    os.close(write_fd)
+                if not select.select([display], [], [], 15)[0]:
+                    raise RuntimeError(f"Timed out starting {server[0]}")
+                number = display.readline().strip()
+                if not number.isdecimal():
+                    raise RuntimeError(f"{server[0]} failed to allocate a display")
+                env["DISPLAY"] = f":{number}"
+
+            # Xwayland needs the Wayland socket, but its clients must use the private X display.
+            env.pop("WAYLAND_DISPLAY", None)
+            if backend == "wayland":
+                weston("x11-backend.so", "pixman", 1280, 860)
+
+            env["PLANNERSLAYER_LOG_GPU"] = "1"
             app = launch(executable)
-            return measure(app, env, plans, duration, settle, wayland, typing)
+            return measure(app, env, plans, duration, settle, backend == "wayland", typing)
 
 
 def measure(app, env, plans, duration, settle, wayland, typing):
@@ -186,7 +198,11 @@ def measure(app, env, plans, duration, settle, wayland, typing):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
-    parser.add_argument("--wayland", action="store_true", help="run under Weston nested in Xvfb")
+    display = parser.add_mutually_exclusive_group()
+    display.add_argument("--wayland", dest="backend", action="store_const", const="wayland",
+                         help="run under Weston nested in Xvfb")
+    display.add_argument("--xwayland", dest="backend", action="store_const", const="xwayland",
+                         help="run under Xwayland on headless Weston with the GL renderer")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--duration", type=float, default=30)
     mode.add_argument("--typing", action="store_true", help="type at eight characters per second and sample RAM")
@@ -198,7 +214,7 @@ def main():
     if not 0 < args.duration < float("inf") or not 0 <= args.settle < float("inf"):
         parser.error("duration must be finite and positive, and settle must be finite and nonnegative")
     try:
-        cpu, elapsed = benchmark(args.executable.resolve(), args.duration, args.settle, args.wayland, args.typing, args.items)
+        cpu, elapsed = benchmark(args.executable.resolve(), args.duration, args.settle, args.backend, args.typing, args.items)
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")
     label = "Typing" if args.typing else "Focused idle"

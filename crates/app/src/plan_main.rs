@@ -10,10 +10,11 @@ use planner_core::plan::Meeting;
 use planner_core::repo::CarrySource;
 
 use crate::panels::disclosure;
-use crate::plan::{PlanView, placed_row};
+use crate::plan::{PlanView, Target};
 use crate::theme::Palette;
 use crate::widgets::{Kind, button, icon_button, label, notice, page_heading, section};
 use crate::workspace::{Tab, Workspace};
+use gpui_kit::component::ElementExt as _;
 
 impl PlanView {
     pub fn render_main(&mut self, workspace: &Entity<Workspace>, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -29,6 +30,9 @@ impl PlanView {
             fmt_minutes(totals.meeting_min)
         );
 
+        let width = crate::widgets::columns(window).main;
+        let scale = window.scale_factor();
+        let grade = &workspace.read(cx).grade;
         let items = div()
             .id("items")
             .role(Role::List)
@@ -36,9 +40,24 @@ impl PlanView {
             .w_full()
             .flex()
             .flex_col()
-            .children(self.rows.clone().into_iter().map(|row| {
-                let id = row.read(cx).id;
-                placed_row(row, self, id)
+            .children(self.rows.iter().enumerate().map(|(index, row)| {
+                let editor = row.read(cx);
+                let target = Target::Item(editor.id);
+                let measured = self.placed.borrow().get(&target).copied();
+                let child = if let Some(bounds) = measured
+                    && grade.issue(editor.id).is_none()
+                    && plan
+                        .entries
+                        .get(index)
+                        .is_some_and(|entry| editor.can_reuse(entry, index, plan.entries.len(), width, scale))
+                {
+                    row.clone()
+                        .cached(gpui_kit::StyleRefinement::default().w_full().h(bounds.size.height))
+                        .into_any_element()
+                } else {
+                    row.clone().into_any_element()
+                };
+                div().w_full().child(child).on_prepaint(self.placed_at(target))
             }));
         let add_item = crate::widgets::with_shortcut(
             button("add-item", tr("Item de trabalho", "Work item"), Kind::Secondary, cx)

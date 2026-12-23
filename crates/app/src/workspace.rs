@@ -87,6 +87,16 @@ pub fn open(cx: &mut App) {
 
 impl Workspace {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        if std::env::var_os("PLANNERSLAYER_LOG_GPU").is_some() {
+            if let Some(gpu) = window.gpu_specs() {
+                eprintln!(
+                    "Renderer: {} ({}, software={})",
+                    gpu.device_name, gpu.driver_name, gpu.is_software_emulated
+                );
+            } else {
+                eprintln!("Renderer: unavailable");
+            }
+        }
         let store = Store::from_env();
         let (settings, configured, settings_error) = match store.load_settings() {
             Ok(loaded) => (loaded.settings, loaded.configured, None),

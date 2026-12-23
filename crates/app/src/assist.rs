@@ -1,13 +1,14 @@
 //! What the workspace fetches or sends out: the review repository, the AI assistant, the clipboard and reminders.
 
 use planner_core::i18n::tr;
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui_kit::{AppContext as _, Context, SharedString, SystemNotification};
 use planner_core::clock::{self, Reminder, fmt_minutes, minutes_to_deadline, reminder_due};
 use planner_core::message::{Message, plan_message, progress_message, review_message};
-use planner_core::plan::Plan;
+use planner_core::plan::{Plan, RowId};
 use planner_core::repo::{self, Context as RepoContext};
 use planner_core::settings::Provider;
 use planner_core::{ai, clock::DeadlineState};
@@ -35,8 +36,27 @@ pub struct GradeState {
     pub improvement_error: Option<SharedString>,
     pub applied: bool,
     pub result: Option<Rc<ai::Grade>>,
+    issues: HashMap<RowId, usize>,
     pub busy: bool,
     pub error: Option<SharedString>,
+}
+
+impl GradeState {
+    fn set_result(&mut self, grade: ai::Grade) {
+        self.issues = grade
+            .notes
+            .iter()
+            .enumerate()
+            .filter(|(_, (_, note))| !note.ok)
+            .map(|(index, (id, _))| (*id, index))
+            .collect();
+        self.result = Some(Rc::new(grade));
+    }
+
+    pub fn issue(&self, id: RowId) -> Option<&ai::GradeNote> {
+        let index = *self.issues.get(&id)?;
+        Some(&self.result.as_ref()?.notes[index].1)
+    }
 }
 
 #[derive(Default)]
@@ -172,7 +192,7 @@ impl Workspace {
                 }
                 this.grade.busy = false;
                 match result {
-                    Ok(grade) => this.grade.result = Some(Rc::new(grade)),
+                    Ok(grade) => this.grade.set_result(grade),
                     Err(error) => this.grade.error = Some(error.to_string().into()),
                 }
                 cx.notify();
