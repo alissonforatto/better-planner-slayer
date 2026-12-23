@@ -12,7 +12,7 @@ use planner_core::repo::CarrySource;
 use crate::panels::disclosure;
 use crate::plan::{PlanView, Target};
 use crate::theme::Palette;
-use crate::widgets::{Kind, button, icon_button, label, notice, page_heading, section};
+use crate::widgets::{Kind, button, card_gap, icon_button, label, notice, page_heading, section};
 use crate::workspace::{Tab, Workspace};
 use gpui_kit::component::ElementExt as _;
 
@@ -63,7 +63,9 @@ impl PlanView {
             button("add-item", tr("Item de trabalho", "Work item"), Kind::Secondary, cx)
                 .w_full()
                 .justify_start()
+                .h(px(40.))
                 .border_dashed()
+                .border_color(p.line_strong)
                 .text_color(p.muted)
                 .child(label(Some("plus"), tr("Item de trabalho", "Work item"))),
             tr("Novo item", "New item"),
@@ -249,7 +251,7 @@ impl PlanView {
             .child(items)
             .child(div().mt(px(4.)).mb(px(8.)).child(add_item))
             .child(self.task_schedule.clone())
-            .children(carry.map(|carry| carry.mb(px(24.))))
+            .children(carry.map(|carry| carry.mb(card_gap(cx))))
             .child(meetings)
             .into_any_element()
     }

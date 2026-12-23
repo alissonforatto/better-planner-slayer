@@ -5,8 +5,8 @@ use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    Action, AnyElement, App, BoxShadow, Div, ElementId, FontWeight, Pixels, Role, ScrollHandle, SharedString, Stateful,
-    TestSupportExt as _, Window, div, hsla, point, px, transparent_black,
+    Action, AnyElement, App, Div, ElementId, FontWeight, Pixels, Role, ScrollHandle, SharedString, Stateful, TestSupportExt as _, Window,
+    div, px, transparent_black,
 };
 use planner_core::checks::Severity;
 use planner_core::i18n::tr;
@@ -183,16 +183,8 @@ pub fn panes(panes: Panes, window: &Window, cx: &App) -> AnyElement {
                         .flex_col()
                         .rounded(px(p.panel_radius()))
                         .bg(p.surface)
-                        .when(p.compact(), |v| v.border_1().border_color(p.line_strong))
-                        .when(!p.compact(), |v| {
-                            v.shadow(vec![BoxShadow {
-                                color: hsla(0., 0., 0., if p.dark { 0.4 } else { 0.09 }),
-                                offset: point(px(0.), px(1.)),
-                                blur_radius: px(6.),
-                                spread_radius: px(0.),
-                                inset: false,
-                            }])
-                        })
+                        .border_1()
+                        .border_color(if p.compact() { p.line_strong } else { p.line })
                         .overflow_hidden()
                         .child(
                             div()
@@ -392,35 +384,31 @@ pub fn page_heading(tab: crate::workspace::Tab, summary: impl Into<SharedString>
     let roomy = content_width(window) >= breakpoint::SM;
     let summary = summary.into();
     let p = Palette::of(cx);
+    let marked = !p.compact() && p.style != ThemeChoice::Solarized;
     div()
         .w_full()
         .flex()
         .flex_col()
-        .pt(px(8.))
-        .pb(px(if p.compact() { 6. } else { 18. }))
-        .mb(px(if p.compact() { 8. } else { 16. }))
-        .border_b_1()
-        .border_color(p.line)
+        .pt(px(if p.compact() { 0. } else { 4. }))
+        .mb(px(if p.compact() { 10. } else { 18. }))
         .child(
             div()
                 .flex()
                 .items_center()
-                .gap(px(12.))
-                .when(!p.compact() && p.style != ThemeChoice::Solarized, |v| {
-                    v.child(icon(tab.id(), if roomy { 28. } else { 24. }).text_color(p.accented.fg))
-                })
+                .gap(px(10.))
+                .when(marked, |v| v.child(icon(tab.id(), 22.).text_color(p.accented.fg)))
                 .child(
                     div()
                         .text_size(px(if p.compact() {
-                            21.
+                            20.
                         } else if !roomy {
-                            26.
+                            22.
                         } else if p.style == ThemeChoice::Candy {
-                            36.
+                            30.
                         } else {
-                            32.
+                            26.
                         }))
-                        .line_height(px(40.))
+                        .line_height(px(32.))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(p.fg)
                         .child(p.heading(tab.label())),
@@ -432,41 +420,48 @@ pub fn page_heading(tab: crate::workspace::Tab, summary: impl Into<SharedString>
                 .test_support()
                 .role(Role::Status)
                 .aria_label(summary.clone())
-                .ml(px(if p.compact() || p.style == ThemeChoice::Solarized {
-                    0.
-                } else if roomy {
-                    40.
-                } else {
-                    36.
-                }))
-                .mt(px(4.))
-                .text_size(px(14.))
+                .ml(px(if marked { 32. } else { 0. }))
+                .mt(px(2.))
+                .text_size(px(13.))
                 .line_height(px(20.))
                 .text_color(p.muted)
                 .child(summary),
         )
 }
 
-/// A section heading and optional actions above the editor content.
-pub fn section(title: &'static str, actions: Option<AnyElement>, cx: &App) -> Div {
+/// The box around one thing: a work item, a report, a section of the editor.
+pub fn card(cx: &App) -> Div {
     let p = Palette::of(cx);
     div()
         .w_full()
+        .px(px(if p.compact() { 10. } else { 16. }))
+        .rounded(px(p.panel_radius()))
+        .border_1()
+        .border_color(p.line)
+        .bg(p.surface)
+}
+
+/// The space between two cards.
+pub fn card_gap(cx: &App) -> Pixels {
+    px(if Palette::of(cx).compact() { 6. } else { 10. })
+}
+
+/// Width a card's padding and border take from its content.
+pub const CARD_INSET: f32 = 34.;
+
+/// A section heading and optional actions above the editor content.
+pub fn section(title: &'static str, actions: Option<AnyElement>, cx: &App) -> Div {
+    let p = Palette::of(cx);
+    // Nord marks a section with a rule beside it instead of a box.
+    let frame = if p.style == ThemeChoice::Nord {
+        div().w_full().border_l_2().border_color(p.accent).pl(px(12.))
+    } else {
+        card(cx).py(px(if p.compact() { 8. } else { 14. }))
+    };
+    frame
         .flex()
         .flex_col()
-        .border_t_1()
-        .border_color(p.line)
-        .pt(px(if p.compact() { 8. } else { 20. }))
-        .when(p.framed(), |v| {
-            v.border_1()
-                .rounded(px(p.radius))
-                .p(px(if p.compact() { 8. } else { 14. }))
-                .bg(p.surface)
-        })
         .when(p.style == ThemeChoice::Cyberpunk, |v| v.border_t_2().border_color(p.accent))
-        .when(p.style == ThemeChoice::Nord, |v| {
-            v.border_t_0().border_l_2().border_color(p.accent).pl(px(12.)).pt_0()
-        })
         .child(
             div()
                 .mb(px(8.))
@@ -476,7 +471,7 @@ pub fn section(title: &'static str, actions: Option<AnyElement>, cx: &App) -> Di
                 .gap(px(8.))
                 .child(
                     div()
-                        .text_size(px(17.))
+                        .text_size(px(15.))
                         .line_height(px(24.))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(p.fg)

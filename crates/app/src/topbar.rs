@@ -105,7 +105,7 @@ impl Workspace {
             } else {
                 first.child(div().flex_1()).child(self.render_date(cx)).child(save).child(settings)
             };
-            let second = split.then(|| self.render_date(cx));
+            let second = split.then(|| div().flex().child(self.render_date(cx)));
             div()
                 .w_full()
                 .flex()
@@ -119,7 +119,7 @@ impl Workspace {
         let height = match (one_row, split) {
             (true, _) => 68.,
             (false, false) => 108.,
-            (false, true) => 148.,
+            (false, true) => 154.,
         };
 
         self.title_bar(content, height, window, cx)
@@ -142,7 +142,7 @@ impl Workspace {
         TitleBar::new()
             .h(px(height))
             .pl(px(left))
-            .bg(Palette::of(cx).ground)
+            .bg(Palette::of(cx).surface)
             .on_close_window(move |_, window, cx| {
                 if this.update(cx, |this, cx| this.can_close(window, cx)).unwrap_or(true) {
                     window.remove_window();
@@ -295,7 +295,11 @@ impl Workspace {
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(4.))
+            .gap(px(2.))
+            .p(px(2.))
+            .rounded(px(p.panel_radius()))
+            .border_1()
+            .border_color(p.line)
             .child(previous)
             .child(today)
             .child(next)

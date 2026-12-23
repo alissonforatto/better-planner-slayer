@@ -20,7 +20,9 @@ use crate::fields::{Field, area, line};
 use crate::panels::copy_footer;
 use crate::slack;
 use crate::theme::Palette;
-use crate::widgets::{Kind, Panes, aside_section, badge, button, icon_button, label, page_heading, panes, pressable, text_button};
+use crate::widgets::{
+    Kind, Panes, aside_section, badge, button, card, card_gap, icon_button, label, page_heading, panes, pressable, text_button,
+};
 use crate::workspace::{Tab, Workspace};
 
 mod row;
@@ -272,8 +274,7 @@ impl TodoView {
         let bar_name = planner_core::trf!("Itens feitos: {} de {}", "Completed items: {} of {}", progress.done, progress.total);
         let items: Vec<_> = plan
             .titled()
-            .enumerate()
-            .filter_map(|(at, (index, entry))| self.render_item(index, entry, at == 0, cx))
+            .filter_map(|(index, entry)| self.render_item(index, entry, cx))
             .collect();
         main.child(
             div()
@@ -283,7 +284,7 @@ impl TodoView {
                 .aria_label(SharedString::from(bar_name))
                 .w_full()
                 .h(px(6.))
-                .mb(px(8.))
+                .mb(px(16.))
                 .rounded_full()
                 .overflow_hidden()
                 .bg(p.hover)

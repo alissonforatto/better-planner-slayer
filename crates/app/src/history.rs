@@ -10,7 +10,9 @@ use planner_core::repo::{Context as RepoContext, MemoryNote};
 use planner_core::trf;
 
 use crate::theme::{MONO, Palette};
-use crate::widgets::{Kind, Panes, aside_section, badge, notice, page_heading, panes, quality_badge, skeleton, text_button};
+use crate::widgets::{
+    Kind, Panes, aside_section, badge, card, card_gap, notice, page_heading, panes, quality_badge, skeleton, text_button,
+};
 use crate::workspace::{Tab, Workspace};
 
 pub struct HistoryView {
@@ -147,16 +149,15 @@ impl Render for HistoryView {
         let reviews = context.reviews.iter().rev().enumerate().map(|(i, review)| {
             let date = review.date.to_string();
             let name = SharedString::from(trf!("Avaliação de {date}", "Review for {date}"));
-            div()
+            card(cx)
                 .id(("review-day", i))
                 .test_support()
                 .role(Role::ListItem)
                 .aria_label(name)
-                .w_full()
                 .flex()
                 .gap(px(12.))
                 .py(px(12.))
-                .when(i > 0, |this| this.border_t_1().border_color(p.line))
+                .mb(card_gap(cx))
                 .text_size(px(13.))
                 .child(
                     div()
@@ -212,7 +213,7 @@ impl Render for HistoryView {
             .child(
                 div()
                     .w_full()
-                    .mb(px(4.))
+                    .mb(px(8.))
                     .flex()
                     .flex_wrap()
                     .items_center()

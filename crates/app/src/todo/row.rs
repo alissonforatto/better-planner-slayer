@@ -2,7 +2,7 @@ use super::*;
 use planner_core::i18n::tr;
 
 impl TodoView {
-    pub(super) fn render_item(&self, index: usize, entry: &Entry, first: bool, cx: &mut Context<Self>) -> Option<AnyElement> {
+    pub(super) fn render_item(&self, index: usize, entry: &Entry, cx: &mut Context<Self>) -> Option<AnyElement> {
         let p = Palette::of(cx);
         let row = self.rows.get(&entry.id)?;
         let (id, key) = (entry.id, entry.id.as_u64());
@@ -179,18 +179,9 @@ impl TodoView {
             );
 
         Some(
-            div()
-                .w_full()
+            card(cx)
                 .pb(px(16.))
-                .when(!first && !p.framed(), |this| this.border_t_1().border_color(p.line))
-                .when(p.framed(), |v| {
-                    v.mb(px(10.))
-                        .px(px(10.))
-                        .bg(p.surface)
-                        .rounded(px(p.radius))
-                        .border_1()
-                        .border_color(p.line)
-                })
+                .mb(card_gap(cx))
                 .child(head)
                 .child(
                     div()
