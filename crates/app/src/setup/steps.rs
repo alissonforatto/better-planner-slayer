@@ -32,10 +32,10 @@ impl SetupView {
             .gap(px(12.))
             .px(px(12.))
             .py(px(8.))
-            .rounded(px(12.))
+            .rounded(px(p.panel_radius()))
             .border_color(if on { p.accent } else { p.line })
             .border_1()
-            .when(on, |this| this.bg(p.accented.soft))
+            .bg(if on { p.accented.soft } else { p.surface })
             .when(disabled, |this| this.opacity(0.55).cursor_default().tab_stop(false))
             .when(!disabled, |this| {
                 this.hover(|style| style.border_color(p.accent))
@@ -72,8 +72,8 @@ impl SetupView {
                         .mb(px(4.))
                         .flex()
                         .gap(px(6.))
-                        .text_size(px(12.))
-                        .child(div().font_weight(FontWeight::MEDIUM).text_color(p.muted).child(name))
+                        .text_size(px(13.))
+                        .child(div().font_weight(FontWeight::SEMIBOLD).child(name))
                         .children(hint.map(|hint| div().text_color(p.subtle).child(hint))),
                 )
                 .child(
@@ -87,8 +87,9 @@ impl SetupView {
         let note = |text: &'static str| {
             div()
                 .w_full()
-                .text_size(px(13.))
-                .line_height(px(20.))
+                .mt(px(6.))
+                .text_size(px(12.))
+                .line_height(px(18.))
                 .text_color(p.muted)
                 .child(text)
         };
@@ -100,7 +101,13 @@ impl SetupView {
             .items_center()
             .flex_wrap()
             .gap(px(8.))
-            .child(div().text_size(px(12.)).text_color(p.muted).child(tr("Idioma", "Language")))
+            .child(
+                div()
+                    .text_size(px(13.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(tr("Idioma", "Language")),
+            )
+            .when(self.standard, |view| view.child(div().flex_1()))
             .children(
                 [
                     ("language-pt", "Português (Brasil)", Language::Pt),
@@ -121,17 +128,23 @@ impl SetupView {
                     .on_click(cx.listener(move |this, _, window, cx| this.change_language(selected, window, cx)))
                 }),
             );
-        div()
-            .w_full()
-            .flex()
-            .flex_col()
-            .gap(px(16.))
-            .child(languages)
-            .child(field(tr("Nome ou ID do Slack", "Name or Slack ID"), None, "setup-user", &self.user))
-            .child(field(tr("Pasta local do repositório de avaliações", "Local review repository folder"), Some(tr("Opcional", "Optional")), "setup-repo", &self.repo))
-            .child(note(tr("Para ver seu histórico e coaching, indique a pasta que contém portfolio.json. Sem ela, você ainda pode planejar e usar IA com critérios gerais.", "To see your history and coaching, select the folder containing portfolio.json. Without it, you can still plan and use AI with general criteria.")))
-            .child(note(tr("Seus planos ficam neste computador. Alterar o nome não separa os arquivos por pessoa.", "Your plans stay on this computer. Changing the name does not create separate files for each person.")))
-            .when(!self.standard, |view| view.child(self.task_schedule.clone()).child(self.schedule.clone()))
+        let name = field(tr("Nome ou ID do Slack", "Name or Slack ID"), None, "setup-user", &self.user).child(note(tr(
+            "Seus planos ficam neste computador. Alterar o nome não separa os arquivos por pessoa.",
+            "Your plans stay on this computer. Changing the name does not create separate files for each person.",
+        )));
+        let repo = field(tr("Pasta local do repositório de avaliações", "Local review repository folder"), Some(tr("Opcional", "Optional")), "setup-repo", &self.repo)
+            .child(note(tr("Para ver seu histórico e coaching, indique a pasta que contém portfolio.json. Sem ela, você ainda pode planejar e usar IA com critérios gerais.", "To see your history and coaching, select the folder containing portfolio.json. Without it, you can still plan and use AI with general criteria.")));
+        let fields = div().w_full().flex().flex_col().gap(px(18.)).child(name).child(repo);
+        let view = div().w_full().flex().flex_col().gap(px(if self.standard { 10. } else { 16. }));
+        if self.standard {
+            return view
+                .child(card(cx).py(px(12.)).child(languages))
+                .child(card(cx).py(px(16.)).child(fields));
+        }
+        view.child(languages)
+            .child(fields)
+            .child(self.task_schedule.clone())
+            .child(self.schedule.clone())
     }
 
     pub(super) fn assistant(&self, cx: &mut Context<Self>) -> Div {
@@ -265,7 +278,8 @@ impl SetupView {
             "Connection verified with {}.",
             self.provider.label()
         ));
-        div()
+        let frame = if self.standard { card(cx).py(px(14.)) } else { div() };
+        frame
             .flex()
             .flex_col()
             .gap(px(12.))
