@@ -131,7 +131,7 @@ impl SetupView {
             .child(field(tr("Pasta local do repositório de avaliações", "Local review repository folder"), Some(tr("Opcional", "Optional")), "setup-repo", &self.repo))
             .child(note(tr("Para ver seu histórico e coaching, indique a pasta que contém portfolio.json. Sem ela, você ainda pode planejar e usar IA com critérios gerais.", "To see your history and coaching, select the folder containing portfolio.json. Without it, you can still plan and use AI with general criteria.")))
             .child(note(tr("Seus planos ficam neste computador. Alterar o nome não separa os arquivos por pessoa.", "Your plans stay on this computer. Changing the name does not create separate files for each person.")))
-            .child(self.task_schedule.clone()).child(self.schedule.clone())
+            .when(!self.standard, |view| view.child(self.task_schedule.clone()).child(self.schedule.clone()))
     }
 
     pub(super) fn assistant(&self, cx: &mut Context<Self>) -> Div {
@@ -254,13 +254,21 @@ impl SetupView {
                 "You can enable AI in settings at any time.",
             )));
         }
+        summary.child(self.connection_test(cx))
+    }
+
+    pub(super) fn connection_test(&self, cx: &mut Context<Self>) -> Div {
+        let p = Palette::of(cx);
         let testing = self.busy == Some(Busy::Test);
         let confirmed = SharedString::from(trf!(
             "Conexão confirmada com {}.",
             "Connection verified with {}.",
             self.provider.label()
         ));
-        summary
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(12.))
             .child(div().text_size(px(13.)).line_height(px(20.)).text_color(p.muted).child(tr(
                 "O teste envia uma solicitação curta sem dados do seu plano. Você também pode salvar sem testar.",
                 "The test sends a short request without any plan data. You can also save without testing.",

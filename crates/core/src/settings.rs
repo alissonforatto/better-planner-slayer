@@ -43,6 +43,22 @@ pub enum ThemeChoice {
     System,
     Light,
     Dark,
+    Dracula,
+    Nord,
+    Cyberpunk,
+    Matrix,
+    Solarized,
+    Candy,
+    Blueprint,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Sidebar {
+    #[default]
+    Theme,
+    Left,
+    Right,
 }
 
 /// Facts only this app keeps, in its own file so the web app's formats stay untouched.
@@ -50,6 +66,7 @@ pub enum ThemeChoice {
 #[serde(default)]
 pub struct AppState {
     pub theme: ThemeChoice,
+    pub sidebar: Sidebar,
     /// The last day whose plan was copied for Slack. Reminders stop once it is today.
     pub copied_on: Option<Date>,
 }

@@ -1,4 +1,4 @@
-//! The bar across the top (brand, tabs, date, countdown, save state) and the warning strips under it.
+//! The bar across the top (brand, tabs, date, save state) and the warning strips under it.
 
 use gpui_kit::component::Disableable as _;
 use gpui_kit::component::TitleBar;
@@ -10,7 +10,7 @@ use gpui_kit::{
     AnyElement, Context, Decorations, Div, FocusHandle, FontWeight, KeyDownEvent, Role, SharedString, Stateful, TestSupportExt as _,
     Window, div, img, px,
 };
-use planner_core::clock::{DeadlineState, fmt_day_long, fmt_day_short};
+use planner_core::clock::{fmt_day_long, fmt_day_short};
 use planner_core::i18n::tr;
 use planner_core::settings::ThemeChoice;
 use planner_core::trf;
@@ -18,7 +18,7 @@ use planner_core::trf;
 use crate::document::SaveState;
 use crate::keys::{GoToday, NextDay, OpenSettings, PreviousDay, SaveNow, TabHistory, TabPlan, TabReview, TabTodo};
 use crate::theme::{Palette, Tone};
-use crate::widgets::{Kind, breakpoint, columns, icon, icon_button, label, pressable, text_button, with_shortcut};
+use crate::widgets::{Kind, breakpoint, columns, icon, label, pressable, text_button, with_shortcut};
 use crate::workspace::{Tab, Workspace};
 
 /// Width of the minimize, maximize and close buttons the app draws on Linux.
@@ -48,12 +48,30 @@ const TABS: [Tab; 4] = [Tab::Plan, Tab::Todo, Tab::Review, Tab::History];
 
 impl Workspace {
     pub fn render_top_bar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        if let Some(view) = self.settings_page(cx) {
+            let header = div()
+                .w_full()
+                .h_full()
+                .flex()
+                .items_center()
+                .gap(px(16.))
+                .child(
+                    text_button("settings-back", Some("chevron-left"), tr("Voltar", "Back"), Kind::Ghost, cx)
+                        .on_click(move |_, _, cx| view.update(cx, |view, cx| view.close(cx))),
+                )
+                .child(
+                    div()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_size(px(16.))
+                        .child(tr("Configurações", "Settings")),
+                );
+            return self.title_bar(header, 56., window, cx);
+        }
         let width = crate::widgets::content_width(window);
         let spacious = width >= breakpoint::XXL;
         // The wordmark gives way to the tabs just above the two-column breakpoint.
         let wordmark = !(breakpoint::LG..breakpoint::XL).contains(&width);
         let one_row = width >= breakpoint::LG;
-        let tabs_below = !one_row;
         let split = width < breakpoint::MD;
 
         let brand = div()
@@ -64,8 +82,6 @@ impl Workspace {
             .child(img("images/reaper.webp").size(px(if one_row { 52. } else { 44. })))
             .when(wordmark, |this| this.child(wordmark_text(cx)));
         let tabs = self.render_tabs(spacious, cx);
-        let date = self.render_date(cx);
-        let deadline = self.render_deadline(cx);
         let save = self.render_save_state(cx);
         let settings = self.render_settings(window, cx);
 
@@ -79,8 +95,7 @@ impl Workspace {
                 .child(brand)
                 .child(tabs)
                 .child(div().flex_1())
-                .child(date)
-                .children(deadline)
+                .child(self.render_date(cx))
                 .child(save)
                 .child(settings)
         } else {
@@ -88,26 +103,9 @@ impl Workspace {
             let first = if split {
                 first.child(div().flex_1()).child(save).child(settings)
             } else {
-                first
-                    .child(div().flex_1())
-                    .child(date)
-                    .children(deadline)
-                    .child(save)
-                    .child(settings)
+                first.child(div().flex_1()).child(self.render_date(cx)).child(save).child(settings)
             };
-            let second = split.then(|| {
-                let date = self.render_date(cx);
-                let deadline = self.render_deadline(cx);
-                div()
-                    .w_full()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(8.))
-                    .child(date)
-                    .children(deadline)
-            });
-            debug_assert!(tabs_below);
+            let second = split.then(|| self.render_date(cx));
             div()
                 .w_full()
                 .flex()
@@ -124,6 +122,10 @@ impl Workspace {
             (false, true) => 148.,
         };
 
+        self.title_bar(content, height, window, cx)
+    }
+
+    fn title_bar(&self, content: Div, height: f32, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         // In line with the centered columns below. The window's own buttons sit left on a Mac and right elsewhere.
         let margin = columns(window).margin;
         let (left, right) = if cfg!(target_os = "macos") {
@@ -173,11 +175,16 @@ impl Workspace {
                 .items_center()
                 .h(px(40.))
                 .px(px(if spacious { 10. } else { 6. }))
-                .rounded(px(8.))
+                .rounded(px(if p.style == ThemeChoice::Candy { 20. } else { p.radius }))
                 .text_size(px(13.))
                 .font_weight(FontWeight::SEMIBOLD)
                 .whitespace_nowrap()
-                .when(on, |this| this.bg(p.accented.soft).text_color(p.accented.fg))
+                .when(on, |this| match p.style {
+                    ThemeChoice::Solarized | ThemeChoice::Nord => this.border_b_2().border_color(p.accent).text_color(p.accent),
+                    ThemeChoice::Matrix | ThemeChoice::Cyberpunk | ThemeChoice::Candy => this.bg(p.accent).text_color(p.accent_fg),
+                    ThemeChoice::Blueprint => this.border_color(p.accent).text_color(p.accent),
+                    _ => this.bg(p.accented.soft).text_color(p.accented.fg),
+                })
                 .when(!on, |this| {
                     this.text_color(p.muted).hover(|style| style.bg(p.hover).text_color(p.fg))
                 })
@@ -295,56 +302,6 @@ impl Workspace {
             .child(picker)
     }
 
-    fn render_deadline(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        if !self.is_today(cx) {
-            return None;
-        }
-        let p = Palette::of(cx);
-        let state = DeadlineState::at(self.clock.time());
-        let (tone, text): (Tone, SharedString) = if self.copied_today() {
-            (p.ok, tr("Plano copiado", "Plan copied").into())
-        } else {
-            let tone = match state {
-                DeadlineState::Ahead { .. } => p.neutral,
-                DeadlineState::Close { .. } => p.warn,
-                DeadlineState::Late { .. } => p.danger,
-            };
-            (tone, state.label().into())
-        };
-        let glyph = if self.copied_today() { "check" } else { "clock" };
-        Some(
-            div()
-                .id("deadline")
-                .test_support()
-                .role(Role::Status)
-                .aria_label(text.clone())
-                .flex()
-                .flex_none()
-                .items_center()
-                .gap(px(6.))
-                .h(px(28.))
-                .px(px(10.))
-                .rounded_full()
-                .border_1()
-                .border_color(tone.line)
-                .bg(tone.soft)
-                .text_color(tone.fg)
-                .text_size(px(13.))
-                .font_weight(FontWeight::MEDIUM)
-                .whitespace_nowrap()
-                .tooltip(move |window, cx| {
-                    gpui_kit::component::tooltip::Tooltip::new(tr(
-                        "Prazo do plano no Slack: 10:00 (horário de Brasília)",
-                        "Slack plan deadline: 10:00 a.m. Brasília time",
-                    ))
-                    .build(window, cx)
-                })
-                .child(icon(glyph, 14.))
-                .child(text)
-                .into_any_element(),
-        )
-    }
-
     fn render_save_state(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = Palette::of(cx);
         let (text, failed) = self.save_state_label(cx);
@@ -376,34 +333,21 @@ impl Workspace {
     }
 
     fn render_settings(&mut self, _: &mut Window, cx: &mut Context<Self>) -> Div {
-        let (glyph, name) = match self.app_state.theme {
-            ThemeChoice::System => ("half-circle", tr("Tema: do sistema", "Theme: system")),
-            ThemeChoice::Light => ("sun", tr("Tema: claro", "Theme: light")),
-            ThemeChoice::Dark => ("moon", tr("Tema: escuro", "Theme: dark")),
-        };
         let busy = self.draft.busy || self.grade.busy || self.grade.improving;
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .when(self.settings_error.is_none(), |this| {
-                this.child(
-                    with_shortcut(
-                        crate::widgets::button("settings", tr("Configurações", "Settings"), Kind::Ghost, cx)
-                            .w(px(28.))
-                            .px(px(0.))
-                            .child(icon("settings", 16.)),
-                        tr("Configurações", "Settings"),
-                        &OpenSettings,
-                    )
-                    .disabled(busy)
-                    .on_click(cx.listener(|this, _, window, cx| this.open_setup(window, cx))),
+        div().flex().flex_none().items_center().when(self.settings_error.is_none(), |this| {
+            this.child(
+                with_shortcut(
+                    crate::widgets::button("settings", tr("Configurações", "Settings"), Kind::Ghost, cx)
+                        .w(px(28.))
+                        .px(px(0.))
+                        .child(icon("settings", 16.)),
+                    tr("Configurações", "Settings"),
+                    &OpenSettings,
                 )
-            })
-            .child(
-                icon_button("theme", glyph, name, Kind::Ghost, cx)
-                    .on_click(cx.listener(|this, _, window, cx| this.cycle_theme(window, cx))),
+                .disabled(busy)
+                .on_click(cx.listener(|this, _, window, cx| this.open_setup(window, cx))),
             )
+        })
     }
 
     pub fn render_strips(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {

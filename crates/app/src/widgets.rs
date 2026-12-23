@@ -11,6 +11,7 @@ use gpui_kit::{
 use planner_core::checks::Severity;
 use planner_core::i18n::tr;
 use planner_core::repo::Quality;
+use planner_core::settings::ThemeChoice;
 
 use crate::theme::{Palette, Tone};
 
@@ -87,7 +88,7 @@ pub fn panes(panes: Panes, window: &Window, cx: &App) -> AnyElement {
         div()
             .w_full()
             .flex_none()
-            .py(px(16.))
+            .py(px(if p.compact() { 9. } else { 16. }))
             .when(i > 0, |this| this.border_t_1().border_color(p.line))
             .child(section)
     });
@@ -143,6 +144,7 @@ pub fn panes(panes: Panes, window: &Window, cx: &App) -> AnyElement {
     div()
         .size_full()
         .flex()
+        .when(p.left_panel(), |v| v.flex_row_reverse())
         .child(
             div()
                 .relative()
@@ -155,54 +157,71 @@ pub fn panes(panes: Panes, window: &Window, cx: &App) -> AnyElement {
                         .size_full()
                         .overflow_y_scroll()
                         .track_scroll(panes.scroll)
-                        .child(div().w_full().pl(px(at.margin + 12.)).pr(px(20.)).py(px(20.)).child(panes.main)),
+                        .child(
+                            div()
+                                .w_full()
+                                .pl(px(if p.left_panel() { 20. } else { at.margin + 12. }))
+                                .pr(px(if p.left_panel() { at.margin + 12. } else { 20. }))
+                                .py(px(20.))
+                                .child(panes.main),
+                        ),
                 )
                 .vertical_scrollbar(panes.scroll),
         )
         .child(
-            div().flex_none().h_full().w(px(right)).py(px(20.)).pr(px(12. + at.margin)).child(
-                div()
-                    .size_full()
-                    .flex()
-                    .flex_col()
-                    .rounded(px(16.))
-                    .bg(p.surface)
-                    .shadow(vec![BoxShadow {
-                        color: hsla(0., 0., 0., if p.dark { 0.4 } else { 0.09 }),
-                        offset: point(px(0.), px(1.)),
-                        blur_radius: px(6.),
-                        spread_radius: px(0.),
-                        inset: false,
-                    }])
-                    .overflow_hidden()
-                    .child(
-                        div()
-                            .relative()
-                            .flex_1()
-                            .min_h_0()
-                            .child(
-                                div()
-                                    .id("aside-scroll")
-                                    .size_full()
-                                    .overflow_y_scroll()
-                                    .track_scroll(panes.aside_scroll)
-                                    .child(summary),
-                            )
-                            .vertical_scrollbar(panes.aside_scroll),
-                    )
-                    .when_some(panes.footer, |this, footer| {
-                        this.child(
+            div()
+                .flex_none()
+                .h_full()
+                .w(px(right))
+                .py(px(if p.compact() { 8. } else { 20. }))
+                .when(p.left_panel(), |v| v.pl(px(12. + at.margin)))
+                .when(!p.left_panel(), |v| v.pr(px(12. + at.margin)))
+                .child(
+                    div()
+                        .size_full()
+                        .flex()
+                        .flex_col()
+                        .rounded(px(p.panel_radius()))
+                        .bg(p.surface)
+                        .when(p.compact(), |v| v.border_1().border_color(p.line_strong))
+                        .when(!p.compact(), |v| {
+                            v.shadow(vec![BoxShadow {
+                                color: hsla(0., 0., 0., if p.dark { 0.4 } else { 0.09 }),
+                                offset: point(px(0.), px(1.)),
+                                blur_radius: px(6.),
+                                spread_radius: px(0.),
+                                inset: false,
+                            }])
+                        })
+                        .overflow_hidden()
+                        .child(
                             div()
-                                .flex_none()
-                                .w_full()
-                                .px(px(20.))
-                                .py(px(12.))
-                                .border_t_1()
-                                .border_color(p.line)
-                                .child(footer),
+                                .relative()
+                                .flex_1()
+                                .min_h_0()
+                                .child(
+                                    div()
+                                        .id("aside-scroll")
+                                        .size_full()
+                                        .overflow_y_scroll()
+                                        .track_scroll(panes.aside_scroll)
+                                        .child(summary),
+                                )
+                                .vertical_scrollbar(panes.aside_scroll),
                         )
-                    }),
-            ),
+                        .when_some(panes.footer, |this, footer| {
+                            this.child(
+                                div()
+                                    .flex_none()
+                                    .w_full()
+                                    .px(px(20.))
+                                    .py(px(12.))
+                                    .border_t_1()
+                                    .border_color(p.line)
+                                    .child(footer),
+                            )
+                        }),
+                ),
         )
         .into_any_element()
 }
@@ -296,7 +315,7 @@ pub fn pressable(id: impl Into<ElementId>, name: impl Into<SharedString>, cx: &A
         .aria_label(name.into())
         .tab_index(0)
         .cursor_pointer()
-        .rounded(px(6.))
+        .rounded(px(p.radius))
         .border_2()
         .border_color(transparent_black())
         .focus_visible(move |style| style.border_color(p.focus))
@@ -360,7 +379,7 @@ pub fn number_chip(number: usize, cx: &App) -> Div {
         .items_center()
         .justify_center()
         .size(px(24.))
-        .rounded(px(6.))
+        .rounded(px(p.radius))
         .bg(p.accented.soft)
         .text_color(p.accented.fg)
         .font_family(crate::theme::MONO)
@@ -378,8 +397,8 @@ pub fn page_heading(tab: crate::workspace::Tab, summary: impl Into<SharedString>
         .flex()
         .flex_col()
         .pt(px(8.))
-        .pb(px(18.))
-        .mb(px(16.))
+        .pb(px(if p.compact() { 6. } else { 18. }))
+        .mb(px(if p.compact() { 8. } else { 16. }))
         .border_b_1()
         .border_color(p.line)
         .child(
@@ -387,14 +406,24 @@ pub fn page_heading(tab: crate::workspace::Tab, summary: impl Into<SharedString>
                 .flex()
                 .items_center()
                 .gap(px(12.))
-                .child(icon(tab.id(), if roomy { 28. } else { 24. }).text_color(p.accented.fg))
+                .when(!p.compact() && p.style != ThemeChoice::Solarized, |v| {
+                    v.child(icon(tab.id(), if roomy { 28. } else { 24. }).text_color(p.accented.fg))
+                })
                 .child(
                     div()
-                        .text_size(px(if roomy { 32. } else { 26. }))
+                        .text_size(px(if p.compact() {
+                            21.
+                        } else if !roomy {
+                            26.
+                        } else if p.style == ThemeChoice::Candy {
+                            36.
+                        } else {
+                            32.
+                        }))
                         .line_height(px(40.))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(p.fg)
-                        .child(tab.label()),
+                        .child(p.heading(tab.label())),
                 ),
         )
         .child(
@@ -403,7 +432,13 @@ pub fn page_heading(tab: crate::workspace::Tab, summary: impl Into<SharedString>
                 .test_support()
                 .role(Role::Status)
                 .aria_label(summary.clone())
-                .ml(px(if roomy { 40. } else { 36. }))
+                .ml(px(if p.compact() || p.style == ThemeChoice::Solarized {
+                    0.
+                } else if roomy {
+                    40.
+                } else {
+                    36.
+                }))
                 .mt(px(4.))
                 .text_size(px(14.))
                 .line_height(px(20.))
@@ -421,7 +456,17 @@ pub fn section(title: &'static str, actions: Option<AnyElement>, cx: &App) -> Di
         .flex_col()
         .border_t_1()
         .border_color(p.line)
-        .pt(px(20.))
+        .pt(px(if p.compact() { 8. } else { 20. }))
+        .when(p.framed(), |v| {
+            v.border_1()
+                .rounded(px(p.radius))
+                .p(px(if p.compact() { 8. } else { 14. }))
+                .bg(p.surface)
+        })
+        .when(p.style == ThemeChoice::Cyberpunk, |v| v.border_t_2().border_color(p.accent))
+        .when(p.style == ThemeChoice::Nord, |v| {
+            v.border_t_0().border_l_2().border_color(p.accent).pl(px(12.)).pt_0()
+        })
         .child(
             div()
                 .mb(px(8.))
@@ -435,7 +480,7 @@ pub fn section(title: &'static str, actions: Option<AnyElement>, cx: &App) -> Di
                         .line_height(px(24.))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(p.fg)
-                        .child(title),
+                        .child(p.heading(title)),
                 )
                 .children(actions),
         )

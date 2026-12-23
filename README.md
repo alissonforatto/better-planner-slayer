@@ -52,7 +52,7 @@ To start the app at login, add it to your desktop's startup applications or Mac 
 
 ## Recurring tasks and meetings
 
-In **Planning** or **Settings**, open **Recurring tasks** or **Recurring meetings**.
+In **Planning** or **Settings → Routine**, open **Recurring tasks** or **Recurring meetings**.
 Select **Add recurrence**, enter a name and duration in minutes, then choose a schedule.
 
 - **Weekly** repeats on the selected weekdays. The default Daily meeting lasts 30 minutes on weekdays.
@@ -72,6 +72,14 @@ validation, time estimates and dependencies. It cannot confirm Slack submission,
 With an assistant configured, **Improve plan with AI** sends the plan and review context to your selected provider.
 Preview the suggestions, then choose **Apply changes** or **Discard**. **Undo changes** reverses the edits
 until you edit the plan again. Task order, links, estimates, meetings, checklists and review status stay intact.
+
+## Settings
+
+Open **Settings** with the gear or press **Ctrl+,** (**Cmd+,** on macOS). Use **Profile** to change
+your language, name or review folder. Save profile and AI edits with **Save settings**. Recurring tasks
+and meetings have separate save buttons in **Routine**. Choose a theme and sidebar position in
+**Appearance**. Language and appearance changes take effect immediately. **Back** or **Esc** returns
+to the previous tab and discards unsaved edits.
 
 ## Shortcuts
 
@@ -99,7 +107,7 @@ PLANNERSLAYER reloads it or asks which version to keep when you have unsaved edi
 | File in the plans folder | Contents |
 | --- | --- |
 | `.plannerslayer.json` | Settings shared with the web app |
-| `.plannerslayer-native.json` | Theme and the last date copied |
+| `.plannerslayer-native.json` | Theme, sidebar position and the last date copied |
 | `.plannerslayer-language` | Desktop language preference |
 | `.plannerslayer-meetings.json` and `.plannerslayer-tasks.json` | Recurring schedules |
 

@@ -2,18 +2,19 @@
 notifications
 at 2026-03-10 09:20:00
 plan 2026-03-10 strong
-expect faltam\s40\smin => id:deadline
+gone id:deadline
+expect Faltam\s40\smin => id:deadline-block
 title ^PLANNERSLAYER · faltam 40 min
 screenshot 13-0920.png
 at 2026-03-10 09:50:00
 restart
-expect faltam\s10\smin => id:deadline
+expect Faltam\s10\smin => id:deadline-block
 expect Poste\so\sque\sestá\spronto => id:deadline-block
 notified PLANNERSLAYER \| PLANNERSLAYER \| Faltam 10 min para as 10:00
 screenshot 13-0950.png
 at 2026-03-10 10:20:00
 restart
-expect 10:00\spassou\shá\s20\smin => id:deadline
+expect Passou\sdas\s10:00\shá\s20\smin => id:deadline-block
 expect Um\splano\satrasado => id:deadline-block
 title ^PLANNERSLAYER · 10:00 passou há 20 min
 notified Passou das 10:00
@@ -25,5 +26,5 @@ expect Planejamento => id:tab-plan
 expect "selected":true => id:tab-plan
 # Copying ends both.
 key secondary-enter
-expect Plano\scopiado => id:deadline
+expect Plano\scopiado => id:deadline-block
 title ^PLANNERSLAYER\s*$

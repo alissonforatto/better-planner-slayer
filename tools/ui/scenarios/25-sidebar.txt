@@ -1,0 +1,29 @@
+size 1440x960
+click id:settings
+click id:settings-appearance
+click id:sidebar-left
+click id:theme-light
+file .plannerslayer-native.json "sidebar":\s*"left"
+key escape
+wait 300
+screenshot left-light.png
+restart
+wait 300
+screenshot left-restart.png
+key secondary-,
+click id:settings-appearance
+click id:sidebar-right
+click id:theme-matrix
+file .plannerslayer-native.json "sidebar":\s*"right"
+key escape
+wait 300
+screenshot right-matrix.png
+click id:settings
+click id:settings-appearance
+click id:sidebar-theme
+file .plannerslayer-native.json "sidebar":\s*"theme"
+wait 300
+screenshot position.png
+key escape
+wait 300
+screenshot default-matrix.png

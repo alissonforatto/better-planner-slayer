@@ -3,7 +3,9 @@ plan 2026-03-10 strong
 expect Planejamento => id:tab-plan
 key secondary-,
 click id:language-en
-expect Settings => role:dialog
+expect Settings => id:settings-page
+click id:settings-appearance
+expect Light => id:theme-light
 key escape
 expect Planning => id:tab-plan
 restart
@@ -12,7 +14,7 @@ key secondary-enter
 clip text/html ABC-123: exportar relatório.*Meetings
 key secondary-,
 click id:language-pt
-expect Configurações => role:dialog
+expect Configurações => id:settings-page
 key escape
 expect Planejamento => id:tab-plan
 key secondary-enter
