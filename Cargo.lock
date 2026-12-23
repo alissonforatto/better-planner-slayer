@@ -5486,7 +5486,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "planner-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "jiff 0.2.46",
  "regex",
@@ -5500,7 +5500,7 @@ dependencies = [
 
 [[package]]
 name = "plannerslayer"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "gpui-kit",
@@ -6233,7 +6233,7 @@ dependencies = [
 
 [[package]]
 name = "rich-clipboard"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "arboard",

@@ -16,10 +16,10 @@ Choose the file for your computer under **Assets**. You don't need Rust or Node.
 | Mac with an Intel processor | `-macos-x86_64.dmg` |
 
 **Linux.** Open a terminal in the download folder and install the package with APT.
-For [v0.2.0](https://github.com/alissonforatto/better-planner-slayer/releases/tag/v0.2.0), run
+For [v0.3.0](https://github.com/alissonforatto/better-planner-slayer/releases/tag/v0.3.0), run
 
 ```sh
-sudo apt install ./plannerslayer-0.2.0-linux-amd64.deb
+sudo apt install ./plannerslayer-0.3.0-linux-amd64.deb
 ```
 
 The Linux package is built on Ubuntu 24.04 and requires glibc 2.39 or later.
