@@ -16,7 +16,7 @@ use planner_core::store::Store;
 use crate::fields::{Field, line};
 use crate::keys::Dismiss;
 use crate::theme::{MONO, Palette};
-use crate::widgets::{Kind, icon_button, notice, pressable, text_button};
+use crate::widgets::{Kind, card, icon, icon_button, notice, pressable, text_button};
 
 mod steps;
 
@@ -148,41 +148,52 @@ impl SetupView {
                 "Escolha um estilo. A mudança é salva neste computador na hora.",
                 "Choose a style. Changes are saved immediately on this computer.",
             )));
-        view = view
-            .child(div().font_weight(FontWeight::SEMIBOLD).child(tr("Painel lateral", "Sidebar")))
-            .child(
-                div().flex().gap(px(6.)).children(
-                    [
-                        (Sidebar::Theme, tr("Do tema", "Theme default"), "sidebar-theme"),
-                        (Sidebar::Left, tr("Esquerda", "Left"), "sidebar-left"),
-                        (Sidebar::Right, tr("Direita", "Right"), "sidebar-right"),
-                    ]
-                    .into_iter()
-                    .map(|(side, label, id)| {
-                        text_button(
-                            id,
-                            None,
-                            label,
-                            if side == p.sidebar { Kind::Selected } else { Kind::Secondary },
-                            cx,
-                        )
-                        .flex_1()
-                        .px(px(4.))
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            cx.emit(SetupEvent::Theme(this.theme, side));
-                            cx.notify();
-                        }))
-                    }),
+        view = view.child(
+            card(cx)
+                .py(px(12.))
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .justify_between()
+                .gap(px(8.))
+                .child(
+                    div()
+                        .text_size(px(13.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(tr("Painel lateral", "Sidebar")),
+                )
+                .child(
+                    div().flex().gap(px(6.)).children(
+                        [
+                            (Sidebar::Theme, tr("Do tema", "Theme default"), "sidebar-theme"),
+                            (Sidebar::Left, tr("Esquerda", "Left"), "sidebar-left"),
+                            (Sidebar::Right, tr("Direita", "Right"), "sidebar-right"),
+                        ]
+                        .into_iter()
+                        .map(|(side, label, id)| {
+                            text_button(
+                                id,
+                                None,
+                                label,
+                                if side == p.sidebar { Kind::Selected } else { Kind::Secondary },
+                                cx,
+                            )
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                cx.emit(SetupEvent::Theme(this.theme, side));
+                                cx.notify();
+                            }))
+                        }),
+                    ),
                 ),
-            );
+        );
         for (heading, choices) in [
             (tr("Básicos", "Basics"), &crate::theme::THEMES[..3]),
             (tr("Estilos", "Styles"), &crate::theme::THEMES[3..]),
         ] {
-            view = view.child(div().font_weight(FontWeight::SEMIBOLD).child(heading));
+            view = view.child(div().mt(px(8.)).text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).child(heading));
             let columns = if crate::widgets::content_width(window) < 580. { 2 } else { 3 };
             for group in choices.chunks(columns) {
-                let mut row = div().flex().gap(px(8.));
+                let mut row = div().flex().gap(px(10.));
                 for &(choice, title, id) in group {
                     let title = match choice {
                         ThemeChoice::System => tr("Sistema", "System"),
@@ -193,36 +204,16 @@ impl SetupView {
                     let mut sample = crate::theme::palette(choice, window.appearance());
                     sample.sidebar = p.sidebar;
                     let selected = choice == self.theme;
-                    let preview = div()
-                        .h(px(44.))
-                        .flex()
-                        .p(px(5.))
-                        .gap(px(5.))
-                        .bg(sample.ground)
-                        .when(sample.left_panel(), |v| v.flex_row_reverse())
-                        .child(
-                            div()
-                                .flex_1()
-                                .flex()
-                                .flex_col()
-                                .gap(px(4.))
-                                .child(div().w(px(42.)).h(px(6.)).bg(sample.accent).rounded(px(sample.radius)))
-                                .children([54., 38., 48.].map(|w| div().h(px(3.)).w(px(w)).bg(sample.muted))),
-                        )
-                        .child(
-                            div()
-                                .w(px(35.))
-                                .bg(sample.surface)
-                                .rounded(px(sample.radius / 2.))
-                                .border_1()
-                                .border_color(sample.line),
-                        );
+                    // Inside the card's 2 px border, so the picture does not poke out of its corners.
+                    let preview = theme_sample(sample, px(p.panel_radius() - 2.).max(px(0.)));
                     row = row.child(
                         pressable(id, title, cx)
                             .role(Role::RadioButton)
                             .aria_selected(selected)
                             .flex_1()
                             .overflow_hidden()
+                            .rounded(px(p.panel_radius()))
+                            .bg(p.surface)
                             .border_color(if selected { p.focus } else { p.line })
                             .hover(move |v| v.border_color(p.focus))
                             .child(preview)
@@ -231,11 +222,14 @@ impl SetupView {
                                     .flex()
                                     .items_center()
                                     .justify_between()
-                                    .px(px(6.))
-                                    .py(px(4.))
-                                    .text_size(px(12.))
+                                    .h(px(34.))
+                                    .px(px(10.))
+                                    .border_t_1()
+                                    .border_color(p.line)
+                                    .text_size(px(13.))
+                                    .font_weight(FontWeight::MEDIUM)
                                     .child(title)
-                                    .when(selected, |v| v.child(crate::widgets::icon("check", 14.).text_color(p.focus))),
+                                    .when(selected, |v| v.child(icon("check", 16.).text_color(p.focus))),
                             )
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.theme = choice;
@@ -386,7 +380,7 @@ impl SetupView {
     fn settings_page(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let p = Palette::of(cx);
         let step = self.step;
-        let wide = crate::widgets::content_width(window) >= 840.;
+        let wide = crate::widgets::content_width(window) >= SETTINGS_WIDE;
         let sections = [
             (0, tr("Perfil", "Profile"), "settings-profile", "settings"),
             (3, tr("Rotina", "Routine"), "settings-routine", "clock"),
@@ -394,23 +388,34 @@ impl SetupView {
             (4, tr("Aparência", "Appearance"), "settings-appearance", "half-circle"),
         ];
 
-        let nav = div()
+        let glyph = sections
+            .iter()
+            .find(|section| section.0 == step)
+            .map_or("settings", |section| section.3);
+        let nav = if wide {
+            card(cx).w(px(208.)).px(px(6.)).py(px(6.)).mt(px(28.)).flex_col().self_start()
+        } else {
+            div().w_full().py(px(12.)).border_b_1().border_color(p.line)
+        };
+        let nav = nav
             .flex()
             .flex_none()
-            .gap(px(6.))
-            .when(wide, |v| v.flex_col().w(px(200.)).pt(px(32.)))
-            .when(!wide, |v| v.w_full().py(px(12.)).border_b_1().border_color(p.line))
+            .gap(px(4.))
             .children(sections.into_iter().map(|(index, name, id, glyph)| {
-                crate::widgets::button(id, name, if step == index { Kind::Selected } else { Kind::Ghost }, cx)
-                    .h(px(40.))
-                    .px(px(if wide { 12. } else { 4. }))
+                let on = step == index;
+                crate::widgets::button(id, name, if on { Kind::Selected } else { Kind::Ghost }, cx)
+                    .h(px(36.))
+                    .px(px(if wide { 10. } else { 4. }))
+                    .border_color(gpui_kit::transparent_black())
                     .when(!wide, |v| v.flex_1())
                     .child(
                         div()
                             .flex()
                             .items_center()
                             .gap(px(10.))
-                            .when(wide, |v| v.w_full().child(crate::widgets::icon(glyph, 16.)))
+                            .text_size(px(13.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .when(wide, |v| v.w_full().child(icon(glyph, 16.)))
                             .child(name),
                     )
                     .disabled(self.busy.is_some())
@@ -433,31 +438,42 @@ impl SetupView {
                         "Escolha as tarefas e reuniões que entram nos novos planos. Abra e salve cada rotina separadamente.",
                         "Choose the tasks and meetings to include in new plans. Open and save each routine separately.",
                     )))
-                    .child(self.task_schedule.clone())
-                    .child(div().border_t_1().border_color(p.line))
-                    .child(self.schedule.clone()),
+                    .child(boxed(&self.task_schedule, cx))
+                    .child(boxed(&self.schedule, cx)),
             ),
             _ => (tr("Aparência", "Appearance"), self.appearance(window, cx)),
         };
 
         let dirty = self.form(cx) != self.initial;
         let mut section = div().flex_1().min_w_0().min_h_0().flex().flex_col().child(
-            div().id(("settings-body", step)).flex_1().min_h_0().overflow_y_scroll().child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(20.))
-                    .py(px(if wide { 32. } else { 20. }))
-                    .px(px(4.))
-                    .child(
-                        div()
-                            .text_size(px(26.))
-                            .line_height(px(36.))
-                            .font_weight(FontWeight::BOLD)
-                            .child(heading),
-                    )
-                    .child(body),
-            ),
+            div()
+                .id(("settings-body", step))
+                .flex_initial()
+                .min_h_0()
+                .overflow_y_scroll()
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(16.))
+                        .pt(px(if wide { 28. } else { 16. }))
+                        .pb(px(4.))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(10.))
+                                .child(icon(glyph, 22.).text_color(p.accented.fg))
+                                .child(
+                                    div()
+                                        .text_size(px(26.))
+                                        .line_height(px(32.))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .child(heading),
+                                ),
+                        )
+                        .child(body),
+                ),
         );
         if let Some(error) = self.error.clone() {
             section = section.child(notice("setup-error", p.danger, error));
@@ -469,10 +485,8 @@ impl SetupView {
                     .flex_none()
                     .items_center()
                     .justify_end()
-                    .gap(px(12.))
+                    .gap(px(8.))
                     .py(px(16.))
-                    .border_t_1()
-                    .border_color(p.line)
                     .child(
                         text_button("setup-back", None, tr("Cancelar", "Cancel"), Kind::Ghost, cx)
                             .disabled(self.busy.is_some())
@@ -510,16 +524,103 @@ impl SetupView {
             .child(
                 div()
                     .size_full()
-                    .max_w(px(1040.))
-                    .px(px(if wide { 32. } else { 16. }))
+                    .max_w(px(SETTINGS_WIDTH))
+                    .px(px(settings_padding(wide)))
                     .flex()
-                    .when(wide, |v| v.gap(px(44.)))
+                    .when(wide, |v| v.gap(px(24.)))
                     .when(!wide, |v| v.flex_col())
                     .child(nav)
                     .child(section),
             )
             .into_any_element()
     }
+}
+
+const SETTINGS_WIDTH: f32 = 960.;
+const SETTINGS_WIDE: f32 = 840.;
+
+fn settings_padding(wide: bool) -> f32 {
+    if wide { 32. } else { 16. }
+}
+
+/// Where the settings column starts, so the header above it can line up.
+pub fn settings_left(window: &Window) -> f32 {
+    let width = crate::widgets::content_width(window);
+    ((width - SETTINGS_WIDTH) / 2.).max(0.) + settings_padding(width >= SETTINGS_WIDE)
+}
+
+/// An open routine editor draws its own box; a closed one is only a button and gets one here.
+fn boxed(editor: &gpui_kit::Entity<crate::schedule::Editor>, cx: &gpui_kit::App) -> Div {
+    let frame = if editor.read(cx).is_open() {
+        div().w_full()
+    } else {
+        card(cx).pt(px(10.)).pb(px(2.))
+    };
+    frame.child(editor.clone())
+}
+
+/// A small picture of the app in a theme's colors.
+fn theme_sample(sample: Palette, corner: gpui_kit::Pixels) -> Div {
+    let radius = px(sample.radius.min(6.));
+    let line = move |width: f32| div().h(px(3.)).w(px(width)).rounded_full().bg(sample.muted.opacity(0.6));
+    let block = move || {
+        div()
+            .rounded(radius)
+            .border_1()
+            .border_color(sample.line)
+            .bg(sample.surface)
+            .p(px(5.))
+            .flex()
+            .flex_col()
+            .gap(px(3.))
+    };
+    let items = div()
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .gap(px(5.))
+        .children([[58., 40.], [46., 66.]].map(|[title, text]| {
+            block()
+                .child(div().h(px(4.)).w(px(title)).rounded_full().bg(sample.fg))
+                .child(line(text))
+        }));
+    let side = block()
+        .w(px(52.))
+        .flex_none()
+        .justify_between()
+        .child(div().flex().flex_col().gap(px(3.)).child(line(32.)).child(line(24.)))
+        .child(div().h(px(9.)).w_full().rounded(radius).bg(sample.accent));
+    div()
+        .flex()
+        .flex_col()
+        .rounded_t(corner)
+        .bg(sample.ground)
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(5.))
+                .h(px(16.))
+                .px(px(8.))
+                .rounded_t(corner)
+                .bg(sample.surface)
+                .border_b_1()
+                .border_color(sample.line)
+                .child(div().h(px(6.)).w(px(20.)).rounded(radius).bg(sample.accent))
+                .child(line(16.))
+                .child(line(16.)),
+        )
+        .child(
+            div()
+                .h(px(68.))
+                .flex()
+                .gap(px(5.))
+                .p(px(7.))
+                .when(sample.left_panel(), |v| v.flex_row_reverse())
+                .child(items)
+                .child(side),
+        )
 }
 
 impl Render for SetupView {

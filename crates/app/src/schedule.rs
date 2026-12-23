@@ -318,6 +318,12 @@ impl Editor {
     }
 }
 
+impl Editor {
+    pub fn is_open(&self) -> bool {
+        self.original.is_some()
+    }
+}
+
 impl Render for Editor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tasks = self.routine == Routine::Tasks;

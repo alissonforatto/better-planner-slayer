@@ -65,6 +65,9 @@ impl Workspace {
                         .text_size(px(16.))
                         .child(tr("Configurações", "Settings")),
                 );
+            // Lines the header up with the narrower settings column below it.
+            let inset = crate::setup::settings_left(window) - crate::widgets::columns(window).margin - 12.;
+            let header = header.pl(px(inset.max(0.)));
             return self.title_bar(header, 56., window, cx);
         }
         let width = crate::widgets::content_width(window);
