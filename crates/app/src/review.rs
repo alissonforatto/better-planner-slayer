@@ -23,7 +23,8 @@ use crate::panels::{copy_footer, reveal};
 use crate::slack;
 use crate::theme::Palette;
 use crate::widgets::{
-    Kind, Panes, aside_section, badge, button, check_icon, icon, label, number_chip, page_heading, panes, pressable, section, status_tone,
+    Kind, Panes, aside_section, badge, button, card, card_gap, check_icon, icon, label, number_chip, page_heading, panes, pressable,
+    section, status_tone,
 };
 use crate::workspace::{Tab, Workspace};
 
@@ -216,7 +217,7 @@ impl ReviewView {
         }
     }
 
-    fn render_item(&self, index: usize, entry: &Entry, first: bool, cx: &mut Context<Self>) -> Option<AnyElement> {
+    fn render_item(&self, index: usize, entry: &Entry, cx: &mut Context<Self>) -> Option<AnyElement> {
         let p = Palette::of(cx);
         let row = self.rows.get(&entry.id)?;
         let (id, key, n) = (entry.id, entry.id.as_u64(), index + 1);
@@ -265,14 +266,13 @@ impl ReviewView {
         };
 
         Some(
-            div()
+            card(cx)
                 .id(("review-item", key))
                 .test_support()
                 .role(Role::ListItem)
                 .aria_label(planner_core::trf!("Revisão do item {n}", "Review of item {n}"))
-                .w_full()
                 .py(px(16.))
-                .when(!first, |this| this.border_t_1().border_color(p.line))
+                .mb(card_gap(cx))
                 .child(
                     div()
                         .w_full()
@@ -344,8 +344,7 @@ impl ReviewView {
         let set = plan.titled().filter(|(_, e)| e.review.status != Status::Unset).count();
         let items: Vec<_> = plan
             .titled()
-            .enumerate()
-            .filter_map(|(at, (index, entry))| self.render_item(index, entry, at == 0, cx))
+            .filter_map(|(index, entry)| self.render_item(index, entry, cx))
             .collect();
         let closing = |name: &'static str, hint: &'static str, id: &'static str, field: &Field<TextareaMode>| {
             div()
@@ -401,7 +400,7 @@ impl ReviewView {
             })
             .children(items)
             .child(
-                div().w_full().mt(px(8.)).child(
+                div().w_full().child(
                     section(tr("Fechamento", "Wrap-up"), None, cx).child(
                         div()
                             .flex()

@@ -86,17 +86,17 @@ impl Palette {
             font: SANS,
             radius: 6.,
             wash: None,
-            ground: c(0xffffff),
-            surface: c(0xfafafa),
+            ground: c(0xf3f5f4),
+            surface: c(0xffffff),
             field: c(0xffffff),
-            hover: c(0xf4f4f5),
+            hover: c(0xebefed),
             inverse: c(0x18181b),
             inverse_fg: c(0xfafafa),
             fg: c(0x18181b),
-            muted: c(0x52525b),
-            subtle: c(0x6a6a73),
-            line: c(0xe4e4e7),
-            line_strong: c(0x8f8f98),
+            muted: c(0x4b5450),
+            subtle: c(0x5e6763),
+            line: c(0xdde3e0),
+            line_strong: c(0x858f8a),
             accent: c(0x13743c),
             accent_hover: c(0x10602f),
             accent_fg: c(0xffffff),
@@ -105,7 +105,7 @@ impl Palette {
             danger: tone(0xb91c1c, 0xfef2f2, 0xfecaca),
             warn: tone(0xa16207, 0xfefce8, 0xfde68a),
             ok: tone(0x15803d, 0xf0fdf4, 0xbbf7d0),
-            neutral: tone(0x52525b, 0xf4f4f5, 0xe4e4e7),
+            neutral: tone(0x4b5450, 0xebefed, 0xdde3e0),
             slack: SlackColors {
                 bg: c(0xffffff),
                 fg: c(0x1d1c1d),
@@ -127,9 +127,6 @@ impl Palette {
     pub fn compact(self) -> bool {
         matches!(self.style, ThemeChoice::Matrix | ThemeChoice::Cyberpunk | ThemeChoice::Blueprint)
     }
-    pub fn framed(self) -> bool {
-        matches!(self.style, ThemeChoice::Dracula | ThemeChoice::Candy | ThemeChoice::Blueprint)
-    }
     pub fn heading(self, title: &str) -> String {
         use ThemeChoice::*;
         match self.style {
@@ -140,7 +137,11 @@ impl Palette {
         }
     }
     pub fn panel_radius(&self) -> f32 {
-        if self.radius < 4. { self.radius * 2. } else { 16. }
+        if self.radius < 4. {
+            self.radius * 2.
+        } else {
+            (self.radius + 4.).min(16.)
+        }
     }
 
     pub fn workspace_background(&self) -> Background {
@@ -157,27 +158,27 @@ impl Palette {
             style: ThemeChoice::Dark,
             font: SANS,
             radius: 6.,
-            wash: Some(c(0x19332f)),
-            ground: c(0x11191e),
-            surface: c(0x202e34),
-            field: c(0x19262b),
-            hover: c(0x2c3d42),
+            wash: None,
+            ground: c(0x0e1315),
+            surface: c(0x171e21),
+            field: c(0x11171a),
+            hover: c(0x242f33),
             inverse: c(0xf1f7f5),
             inverse_fg: c(0x18181b),
             fg: c(0xf1f7f5),
-            muted: c(0xb8c9c8),
-            subtle: c(0xa2b6b6),
-            line: c(0x37494e),
-            line_strong: c(0x758e91),
+            muted: c(0xb4c3c1),
+            subtle: c(0x94a5a3),
+            line: c(0x29353a),
+            line_strong: c(0x647a7e),
             accent: c(0x13743c),
             accent_hover: c(0x158044),
             accent_fg: c(0xffffff),
             focus: c(0x7dec9f),
-            accented: tone(0x7dec9f, 0x183e31, 0x327655),
+            accented: tone(0x7dec9f, 0x14362a, 0x2c6b4e),
             danger: tone(0xf87171, 0x392326, 0x5c2a2c),
             warn: tone(0xfbbf24, 0x342d1b, 0x5c4a14),
-            ok: tone(0x4ade80, 0x15372b, 0x29624b),
-            neutral: tone(0xb8c9c8, 0x2c3d42, 0x37494e),
+            ok: tone(0x4ade80, 0x122e24, 0x23543f),
+            neutral: tone(0xb4c3c1, 0x242f33, 0x29353a),
             slack: SlackColors {
                 bg: c(0x1a1d21),
                 fg: c(0xd1d2d3),
@@ -302,7 +303,7 @@ pub fn apply(choice: ThemeChoice, sidebar: Sidebar, system: WindowAppearance, cx
         theme.radius = px(p.radius);
         theme.radius_lg = px(p.panel_radius());
         let colors = &mut theme.colors;
-        colors.title_bar = p.ground;
+        colors.title_bar = p.surface;
         colors.title_bar_border = p.line;
         colors.background = p.ground;
         colors.foreground = p.fg;

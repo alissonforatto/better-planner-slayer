@@ -370,7 +370,9 @@ impl Render for Editor {
         let date = doc.date().strftime(tr("%d/%m", "%m/%d")).to_string();
         let mut panel = base
             .bg(p.surface)
-            .rounded(px(12.))
+            .rounded(px(p.panel_radius()))
+            .border_1()
+            .border_color(p.line)
             .p(px(12.))
             .gap(px(12.))
             .child(

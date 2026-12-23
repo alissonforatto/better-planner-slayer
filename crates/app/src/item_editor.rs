@@ -19,7 +19,8 @@ use crate::fields::{Field, area, digits, line};
 use crate::keys::{MoveItemDown, MoveItemUp};
 use crate::theme::Palette;
 use crate::widgets::{
-    Kind, badge, button, check_icon, columns, icon, icon_button, label, number_chip, pressable, status_tone, with_shortcut,
+    CARD_INSET, Kind, badge, button, card, card_gap, check_icon, columns, icon, icon_button, label, number_chip, pressable, status_tone,
+    with_shortcut,
 };
 use crate::workspace::Workspace;
 
@@ -354,7 +355,7 @@ impl ItemEditor {
 
     fn render_read_row(&self, entry: &Entry, index: usize, count: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let p = Palette::of(cx);
-        let roomy = columns(window).main >= ROOMY_ROW;
+        let roomy = columns(window).main >= ROOMY_ROW + CARD_INSET;
         let n = index + 1;
         let key = self.id.as_u64();
         let title: SharedString = entry.item.title.trim().to_string().into();
@@ -440,6 +441,7 @@ impl ItemEditor {
                 .child(div().flex_1().min_w_0().truncate().child(text.replace('\n', " ")))
         };
         // The cover takes every click the title link and the controls do not.
+        let inset = px(if p.compact() { -10. } else { -16. });
         div()
             .relative()
             .w_full()
@@ -453,8 +455,9 @@ impl ItemEditor {
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .left(px(-8.))
-                .right(px(-8.))
+                .left(inset)
+                .right(inset)
+                .rounded(px(p.panel_radius()))
                 .hover(|style| style.bg(p.hover))
                 .on_click(cx.listener(|this, _, window, cx| this.focus_field(checks::Field::Title, window, cx))),
             )
@@ -491,7 +494,6 @@ impl Render for ItemEditor {
                 inputs.risk.placeholder(risk_placeholder(), window, cx);
             }
         }
-        let p = Palette::of(cx);
         let Some(plan) = self.doc.read(cx).snapshot() else {
             return div().into_any_element();
         };
@@ -528,15 +530,6 @@ impl Render for ItemEditor {
             .aria_label(format!("Item {}", index + 1))
             .track_focus(&self.focus)
             .w_full()
-            .when(index > 0 && !p.framed(), |this| this.border_t_1().border_color(p.line))
-            .when(p.framed(), |v| {
-                v.mb(px(10.))
-                    .px(px(10.))
-                    .bg(p.surface)
-                    .rounded(px(p.radius))
-                    .border_1()
-                    .border_color(p.line)
-            })
             .on_mouse_up_out(
                 MouseButton::Left,
                 cx.listener(|_, _, window, cx| {
@@ -549,7 +542,8 @@ impl Render for ItemEditor {
                     });
                 }),
             )
-            .child(body)
+            .pb(card_gap(cx))
+            .child(card(cx).child(body))
             .into_any_element()
     }
 }
