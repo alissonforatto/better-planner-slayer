@@ -1,4 +1,4 @@
-//! Guided onboarding and tabbed settings.
+//! Guided onboarding and the settings page.
 
 use gpui_kit::component::Disableable as _;
 use gpui_kit::component::FocusTrapElement as _;
@@ -39,6 +39,7 @@ pub struct SetupView {
     schedule: gpui_kit::Entity<crate::schedule::Editor>,
     store: Store,
     standard: bool,
+    initial: Settings,
     theme: ThemeChoice,
     provider: Provider,
     user: Field<InputMode>,
@@ -102,6 +103,7 @@ impl SetupView {
             error: None,
             verified: false,
             help_open: settings.provider == Provider::Anthropic,
+            initial: settings,
             focus: cx.focus_handle(),
             _enter: enter,
         }
@@ -234,7 +236,7 @@ impl SetupView {
         if step == 0 {
             self.user.focus(window, cx);
         } else {
-            // The control that had focus is gone; keep the keyboard inside the dialog.
+            // The previous field is no longer visible.
             self.focus.focus(window, cx);
         }
         if step == 1 && self.detection.is_none() {
@@ -273,16 +275,17 @@ impl SetupView {
     }
 
     fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.standard {
-            return self.close(cx);
-        }
         match self.step.checked_sub(1) {
             Some(step) => self.go(step, window, cx),
             None => self.close(cx),
         }
     }
 
-    fn close(&mut self, cx: &mut Context<Self>) {
+    pub fn is_page(&self) -> bool {
+        self.standard
+    }
+
+    pub fn close(&mut self, cx: &mut Context<Self>) {
         if self.busy.is_none() {
             cx.emit(SetupEvent::Closed);
         }
@@ -337,42 +340,166 @@ impl SetupView {
         .detach();
         cx.notify();
     }
+
+    fn settings_page(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+        let p = Palette::of(cx);
+        let step = self.step;
+        let wide = crate::widgets::content_width(window) >= 840.;
+        let sections = [
+            (0, "Perfil", "settings-profile", "settings"),
+            (3, "Rotina", "settings-routine", "clock"),
+            (1, "IA", "settings-ai", "sparkle"),
+            (4, "Aparência", "settings-appearance", "half-circle"),
+        ];
+
+        let nav = div()
+            .flex()
+            .flex_none()
+            .gap(px(6.))
+            .when(wide, |v| v.flex_col().w(px(200.)).pt(px(32.)))
+            .when(!wide, |v| v.w_full().py(px(12.)).border_b_1().border_color(p.line))
+            .children(sections.into_iter().map(|(index, name, id, glyph)| {
+                crate::widgets::button(id, name, if step == index { Kind::Selected } else { Kind::Ghost }, cx)
+                    .h(px(40.))
+                    .px(px(if wide { 12. } else { 4. }))
+                    .when(!wide, |v| v.flex_1())
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(10.))
+                            .when(wide, |v| v.w_full().child(crate::widgets::icon(glyph, 16.)))
+                            .child(name),
+                    )
+                    .disabled(self.busy.is_some())
+                    .on_click(cx.listener(move |this, _, window, cx| this.go(index, window, cx)))
+            }));
+        let (heading, body) = match step {
+            0 => ("Perfil", self.profile(cx)),
+            1 => (
+                "Assistente de IA",
+                self.assistant(cx)
+                    .when(self.provider != Provider::None, |view| view.child(self.connection_test(cx))),
+            ),
+            3 => (
+                "Rotina",
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(16.))
+                    .child(
+                        div()
+                            .text_size(px(13.))
+                            .text_color(p.muted)
+                            .child("Escolha as tarefas e reuniões que entram nos novos planos. Abra e salve cada rotina separadamente."),
+                    )
+                    .child(self.task_schedule.clone())
+                    .child(div().border_t_1().border_color(p.line))
+                    .child(self.schedule.clone()),
+            ),
+            _ => ("Aparência", self.appearance(window, cx)),
+        };
+
+        let dirty = self.form(cx) != self.initial;
+        let mut section = div().flex_1().min_w_0().min_h_0().flex().flex_col().child(
+            div().id(("settings-body", step)).flex_1().min_h_0().overflow_y_scroll().child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(20.))
+                    .py(px(if wide { 32. } else { 20. }))
+                    .px(px(4.))
+                    .child(
+                        div()
+                            .text_size(px(26.))
+                            .line_height(px(36.))
+                            .font_weight(FontWeight::BOLD)
+                            .child(heading),
+                    )
+                    .child(body),
+            ),
+        );
+        if let Some(error) = self.error.clone() {
+            section = section.child(notice("setup-error", p.danger, error));
+        }
+        if step < 2 || dirty {
+            section = section.child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .justify_end()
+                    .gap(px(12.))
+                    .py(px(16.))
+                    .border_t_1()
+                    .border_color(p.line)
+                    .child(
+                        text_button("setup-back", None, "Cancelar", Kind::Ghost, cx)
+                            .disabled(self.busy.is_some())
+                            .on_click(cx.listener(|this, _, _, cx| this.close(cx))),
+                    )
+                    .child(
+                        text_button(
+                            "setup-next",
+                            None,
+                            if self.busy == Some(Busy::Save) {
+                                "Salvando…"
+                            } else {
+                                "Salvar configurações"
+                            },
+                            Kind::Primary,
+                            cx,
+                        )
+                        .disabled(!self.can_advance(cx))
+                        .on_click(cx.listener(|this, _, window, cx| this.next(window, cx))),
+                    ),
+            );
+        }
+        div()
+            .id("settings-page")
+            .test_support()
+            .role(Role::Group)
+            .aria_label("Configurações")
+            .key_context("Setup")
+            .track_focus(&self.focus)
+            .on_action(cx.listener(|this, _: &Dismiss, _, cx| this.close(cx)))
+            .size_full()
+            .bg(p.ground)
+            .flex()
+            .justify_center()
+            .child(
+                div()
+                    .size_full()
+                    .max_w(px(1040.))
+                    .px(px(if wide { 32. } else { 16. }))
+                    .flex()
+                    .when(wide, |v| v.gap(px(44.)))
+                    .when(!wide, |v| v.flex_col())
+                    .child(nav)
+                    .child(section),
+            )
+            .into_any_element()
+    }
 }
 
 impl Render for SetupView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.standard {
+            return self.settings_page(window, cx);
+        }
         let p = Palette::of(cx);
         let step = self.step;
-        let kicker = if self.standard {
-            "PLANNERSLAYER".to_string()
-        } else {
-            format!("Boas-vindas ao PLANNERSLAYER · {}/3", step + 1)
-        };
-        let title = if self.standard { "Configurações" } else { STEPS[step] };
+        let kicker = format!("Boas-vindas ao PLANNERSLAYER · {}/3", step + 1);
+        let title = STEPS[step];
         let body = match step {
             0 => self.profile(cx),
-            1 => self.assistant(cx).when(self.standard, |view| view.child(self.confirm(cx))),
-            2 => self.confirm(cx),
-            3 => div()
-                .flex()
-                .flex_col()
-                .gap(px(20.))
-                .child(self.task_schedule.clone())
-                .child(self.schedule.clone()),
-            _ => self.appearance(window, cx),
+            1 => self.assistant(cx),
+            _ => self.confirm(cx),
         };
-        let back = if self.standard && step < 2 {
-            "Cancelar"
-        } else if self.standard {
-            "Fechar"
-        } else if step > 0 {
-            "Voltar"
-        } else {
-            "Mais tarde"
-        };
+        let back = if step > 0 { "Voltar" } else { "Mais tarde" };
         let advance = if self.busy == Some(Busy::Save) {
             "Salvando…"
-        } else if self.standard || step == 2 {
+        } else if step == 2 {
             "Salvar configurações"
         } else {
             "Continuar"
@@ -390,7 +517,7 @@ impl Render for SetupView {
             .flex()
             .flex_col()
             .w_full()
-            .max_w(px(if self.standard { 680. } else { 544. }))
+            .max_w(px(544.))
             .max_h(gpui_kit::relative(1.))
             .rounded(px(p.panel_radius()))
             .border_1()
@@ -434,26 +561,6 @@ impl Render for SetupView {
                             .on_click(cx.listener(|this, _, _, cx| this.close(cx))),
                     ),
             )
-            .when(self.standard, |card| {
-                card.child(
-                    div().flex().flex_none().px(px(12.)).py(px(10.)).gap(px(4.)).bg(p.surface).children(
-                        [
-                            (0, "Perfil", "settings-profile"),
-                            (3, "Rotina", "settings-routine"),
-                            (1, "IA", "settings-ai"),
-                            (4, "Aparência", "settings-appearance"),
-                        ]
-                        .into_iter()
-                        .map(|(index, name, id)| {
-                            text_button(id, None, name, if step == index { Kind::Selected } else { Kind::Ghost }, cx)
-                                .flex_1()
-                                .px(px(4.))
-                                .disabled(self.busy.is_some())
-                                .on_click(cx.listener(move |this, _, window, cx| this.go(index, window, cx)))
-                        }),
-                    ),
-                )
-            })
             .child(
                 div()
                     .id(("setup-body", step))
@@ -483,13 +590,11 @@ impl Render for SetupView {
                             .disabled(self.busy.is_some())
                             .on_click(cx.listener(|this, _, window, cx| this.back(window, cx))),
                     )
-                    .when(!self.standard || step < 2, |footer| {
-                        footer.child(
-                            text_button("setup-next", None, advance, Kind::Primary, cx)
-                                .disabled(!can_advance)
-                                .on_click(cx.listener(|this, _, window, cx| this.next(window, cx))),
-                        )
-                    }),
+                    .child(
+                        text_button("setup-next", None, advance, Kind::Primary, cx)
+                            .disabled(!can_advance)
+                            .on_click(cx.listener(|this, _, window, cx| this.next(window, cx))),
+                    ),
             )
             .focus_trap("setup-trap", &self.focus);
 
@@ -503,5 +608,6 @@ impl Render for SetupView {
             .p(px(16.))
             .bg(hsla(0., 0., 0., 0.65))
             .child(card)
+            .into_any_element()
     }
 }

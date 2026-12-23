@@ -11,7 +11,7 @@ clip text/plain ^Pessoal, bom dia!.*ABC-123: exportar relatório
 clip text/plain;charset=utf-8 ^Pessoal, bom dia!.*exportar relatório
 # Copying today's plan is remembered: the countdown leaves the title and the block says where to paste.
 title ^PLANNERSLAYER\s*$
-expect Plano\scopiado => id:deadline
+expect Plano\scopiado => id:deadline-block
 expect cole\sno\scanal|Cole\sno\scanal => id:deadline-block
 file .plannerslayer-native.json "copied_on":\s*"2026-03-10"
 screenshot 02-copied.png

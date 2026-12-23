@@ -25,6 +25,7 @@ expect Planejamento => id:tab-plan
 json .plannerslayer.json d.user === "Ana Teste" && d.provider === "claude" && d.repo === ""
 # Reopened from the keyboard, Escape leaves without saving.
 key secondary-,
-expect Configurações => role:dialog
-key escape
+expect Configurações => id:settings-page
 gone role:dialog
+key escape
+gone id:settings-page

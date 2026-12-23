@@ -295,6 +295,11 @@ impl Workspace {
         let _ = self.store.save_state(&self.app_state);
     }
 
+    pub(super) fn settings_page(&self, cx: &App) -> Option<Entity<SetupView>> {
+        let (view, _) = self.setup.as_ref()?;
+        view.read(cx).is_page().then(|| view.clone())
+    }
+
     pub fn open_setup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.show_settings(true, window, cx);
     }
@@ -337,7 +342,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Runs a keyboard action unless the setup dialog is in front.
+    /// Runs a keyboard action outside settings and first-time setup.
     fn unless_setup<A: 'static>(
         cx: &mut Context<Self>,
         run: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,

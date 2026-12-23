@@ -218,9 +218,17 @@ impl SetupView {
                     .child("Você pode ativar a IA nas configurações a qualquer momento."),
             );
         }
+        summary.child(self.connection_test(cx))
+    }
+
+    pub(super) fn connection_test(&self, cx: &mut Context<Self>) -> Div {
+        let p = Palette::of(cx);
         let testing = self.busy == Some(Busy::Test);
         let confirmed = SharedString::from(format!("Conexão confirmada com {}.", self.provider.label()));
-        summary
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(12.))
             .child(
                 div()
                     .text_size(px(13.))

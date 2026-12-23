@@ -6,7 +6,7 @@ type item de hoje
 key secondary-pageup
 json 2026-03-10.json d.items[0].title === "item de hoje"
 expect não\sé\so\sde\shoje => id:not-today
-gone id:deadline
+gone id:deadline-block
 click label:"Editar item 1: ABC-123: exportar relatório"
 type " (ontem)"
 key secondary-pagedown

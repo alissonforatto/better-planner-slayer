@@ -115,15 +115,12 @@ impl Render for Workspace {
         // Copying the plan changes the title at once rather than at the next tick.
         self.update_title(window);
         let top_bar = self.render_top_bar(window, cx);
-        let strips = self.render_strips(cx);
-        let content = self.render_content(cx);
-        let toasts = self.render_toasts(cx);
         let font = Font {
             features: FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)])),
             ..gpui_kit::font(p.font)
         };
 
-        div()
+        let root = div()
             .id("workspace")
             .key_context("Workspace")
             .track_focus(&self.focus)
@@ -186,18 +183,16 @@ impl Render for Workspace {
                     window.dispatch_action(action, cx);
                 }
             }))
-            .child(top_bar)
-            .children(strips)
+            .child(top_bar);
+        let body = div().relative().flex_1().min_h_0().w_full();
+        if let Some(page) = self.settings_page(cx) {
+            return root.child(body.child(page));
+        }
+        root.children(self.render_strips(cx))
             .child(
-                // The dialog covers the content only, so the window's own controls stay in reach.
-                div()
-                    .relative()
-                    .flex_1()
-                    .min_h_0()
-                    .w_full()
-                    .child(content)
+                body.child(self.render_content(cx))
                     .children(self.setup.as_ref().map(|(view, _)| view.clone())),
             )
-            .children(toasts)
+            .children(self.render_toasts(cx))
     }
 }

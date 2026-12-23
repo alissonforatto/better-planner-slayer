@@ -1,0 +1,42 @@
+size 1280x860
+fakeclaude
+key secondary-2
+click id:settings
+expect Configurações => id:settings-page
+gone role:dialog
+gone id:tab-plan
+screenshot profile.png
+click id:settings-routine
+wait 200
+screenshot routine.png
+click id:settings-appearance
+screenshot appearance.png
+click id:settings-back
+expect "selected":true => id:tab-todo
+key secondary-,
+click id:setup-user
+key secondary-a
+type Ana Silva
+click id:settings-appearance
+click id:setup-next
+gone id:settings-page
+json .plannerslayer.json d.user === "Ana Silva"
+expect "selected":true => id:tab-todo
+resize 480 600
+key secondary-,
+key secondary-a
+type Unsaved
+key escape
+gone id:settings-page
+json .plannerslayer.json d.user === "Ana Silva"
+click id:settings
+click id:settings-ai
+wait 1500
+click id:provider-claude
+scroll 240 380 0 -900
+wait 200
+click id:test-connection
+expect Conexão\sconfirmada => id:verified
+click id:setup-next
+gone id:settings-page
+json .plannerslayer.json d.user === "Ana Silva" && d.provider === "claude"

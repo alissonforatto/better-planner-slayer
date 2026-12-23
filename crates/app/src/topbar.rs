@@ -1,4 +1,4 @@
-//! The bar across the top (brand, tabs, date, countdown, save state) and the warning strips under it.
+//! The bar across the top (brand, tabs, date, save state) and the warning strips under it.
 
 use gpui_kit::component::Disableable as _;
 use gpui_kit::component::TitleBar;
@@ -10,7 +10,7 @@ use gpui_kit::{
     AnyElement, Context, Decorations, Div, FocusHandle, FontWeight, KeyDownEvent, Role, SharedString, Stateful, TestSupportExt as _,
     Window, div, img, px,
 };
-use planner_core::clock::{DeadlineState, fmt_day_long, fmt_day_short};
+use planner_core::clock::{fmt_day_long, fmt_day_short};
 use planner_core::settings::ThemeChoice;
 
 use crate::document::SaveState;
@@ -46,13 +46,25 @@ const TABS: [Tab; 4] = [Tab::Plan, Tab::Todo, Tab::Review, Tab::History];
 
 impl Workspace {
     pub fn render_top_bar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        if let Some(view) = self.settings_page(cx) {
+            let header = div()
+                .w_full()
+                .h_full()
+                .flex()
+                .items_center()
+                .gap(px(16.))
+                .child(
+                    text_button("settings-back", Some("chevron-left"), "Voltar", Kind::Ghost, cx)
+                        .on_click(move |_, _, cx| view.update(cx, |view, cx| view.close(cx))),
+                )
+                .child(div().font_weight(FontWeight::SEMIBOLD).text_size(px(16.)).child("Configurações"));
+            return self.title_bar(header, 56., window, cx);
+        }
         let width = crate::widgets::content_width(window);
         let spacious = width >= breakpoint::XXL;
         // The wordmark gives way to the tabs just above the two-column breakpoint.
-        let wordmark = !(breakpoint::LG..breakpoint::XL).contains(&width)
-            || matches!(Palette::of(cx).style, ThemeChoice::Blueprint | ThemeChoice::Candy);
-        let one_row = width >= breakpoint::LG && !matches!(Palette::of(cx).style, ThemeChoice::Blueprint | ThemeChoice::Candy);
-        let tabs_below = !one_row;
+        let wordmark = !(breakpoint::LG..breakpoint::XL).contains(&width);
+        let one_row = width >= breakpoint::LG;
         let split = width < breakpoint::MD;
 
         let brand = div()
@@ -63,8 +75,6 @@ impl Workspace {
             .child(img("images/reaper.webp").size(px(if one_row { 52. } else { 44. })))
             .when(wordmark, |this| this.child(wordmark_text(cx)));
         let tabs = self.render_tabs(spacious, cx);
-        let date = self.render_date(cx);
-        let deadline = self.render_deadline(cx);
         let save = self.render_save_state(cx);
         let settings = self.render_settings(window, cx);
 
@@ -78,8 +88,7 @@ impl Workspace {
                 .child(brand)
                 .child(tabs)
                 .child(div().flex_1())
-                .child(date)
-                .children(deadline)
+                .child(self.render_date(cx))
                 .child(save)
                 .child(settings)
         } else {
@@ -87,26 +96,9 @@ impl Workspace {
             let first = if split {
                 first.child(div().flex_1()).child(save).child(settings)
             } else {
-                first
-                    .child(div().flex_1())
-                    .child(date)
-                    .children(deadline)
-                    .child(save)
-                    .child(settings)
+                first.child(div().flex_1()).child(self.render_date(cx)).child(save).child(settings)
             };
-            let second = split.then(|| {
-                let date = self.render_date(cx);
-                let deadline = self.render_deadline(cx);
-                div()
-                    .w_full()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(8.))
-                    .child(date)
-                    .children(deadline)
-            });
-            debug_assert!(tabs_below);
+            let second = split.then(|| self.render_date(cx));
             div()
                 .w_full()
                 .flex()
@@ -123,6 +115,10 @@ impl Workspace {
             (false, true) => 148.,
         };
 
+        self.title_bar(content, height, window, cx)
+    }
+
+    fn title_bar(&self, content: Div, height: f32, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         // In line with the centered columns below. The window's own buttons sit left on a Mac and right elsewhere.
         let margin = columns(window).margin;
         let (left, right) = if cfg!(target_os = "macos") {
@@ -287,52 +283,6 @@ impl Workspace {
             .child(today)
             .child(next)
             .child(picker)
-    }
-
-    fn render_deadline(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        if !self.is_today(cx) {
-            return None;
-        }
-        let p = Palette::of(cx);
-        let state = DeadlineState::at(self.clock.time());
-        let (tone, text): (Tone, SharedString) = if self.copied_today() {
-            (p.ok, "Plano copiado".into())
-        } else {
-            let tone = match state {
-                DeadlineState::Ahead { .. } => p.neutral,
-                DeadlineState::Close { .. } => p.warn,
-                DeadlineState::Late { .. } => p.danger,
-            };
-            (tone, state.label().into())
-        };
-        let glyph = if self.copied_today() { "check" } else { "clock" };
-        Some(
-            div()
-                .id("deadline")
-                .test_support()
-                .role(Role::Status)
-                .aria_label(text.clone())
-                .flex()
-                .flex_none()
-                .items_center()
-                .gap(px(6.))
-                .h(px(28.))
-                .px(px(10.))
-                .rounded_full()
-                .border_1()
-                .border_color(tone.line)
-                .bg(tone.soft)
-                .text_color(tone.fg)
-                .text_size(px(13.))
-                .font_weight(FontWeight::MEDIUM)
-                .whitespace_nowrap()
-                .tooltip(move |window, cx| {
-                    gpui_kit::component::tooltip::Tooltip::new("Prazo do plano no Slack: 10:00 (horário de Brasília)").build(window, cx)
-                })
-                .child(icon(glyph, 14.))
-                .child(text)
-                .into_any_element(),
-        )
     }
 
     fn render_save_state(&mut self, cx: &mut Context<Self>) -> AnyElement {
