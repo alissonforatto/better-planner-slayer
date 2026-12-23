@@ -62,27 +62,23 @@ impl SetupView {
             .into_any_element()
     }
 
-    pub(super) fn profile(&self, cx: &mut Context<Self>) -> Div {
+    /// The wizard stacks these; the settings page passes `rows`.
+    pub(super) fn profile(&self, rows: Option<Rows>, cx: &mut Context<Self>) -> Div {
         let p = Palette::of(cx);
-        let field = |name: &'static str, hint: Option<&'static str>, id: &'static str, field: &Field<InputMode>| {
+        let title = |name: &'static str, hint: Option<&'static str>| {
             div()
+                .flex()
+                .gap(px(6.))
+                .text_size(px(13.))
+                .child(div().font_weight(FontWeight::SEMIBOLD).child(name))
+                .children(hint.map(|hint| div().text_color(p.subtle).child(hint)))
+        };
+        let input = |name: &'static str, id: &'static str, field: &Field<InputMode>| {
+            div()
+                .id(id)
+                .test_support()
                 .w_full()
-                .child(
-                    div()
-                        .mb(px(4.))
-                        .flex()
-                        .gap(px(6.))
-                        .text_size(px(13.))
-                        .child(div().font_weight(FontWeight::SEMIBOLD).child(name))
-                        .children(hint.map(|hint| div().text_color(p.subtle).child(hint))),
-                )
-                .child(
-                    div()
-                        .id(id)
-                        .test_support()
-                        .w_full()
-                        .child(Input::new(&field.state).bg(p.field).aria_label(name).text_size(px(13.))),
-                )
+                .child(Input::new(&field.state).bg(p.field).aria_label(name).text_size(px(13.)))
         };
         let note = |text: &'static str| {
             div()
@@ -101,13 +97,8 @@ impl SetupView {
             .items_center()
             .flex_wrap()
             .gap(px(8.))
-            .child(
-                div()
-                    .text_size(px(13.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(tr("Idioma", "Language")),
-            )
-            .when(self.standard, |view| view.child(div().flex_1()))
+            .when(rows.is_none(), |view| view.child(title(tr("Idioma", "Language"), None)))
+            .when(rows.is_some_and(|rows| rows.control.is_some()), |view| view.justify_end())
             .children(
                 [
                     ("language-pt", "Português (Brasil)", Language::Pt),
@@ -128,26 +119,54 @@ impl SetupView {
                     .on_click(cx.listener(move |this, _, window, cx| this.change_language(selected, window, cx)))
                 }),
             );
-        let name = field(tr("Nome ou ID do Slack", "Name or Slack ID"), None, "setup-user", &self.user).child(note(tr(
+        let name_label = tr("Nome ou ID do Slack", "Name or Slack ID");
+        let name_note = tr(
             "Seus planos ficam neste computador. Alterar o nome não separa os arquivos por pessoa.",
             "Your plans stay on this computer. Changing the name does not create separate files for each person.",
-        )));
-        let repo = field(tr("Pasta local do repositório de avaliações", "Local review repository folder"), Some(tr("Opcional", "Optional")), "setup-repo", &self.repo)
-            .child(note(tr("Para ver seu histórico e coaching, indique a pasta que contém portfolio.json. Sem ela, você ainda pode planejar e usar IA com critérios gerais.", "To see your history and coaching, select the folder containing portfolio.json. Without it, you can still plan and use AI with general criteria.")));
-        let fields = div().w_full().flex().flex_col().gap(px(18.)).child(name).child(repo);
-        let view = div().w_full().flex().flex_col().gap(px(if self.standard { 10. } else { 16. }));
-        if self.standard {
-            return view
-                .child(card(cx).py(px(12.)).child(languages))
-                .child(card(cx).py(px(16.)).child(fields));
-        }
-        view.child(languages)
-            .child(fields)
-            .child(self.task_schedule.clone())
-            .child(self.schedule.clone())
+        );
+        let repo_label = tr("Pasta local do repositório de avaliações", "Local review repository folder");
+        let repo_note = tr(
+            "Para ver seu histórico e coaching, indique a pasta que contém portfolio.json. Sem ela, você ainda pode planejar e usar IA com critérios gerais.",
+            "To see your history and coaching, select the folder containing portfolio.json. Without it, you can still plan and use AI with general criteria.",
+        );
+        let name_input = input(name_label, "setup-user", &self.user);
+        let repo_input = input(repo_label, "setup-repo", &self.repo);
+        let repo_title = title(repo_label, Some(tr("Opcional", "Optional")));
+
+        let Some(rows) = rows else {
+            let name = div()
+                .w_full()
+                .child(title(name_label, None).mb(px(4.)))
+                .child(name_input)
+                .child(note(name_note));
+            let repo = div().w_full().child(repo_title.mb(px(4.))).child(repo_input).child(note(repo_note));
+            return div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(px(16.))
+                .child(languages)
+                .child(name)
+                .child(repo)
+                .child(self.task_schedule.clone())
+                .child(self.schedule.clone());
+        };
+        let line = || div().w_full().border_t_1().border_color(p.line);
+        card(cx)
+            .flex()
+            .flex_col()
+            .child(setting(rows, title(tr("Idioma", "Language"), None), languages))
+            .child(line())
+            .child(setting(
+                rows,
+                div().child(title(name_label, None)).child(note(name_note)),
+                name_input,
+            ))
+            .child(line())
+            .child(setting(rows, div().child(repo_title).child(note(repo_note)), repo_input))
     }
 
-    pub(super) fn assistant(&self, cx: &mut Context<Self>) -> Div {
+    pub(super) fn assistant(&self, rows: Option<Rows>, cx: &mut Context<Self>) -> Div {
         let p = Palette::of(cx);
         let ids = ["provider-codex", "provider-claude", "provider-copilot"];
         let install: [(&str, &str); 3] = [
@@ -185,27 +204,24 @@ impl SetupView {
         ));
         let help_open = self.help_open || self.provider == Provider::Anthropic;
 
-        div()
+        let tools = div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).child(if detecting {
+            tr("Detectando ferramentas…", "Detecting tools…")
+        } else {
+            tr("Ferramentas locais", "Local tools")
+        });
+        let again = text_button("detect", None, tr("Verificar novamente", "Check again"), Kind::Secondary, cx)
+            .h(px(28.))
+            .px(px(8.))
+            .disabled(self.busy.is_some())
+            .on_click(cx.listener(|this, _, _, cx| this.detect(cx)));
+        let privacy = div().w_full().text_size(px(12.)).line_height(px(18.)).text_color(p.muted).child(
+            tr("Rascunhos e avaliações enviam seu plano, notas e contexto disponível ao serviço escolhido. O uso pode consumir sua cota. Não há troca automática de serviço.", "Drafts and reviews send your plan, notes, and available context to the selected service. This may use your quota. The app does not switch services automatically."),
+        );
+        let help = div()
             .w_full()
             .flex()
             .flex_col()
             .gap(px(12.))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(8.))
-                    .child(div().text_size(px(13.)).text_color(p.muted).child(if detecting { tr("Detectando ferramentas…", "Detecting tools…") } else { tr("Ferramentas locais", "Local tools") }))
-                    .child(
-                        text_button("detect", None, tr("Verificar novamente", "Check again"), Kind::Secondary, cx)
-                            .h(px(28.))
-                            .px(px(8.))
-                            .disabled(self.busy.is_some())
-                            .on_click(cx.listener(|this, _, _, cx| this.detect(cx))),
-                    ),
-            )
-            .child(options)
             .child(crate::panels::disclosure(
                 "install-help",
                 tr("Instalação, login e API da Anthropic", "Installation, login, and Anthropic API"),
@@ -235,11 +251,43 @@ impl SetupView {
                                 .child(login),
                         )
                 }))
-                .child(self.option(Provider::Anthropic, "provider-anthropic", tr("Usa a variável ANTHROPIC_API_KEY", "Uses the ANTHROPIC_API_KEY variable"), false, cx))
-            })
-            .child(div().w_full().text_size(px(13.)).line_height(px(20.)).text_color(p.muted).child(
-                tr("Rascunhos e avaliações enviam seu plano, notas e contexto disponível ao serviço escolhido. O uso pode consumir sua cota. Não há troca automática de serviço.", "Drafts and reviews send your plan, notes, and available context to the selected service. This may use your quota. The app does not switch services automatically."),
+                .child(self.option(
+                    Provider::Anthropic,
+                    "provider-anthropic",
+                    tr("Usa a variável ANTHROPIC_API_KEY", "Uses the ANTHROPIC_API_KEY variable"),
+                    false,
+                    cx,
+                ))
+            });
+
+        let Some(rows) = rows else {
+            return div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(px(12.))
+                .child(div().flex().items_center().justify_between().gap(px(8.)).child(tools).child(again))
+                .child(options)
+                .child(help)
+                .child(privacy);
+        };
+        let line = || div().w_full().border_t_1().border_color(p.line);
+        card(cx)
+            .flex()
+            .flex_col()
+            .child(setting(
+                rows,
+                div()
+                    .child(tools)
+                    .child(privacy.mt(px(6.)))
+                    .child(div().flex().mt(px(10.)).child(again)),
+                options,
             ))
+            .child(line())
+            .child(div().w_full().py(px(12.)).child(help))
+            .when(self.provider != Provider::None, |view| {
+                view.child(line()).child(setting(rows, self.test_note(cx), self.test_button(cx)))
+            })
     }
 
     pub(super) fn confirm(&self, cx: &mut Context<Self>) -> Div {
@@ -267,10 +315,28 @@ impl SetupView {
                 "You can enable AI in settings at any time.",
             )));
         }
-        summary.child(self.connection_test(cx))
+        summary.child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(12.))
+                .child(self.test_note(cx))
+                .child(self.test_button(cx)),
+        )
     }
 
-    pub(super) fn connection_test(&self, cx: &mut Context<Self>) -> Div {
+    fn test_note(&self, cx: &gpui_kit::App) -> Div {
+        div()
+            .text_size(px(13.))
+            .line_height(px(20.))
+            .text_color(Palette::of(cx).muted)
+            .child(tr(
+                "O teste envia uma solicitação curta sem dados do seu plano. Você também pode salvar sem testar.",
+                "The test sends a short request without any plan data. You can also save without testing.",
+            ))
+    }
+
+    fn test_button(&self, cx: &mut Context<Self>) -> Div {
         let p = Palette::of(cx);
         let testing = self.busy == Some(Busy::Test);
         let confirmed = SharedString::from(trf!(
@@ -278,15 +344,10 @@ impl SetupView {
             "Connection verified with {}.",
             self.provider.label()
         ));
-        let frame = if self.standard { card(cx).py(px(14.)) } else { div() };
-        frame
+        div()
             .flex()
             .flex_col()
             .gap(px(12.))
-            .child(div().text_size(px(13.)).line_height(px(20.)).text_color(p.muted).child(tr(
-                "O teste envia uma solicitação curta sem dados do seu plano. Você também pode salvar sem testar.",
-                "The test sends a short request without any plan data. You can also save without testing.",
-            )))
             .child(
                 div().flex().child(
                     text_button(

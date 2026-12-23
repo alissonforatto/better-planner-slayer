@@ -381,6 +381,11 @@ pub fn number_chip(number: usize, cx: &App) -> Div {
 }
 
 pub fn page_heading(tab: crate::workspace::Tab, summary: impl Into<SharedString>, window: &Window, cx: &App) -> Div {
+    heading(tab.id(), tab.label(), summary, window, cx)
+}
+
+/// A page's title, its icon and the line under it.
+pub fn heading(glyph: &'static str, title: &'static str, summary: impl Into<SharedString>, window: &Window, cx: &App) -> Div {
     let roomy = content_width(window) >= breakpoint::SM;
     let summary = summary.into();
     let p = Palette::of(cx);
@@ -396,7 +401,7 @@ pub fn page_heading(tab: crate::workspace::Tab, summary: impl Into<SharedString>
                 .flex()
                 .items_center()
                 .gap(px(10.))
-                .when(marked, |v| v.child(icon(tab.id(), 22.).text_color(p.accented.fg)))
+                .when(marked, |v| v.child(icon(glyph, 22.).text_color(p.accented.fg)))
                 .child(
                     div()
                         .text_size(px(if p.compact() {
@@ -411,22 +416,24 @@ pub fn page_heading(tab: crate::workspace::Tab, summary: impl Into<SharedString>
                         .line_height(px(32.))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(p.fg)
-                        .child(p.heading(tab.label())),
+                        .child(p.heading(title)),
                 ),
         )
-        .child(
-            div()
-                .id("heading-summary")
-                .test_support()
-                .role(Role::Status)
-                .aria_label(summary.clone())
-                .ml(px(if marked { 32. } else { 0. }))
-                .mt(px(2.))
-                .text_size(px(13.))
-                .line_height(px(20.))
-                .text_color(p.muted)
-                .child(summary),
-        )
+        .when(!summary.is_empty(), |v| {
+            v.child(
+                div()
+                    .id("heading-summary")
+                    .test_support()
+                    .role(Role::Status)
+                    .aria_label(summary.clone())
+                    .ml(px(if marked { 32. } else { 0. }))
+                    .mt(px(2.))
+                    .text_size(px(13.))
+                    .line_height(px(20.))
+                    .text_color(p.muted)
+                    .child(summary),
+            )
+        })
 }
 
 /// The box around one thing: a work item, a report, a section of the editor.

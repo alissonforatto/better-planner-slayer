@@ -153,20 +153,20 @@ impl Render for Workspace {
             .font(font)
             .text_size(px(14.))
             .line_height(px(20.))
-            .on_action(Self::unless_setup::<TabPlan>(cx, |this, window, cx| {
+            .on_action(Self::unless_wizard::<TabPlan>(cx, |this, window, cx| {
                 this.select_tab(Tab::Plan, window, cx)
             }))
-            .on_action(Self::unless_setup::<TabTodo>(cx, |this, window, cx| {
+            .on_action(Self::unless_wizard::<TabTodo>(cx, |this, window, cx| {
                 this.select_tab(Tab::Todo, window, cx)
             }))
-            .on_action(Self::unless_setup::<TabReview>(cx, |this, window, cx| {
+            .on_action(Self::unless_wizard::<TabReview>(cx, |this, window, cx| {
                 this.select_tab(Tab::Review, window, cx)
             }))
-            .on_action(Self::unless_setup::<TabHistory>(cx, |this, window, cx| {
+            .on_action(Self::unless_wizard::<TabHistory>(cx, |this, window, cx| {
                 this.select_tab(Tab::History, window, cx)
             }))
             .on_action(Self::unless_setup::<CopyMessage>(cx, |this, _, cx| this.copy_current(cx)))
-            .on_action(Self::unless_setup::<NewItem>(cx, |this, window, cx| {
+            .on_action(Self::unless_wizard::<NewItem>(cx, |this, window, cx| {
                 this.select_tab(Tab::Plan, window, cx);
                 this.plan.update(cx, |view, cx| view.new_item(window, cx));
             }))
@@ -176,17 +176,17 @@ impl Render for Workspace {
             .on_action(Self::unless_setup::<MoveItemDown>(cx, |this, window, cx| {
                 this.move_item(1, window, cx)
             }))
-            .on_action(Self::unless_setup::<PreviousDay>(cx, |this, window, cx| {
+            .on_action(Self::unless_wizard::<PreviousDay>(cx, |this, window, cx| {
                 this.step_day(-1, window, cx)
             }))
-            .on_action(Self::unless_setup::<NextDay>(cx, |this, window, cx| this.step_day(1, window, cx)))
-            .on_action(Self::unless_setup::<GoToday>(cx, |this, window, cx| {
+            .on_action(Self::unless_wizard::<NextDay>(cx, |this, window, cx| this.step_day(1, window, cx)))
+            .on_action(Self::unless_wizard::<GoToday>(cx, |this, window, cx| {
                 this.go_to(this.clock.date(), window, cx)
             }))
-            .on_action(Self::unless_setup::<OpenSettings>(cx, |this, window, cx| {
+            .on_action(Self::unless_wizard::<OpenSettings>(cx, |this, window, cx| {
                 this.open_setup(window, cx)
             }))
-            .on_action(Self::unless_setup::<SaveNow>(cx, |this, _, cx| this.save_now(cx)))
+            .on_action(Self::unless_wizard::<SaveNow>(cx, |this, _, cx| this.save_now(cx)))
             .on_action(cx.listener(|this, _: &Quit, window, cx| {
                 if this.can_close(window, cx) {
                     cx.quit();
@@ -205,14 +205,16 @@ impl Render for Workspace {
             }))
             .child(top_bar);
         let body = div().relative().flex_1().min_h_0().w_full();
-        if let Some(page) = self.settings_page(cx) {
-            return root.child(body.child(page));
-        }
-        root.children(self.render_strips(cx))
-            .child(
-                body.child(self.render_content(window, cx))
-                    .children(self.setup.as_ref().map(|(view, _)| view.clone())),
-            )
-            .children(self.render_toasts(cx))
+        let body = match self.settings_page(cx) {
+            Some(page) => body.child(page),
+            // Settings with unsaved edits stay off screen; only first-time setup is drawn over a tab.
+            None => body.child(self.render_content(window, cx)).children(
+                self.setup
+                    .as_ref()
+                    .filter(|(view, _)| !view.read(cx).is_page())
+                    .map(|(view, _)| view.clone()),
+            ),
+        };
+        root.children(self.render_strips(cx)).child(body).children(self.render_toasts(cx))
     }
 }
