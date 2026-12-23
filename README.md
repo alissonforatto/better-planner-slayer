@@ -78,8 +78,8 @@ until you edit the plan again. Task order, links, estimates, meetings, checklist
 Open **Settings** with the gear or press **Ctrl+,** (**Cmd+,** on macOS). Use **Profile** to change
 your language, name or review folder. Save profile and AI edits with **Save settings**. Recurring tasks
 and meetings have separate save buttons in **Routine**. Choose a theme and sidebar position in
-**Appearance**. Language and appearance changes take effect immediately. **Back** or **Esc** returns
-to the previous tab and discards unsaved edits.
+**Appearance**. Language and appearance changes take effect immediately. Choose a tab to leave
+Settings; unsaved edits wait there until you save them. **Cancel** or **Esc** discards them.
 
 ## Shortcuts
 

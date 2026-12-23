@@ -4,15 +4,34 @@ key secondary-2
 click id:settings
 expect Configurações => id:settings-page
 gone role:dialog
-gone id:tab-plan
+expect Planejamento => id:tab-plan
 screenshot profile.png
 click id:settings-routine
 wait 200
 screenshot routine.png
 click id:settings-appearance
 screenshot appearance.png
-click id:settings-back
+# The tabs stay in reach, and picking one leaves settings.
+click id:tab-todo
+gone id:settings-page
 expect "selected":true => id:tab-todo
+# Unsaved edits wait on the page until they are saved or cancelled.
+key secondary-,
+click id:setup-user
+key secondary-a
+type Half typed
+key secondary-1
+gone id:settings-page
+expect "selected":true => id:tab-plan
+json .plannerslayer.json d.user === "Ana Teste"
+key secondary-,
+expect Half\styped => label:"Nome ou ID do Slack"
+click id:setup-back
+gone id:settings-page
+key secondary-,
+expect Ana\sTeste => label:"Nome ou ID do Slack"
+key escape
+key secondary-2
 key secondary-,
 click id:setup-user
 key secondary-a

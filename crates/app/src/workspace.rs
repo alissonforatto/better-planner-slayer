@@ -61,6 +61,8 @@ pub struct Workspace {
     review: Option<Entity<ReviewView>>,
     pub history: Entity<HistoryView>,
     pub setup: Option<(Entity<SetupView>, Subscription)>,
+    /// Whether the settings page is the one on screen. Its view outlives this while it holds unsaved edits.
+    settings_open: bool,
     pub calendar: Entity<CalendarState>,
     pub calendar_open: bool,
 
@@ -203,6 +205,7 @@ impl Workspace {
             review: None,
             history,
             setup: None,
+            settings_open: false,
             calendar,
             calendar_open: false,
 
@@ -230,6 +233,7 @@ impl Workspace {
     }
 
     pub fn select_tab(&mut self, tab: Tab, window: &mut Window, cx: &mut Context<Self>) {
+        self.leave_settings(window, cx);
         if self.tab != tab {
             self.tab = tab;
             self.copy_feedback = None;
@@ -241,6 +245,7 @@ impl Workspace {
 
     /// Moves to another day. Refused while the shown one cannot be saved.
     pub fn go_to(&mut self, date: Date, window: &mut Window, cx: &mut Context<Self>) {
+        self.leave_settings(window, cx);
         if date == self.doc.read(cx).date() {
             return;
         }
@@ -310,7 +315,18 @@ impl Workspace {
 
     pub(super) fn settings_page(&self, cx: &App) -> Option<Entity<SetupView>> {
         let (view, _) = self.setup.as_ref()?;
-        view.read(cx).is_page().then(|| view.clone())
+        (self.settings_open && view.read(cx).is_page()).then(|| view.clone())
+    }
+
+    /// Takes the settings page off screen. Unsaved edits wait there until they are saved or cancelled.
+    fn leave_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(view) = self.settings_page(cx) else { return };
+        self.settings_open = false;
+        if !view.read(cx).has_unsaved(cx) {
+            self.setup = None;
+        }
+        self.focus.focus(window, cx);
+        cx.notify();
     }
 
     pub fn open_setup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -318,18 +334,30 @@ impl Workspace {
     }
 
     fn show_settings(&mut self, standard: bool, window: &mut Window, cx: &mut Context<Self>) {
-        if self.setup.is_some() || self.settings_error.is_some() || self.draft.busy || self.grade.busy || self.grade.improving {
+        if self.settings_error.is_some() || self.draft.busy || self.grade.busy || self.grade.improving {
+            return;
+        }
+        if let Some((view, _)) = &self.setup {
+            // Back to a page that was left with unsaved edits.
+            if standard && !self.settings_open && view.read(cx).is_page() {
+                self.settings_open = true;
+                view.clone().update(cx, |view, cx| view.resume(window, cx));
+                cx.notify();
+            }
             return;
         }
         let (store, settings) = (self.store.clone(), self.settings.clone());
         let view = cx.new(|cx| SetupView::new(self.doc.clone(), store, settings, standard, self.app_state.theme, window, cx));
-        let subscription = cx.subscribe_in(&view, window, |this, _, event, window, cx| {
+        let subscription = cx.subscribe_in(&view, window, move |this, _, event, window, cx| {
             if let SetupEvent::Theme(choice, sidebar) = event {
                 this.select_theme(*choice, *sidebar, window, cx);
                 return;
             }
             this.setup = None;
-            this.focus.focus(window, cx);
+            // A save can finish after the page was left; the caret then stays where it is.
+            if std::mem::take(&mut this.settings_open) || !standard {
+                this.focus.focus(window, cx);
+            }
             if let SetupEvent::Saved(settings) = event {
                 this.settings = settings.clone();
                 this.configured = true;
@@ -341,6 +369,7 @@ impl Workspace {
             cx.notify();
         });
         self.setup = Some((view, subscription));
+        self.settings_open = standard;
         cx.notify();
     }
 
@@ -355,16 +384,32 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Runs a keyboard action outside settings and first-time setup.
+    /// Runs a keyboard action on the plan's pages, not over settings or first-time setup.
     fn unless_setup<A: 'static>(
         cx: &mut Context<Self>,
         run: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) -> impl Fn(&A, &mut Window, &mut App) + 'static {
         cx.listener(move |this, _: &A, window, cx| {
-            if this.setup.is_none() {
+            if !this.in_wizard(cx) && this.settings_page(cx).is_none() {
                 run(this, window, cx);
             }
         })
+    }
+
+    /// Runs a keyboard action that also leaves the settings page, such as switching tabs.
+    fn unless_wizard<A: 'static>(
+        cx: &mut Context<Self>,
+        run: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+    ) -> impl Fn(&A, &mut Window, &mut App) + 'static {
+        cx.listener(move |this, _: &A, window, cx| {
+            if !this.in_wizard(cx) {
+                run(this, window, cx);
+            }
+        })
+    }
+
+    fn in_wizard(&self, cx: &App) -> bool {
+        self.setup.as_ref().is_some_and(|(view, _)| !view.read(cx).is_page())
     }
 
     fn update_title(&mut self, window: &mut Window) {

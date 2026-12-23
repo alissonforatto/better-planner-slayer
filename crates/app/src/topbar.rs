@@ -48,28 +48,6 @@ const TABS: [Tab; 4] = [Tab::Plan, Tab::Todo, Tab::Review, Tab::History];
 
 impl Workspace {
     pub fn render_top_bar(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        if let Some(view) = self.settings_page(cx) {
-            let header = div()
-                .w_full()
-                .h_full()
-                .flex()
-                .items_center()
-                .gap(px(16.))
-                .child(
-                    text_button("settings-back", Some("chevron-left"), tr("Voltar", "Back"), Kind::Ghost, cx)
-                        .on_click(move |_, _, cx| view.update(cx, |view, cx| view.close(cx))),
-                )
-                .child(
-                    div()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_size(px(16.))
-                        .child(tr("Configurações", "Settings")),
-                );
-            // Lines the header up with the narrower settings column below it.
-            let inset = crate::setup::settings_left(window) - crate::widgets::columns(window).margin - 12.;
-            let header = header.pl(px(inset.max(0.)));
-            return self.title_bar(header, 56., window, cx);
-        }
         let width = crate::widgets::content_width(window);
         let spacious = width >= breakpoint::XXL;
         // The wordmark gives way to the tabs just above the two-column breakpoint.
@@ -166,8 +144,9 @@ impl Workspace {
 
     fn render_tabs(&mut self, spacious: bool, cx: &mut Context<Self>) -> Stateful<Div> {
         let p = Palette::of(cx);
+        let in_settings = self.settings_page(cx).is_some();
         let tabs = TABS.into_iter().enumerate().map(|(i, tab)| {
-            let on = self.tab == tab;
+            let on = self.tab == tab && !in_settings;
             let focus: FocusHandle = self.tab_focus[i].clone();
             pressable(tab.id(), tab.label(), cx)
                 .role(Role::Tab)
@@ -340,14 +319,20 @@ impl Workspace {
     }
 
     fn render_settings(&mut self, _: &mut Window, cx: &mut Context<Self>) -> Div {
+        let open = self.settings_page(cx).is_some();
         let busy = self.draft.busy || self.grade.busy || self.grade.improving;
         div().flex().flex_none().items_center().when(self.settings_error.is_none(), |this| {
             this.child(
                 with_shortcut(
-                    crate::widgets::button("settings", tr("Configurações", "Settings"), Kind::Ghost, cx)
-                        .w(px(28.))
-                        .px(px(0.))
-                        .child(icon("settings", 16.)),
+                    crate::widgets::button(
+                        "settings",
+                        tr("Configurações", "Settings"),
+                        if open { Kind::Selected } else { Kind::Ghost },
+                        cx,
+                    )
+                    .w(px(28.))
+                    .px(px(0.))
+                    .child(icon("settings", 16.)),
                     tr("Configurações", "Settings"),
                     &OpenSettings,
                 )

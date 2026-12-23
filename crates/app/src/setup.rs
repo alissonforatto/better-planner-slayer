@@ -3,10 +3,11 @@
 use gpui_kit::component::Disableable as _;
 use gpui_kit::component::FocusTrapElement as _;
 use gpui_kit::component::input::{Input, InputEvent, InputMode};
+use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Context, Div, EventEmitter, FocusHandle, FontWeight, Role, SharedString, Subscription, TestSupportExt as _, Window, div,
-    hsla, img, px,
+    AnyElement, Context, Div, EventEmitter, FocusHandle, FontWeight, Role, ScrollHandle, SharedString, Subscription, TestSupportExt as _,
+    Window, div, hsla, img, point, px,
 };
 use planner_core::ai::{self, Detected};
 use planner_core::i18n::{Language, language, tr};
@@ -16,7 +17,7 @@ use planner_core::store::Store;
 use crate::fields::{Field, line};
 use crate::keys::Dismiss;
 use crate::theme::{MONO, Palette};
-use crate::widgets::{Kind, card, icon, icon_button, notice, pressable, text_button};
+use crate::widgets::{Kind, card, heading, icon, icon_button, notice, pressable, text_button};
 
 mod steps;
 
@@ -51,6 +52,7 @@ pub struct SetupView {
     verified: bool,
     help_open: bool,
     focus: FocusHandle,
+    scroll: ScrollHandle,
     _enter: Vec<Subscription>,
 }
 
@@ -111,6 +113,7 @@ impl SetupView {
             help_open: settings.provider == Provider::Anthropic,
             initial: settings,
             focus: cx.focus_handle(),
+            scroll: ScrollHandle::new(),
             _enter: enter,
         }
     }
@@ -140,14 +143,7 @@ impl SetupView {
 
     fn appearance(&self, window: &Window, cx: &mut Context<Self>) -> Div {
         let p = Palette::of(cx);
-        let mut view = div()
-            .flex()
-            .flex_col()
-            .gap(px(10.))
-            .child(div().text_size(px(13.)).text_color(p.muted).child(tr(
-                "Escolha um estilo. A mudança é salva neste computador na hora.",
-                "Choose a style. Changes are saved immediately on this computer.",
-            )));
+        let mut view = div().flex().flex_col().gap(px(10.));
         view = view.child(
             card(cx)
                 .py(px(12.))
@@ -191,7 +187,14 @@ impl SetupView {
             (tr("Estilos", "Styles"), &crate::theme::THEMES[3..]),
         ] {
             view = view.child(div().mt(px(8.)).text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).child(heading));
-            let columns = if crate::widgets::content_width(window) < 580. { 2 } else { 3 };
+            let width = crate::widgets::content_width(window);
+            let columns = if width < 580. {
+                2
+            } else if width < 1000. {
+                3
+            } else {
+                4
+            };
             for group in choices.chunks(columns) {
                 let mut row = div().flex().gap(px(10.));
                 for &(choice, title, id) in group {
@@ -269,6 +272,7 @@ impl SetupView {
     fn go(&mut self, step: usize, window: &mut Window, cx: &mut Context<Self>) {
         self.step = step;
         self.error = None;
+        self.scroll.set_offset(point(px(0.), px(0.)));
         if step == 0 {
             self.user.focus(window, cx);
         } else {
@@ -319,6 +323,18 @@ impl SetupView {
 
     pub fn is_page(&self) -> bool {
         self.standard
+    }
+
+    /// Whether dropping the page would lose something: an edit, an open routine or work in progress.
+    pub fn has_unsaved(&self, cx: &gpui_kit::App) -> bool {
+        self.busy.is_some() || self.form(cx) != self.initial || self.task_schedule.read(cx).is_open() || self.schedule.read(cx).is_open()
+    }
+
+    /// Puts the caret back when the page returns to the screen.
+    pub fn resume(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let error = self.error.take();
+        self.go(self.step, window, cx);
+        self.error = error;
     }
 
     pub fn close(&mut self, cx: &mut Context<Self>) {
@@ -380,135 +396,144 @@ impl SetupView {
     fn settings_page(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let p = Palette::of(cx);
         let step = self.step;
-        let wide = crate::widgets::content_width(window) >= SETTINGS_WIDE;
-        let sections = [
-            (0, tr("Perfil", "Profile"), "settings-profile", "settings"),
-            (3, tr("Rotina", "Routine"), "settings-routine", "clock"),
-            (1, tr("IA", "AI"), "settings-ai", "sparkle"),
-            (4, tr("Aparência", "Appearance"), "settings-appearance", "half-circle"),
-        ];
-
-        let glyph = sections
-            .iter()
-            .find(|section| section.0 == step)
-            .map_or("settings", |section| section.3);
-        let nav = if wide {
-            card(cx).w(px(208.)).px(px(6.)).py(px(6.)).mt(px(28.)).flex_col().self_start()
-        } else {
-            div().w_full().py(px(12.)).border_b_1().border_color(p.line)
+        let at = crate::widgets::columns(window);
+        // The page starts and ends where the other tabs' content does.
+        let side = if at.wide { at.margin + 12. } else { 16. };
+        let width = crate::widgets::content_width(window) - 2. * side;
+        let rows = Rows {
+            control: (width >= 720.).then(|| px((width * 0.45).min(520.))),
         };
-        let nav = nav
-            .flex()
+
+        let sections = [
+            (0, tr("Perfil", "Profile"), "settings-profile"),
+            (3, tr("Rotina", "Routine"), "settings-routine"),
+            (1, tr("IA", "AI"), "settings-ai"),
+            (4, tr("Aparência", "Appearance"), "settings-appearance"),
+        ];
+        let busy = self.busy.is_some();
+        // A second bar under the main one, underlined rather than filled so the two do not compete.
+        let bar = div()
+            .id("settings-sections")
+            .role(Role::TabList)
+            .aria_label(tr("Seções das configurações", "Settings sections"))
+            .w_full()
             .flex_none()
+            .flex()
             .gap(px(4.))
-            .children(sections.into_iter().map(|(index, name, id, glyph)| {
+            .px(px((side - 12.).max(4.)))
+            .bg(p.surface)
+            .border_b_1()
+            .border_color(p.line)
+            .children(sections.into_iter().map(|(index, name, id)| {
                 let on = step == index;
-                crate::widgets::button(id, name, if on { Kind::Selected } else { Kind::Ghost }, cx)
-                    .h(px(36.))
-                    .px(px(if wide { 10. } else { 4. }))
-                    .border_color(gpui_kit::transparent_black())
-                    .when(!wide, |v| v.flex_1())
+                pressable(id, name, cx)
+                    .role(Role::Tab)
+                    .aria_selected(on)
+                    .when(!at.wide, |v| v.flex_1())
                     .child(
                         div()
                             .flex()
+                            .justify_center()
                             .items_center()
-                            .gap(px(10.))
+                            .h(px(34.))
+                            .px(px(10.))
+                            .border_b_2()
+                            .border_color(if on { p.accent } else { gpui_kit::transparent_black() })
                             .text_size(px(13.))
                             .font_weight(FontWeight::MEDIUM)
-                            .when(wide, |v| v.w_full().child(icon(glyph, 16.)))
+                            .text_color(if on { p.fg } else { p.muted })
                             .child(name),
                     )
-                    .disabled(self.busy.is_some())
-                    .on_click(cx.listener(move |this, _, window, cx| this.go(index, window, cx)))
+                    .hover(|style| style.bg(p.hover))
+                    .when(busy, |v| v.opacity(0.55).cursor_default())
+                    .when(!busy, |v| {
+                        v.on_click(cx.listener(move |this, _, window, cx| this.go(index, window, cx)))
+                    })
             }));
-        let (heading, body) = match step {
-            0 => (tr("Perfil", "Profile"), self.profile(cx)),
-            1 => (
-                tr("Assistente de IA", "AI assistant"),
-                self.assistant(cx)
-                    .when(self.provider != Provider::None, |view| view.child(self.connection_test(cx))),
+
+        let subtitle = match step {
+            3 => tr(
+                "Escolha as tarefas e reuniões que entram nos novos planos. Abra e salve cada rotina separadamente.",
+                "Choose the tasks and meetings to include in new plans. Open and save each routine separately.",
             ),
-            3 => (
-                tr("Rotina", "Routine"),
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(16.))
-                    .child(div().text_size(px(13.)).text_color(p.muted).child(tr(
-                        "Escolha as tarefas e reuniões que entram nos novos planos. Abra e salve cada rotina separadamente.",
-                        "Choose the tasks and meetings to include in new plans. Open and save each routine separately.",
-                    )))
-                    .child(boxed(&self.task_schedule, cx))
-                    .child(boxed(&self.schedule, cx)),
+            4 => tr(
+                "Escolha um estilo. A mudança é salva neste computador na hora.",
+                "Choose a style. Changes are saved immediately on this computer.",
             ),
-            _ => (tr("Aparência", "Appearance"), self.appearance(window, cx)),
+            _ => "",
+        };
+        let body = match step {
+            0 => self.profile(Some(rows), cx),
+            1 => self.assistant(Some(rows), cx),
+            // Tasks and meetings share the width side by side.
+            3 => div()
+                .flex()
+                .items_start()
+                .gap(px(10.))
+                .when(rows.control.is_none(), |v| v.flex_col())
+                .child(div().w_full().flex_1().min_w_0().child(boxed(&self.task_schedule, cx)))
+                .child(div().w_full().flex_1().min_w_0().child(boxed(&self.schedule, cx))),
+            _ => self.appearance(window, cx),
         };
 
-        let dirty = self.form(cx) != self.initial;
-        let mut section = div().flex_1().min_w_0().min_h_0().flex().flex_col().child(
-            div()
-                .id(("settings-body", step))
-                .flex_initial()
-                .min_h_0()
-                .overflow_y_scroll()
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(px(16.))
-                        .pt(px(if wide { 28. } else { 16. }))
-                        .pb(px(4.))
-                        .child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap(px(10.))
-                                .child(icon(glyph, 22.).text_color(p.accented.fg))
-                                .child(
-                                    div()
-                                        .text_size(px(26.))
-                                        .line_height(px(32.))
-                                        .font_weight(FontWeight::SEMIBOLD)
-                                        .child(heading),
-                                ),
-                        )
-                        .child(body),
-                ),
-        );
-        if let Some(error) = self.error.clone() {
-            section = section.child(notice("setup-error", p.danger, error));
-        }
-        if step < 2 || dirty {
-            section = section.child(
+        let content = div()
+            .relative()
+            .flex_1()
+            .min_h_0()
+            .child(
                 div()
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .justify_end()
-                    .gap(px(8.))
-                    .py(px(16.))
+                    .id("settings-body")
+                    .size_full()
+                    .overflow_y_scroll()
+                    .track_scroll(&self.scroll)
                     .child(
-                        text_button("setup-back", None, tr("Cancelar", "Cancel"), Kind::Ghost, cx)
-                            .disabled(self.busy.is_some())
-                            .on_click(cx.listener(|this, _, _, cx| this.close(cx))),
-                    )
-                    .child(
-                        text_button(
-                            "setup-next",
-                            None,
-                            if self.busy == Some(Busy::Save) {
-                                tr("Salvando…", "Saving…")
-                            } else {
-                                tr("Salvar configurações", "Save settings")
-                            },
-                            Kind::Primary,
-                            cx,
-                        )
-                        .disabled(!self.can_advance(cx))
-                        .on_click(cx.listener(|this, _, window, cx| this.next(window, cx))),
+                        div()
+                            .w_full()
+                            .px(px(side))
+                            .py(px(20.))
+                            .child(heading("settings", tr("Configurações", "Settings"), subtitle, window, cx))
+                            .child(body),
                     ),
-            );
-        }
+            )
+            .vertical_scrollbar(&self.scroll);
+
+        let dirty = self.form(cx) != self.initial;
+        let error = self.error.clone();
+        let footer = (step < 2 || dirty || error.is_some()).then(|| {
+            let cancel = text_button("setup-back", None, tr("Cancelar", "Cancel"), Kind::Ghost, cx)
+                .h(px(36.))
+                .disabled(busy)
+                .on_click(cx.listener(|this, _, _, cx| this.close(cx)));
+            let save = text_button(
+                "setup-next",
+                None,
+                if self.busy == Some(Busy::Save) {
+                    tr("Salvando…", "Saving…")
+                } else {
+                    tr("Salvar configurações", "Save settings")
+                },
+                Kind::Primary,
+                cx,
+            )
+            .h(px(36.))
+            .when(!at.wide, |v| v.flex_1())
+            .disabled(!self.can_advance(cx))
+            .on_click(cx.listener(|this, _, window, cx| this.next(window, cx)));
+            div()
+                .w_full()
+                .flex_none()
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .px(px(side))
+                .py(px(10.))
+                .bg(p.surface)
+                .border_t_1()
+                .border_color(p.line)
+                .children(error.map(|error| notice("setup-error", p.danger, error)))
+                .child(div().w_full().flex().justify_end().gap(px(8.)).child(cancel).child(save))
+        });
+
         div()
             .id("settings-page")
             .test_support()
@@ -518,35 +543,32 @@ impl SetupView {
             .track_focus(&self.focus)
             .on_action(cx.listener(|this, _: &Dismiss, _, cx| this.close(cx)))
             .size_full()
-            .bg(p.ground)
             .flex()
-            .justify_center()
-            .child(
-                div()
-                    .size_full()
-                    .max_w(px(SETTINGS_WIDTH))
-                    .px(px(settings_padding(wide)))
-                    .flex()
-                    .when(wide, |v| v.gap(px(24.)))
-                    .when(!wide, |v| v.flex_col())
-                    .child(nav)
-                    .child(section),
-            )
+            .flex_col()
+            .child(bar)
+            .child(content)
+            .children(footer)
             .into_any_element()
     }
 }
 
-const SETTINGS_WIDTH: f32 = 960.;
-const SETTINGS_WIDE: f32 = 840.;
-
-fn settings_padding(wide: bool) -> f32 {
-    if wide { 32. } else { 16. }
+/// How a settings page lays out a setting: its name and help on the left and its control, this wide, on the right.
+/// Without a width the control goes below.
+#[derive(Clone, Copy)]
+struct Rows {
+    control: Option<gpui_kit::Pixels>,
 }
 
-/// Where the settings column starts, so the header above it can line up.
-pub fn settings_left(window: &Window) -> f32 {
-    let width = crate::widgets::content_width(window);
-    ((width - SETTINGS_WIDTH) / 2.).max(0.) + settings_padding(width >= SETTINGS_WIDE)
+fn setting(rows: Rows, name: Div, control: impl IntoElement) -> Div {
+    let row = div().w_full().flex().py(px(16.));
+    match rows.control {
+        Some(width) => row
+            .items_start()
+            .gap(px(32.))
+            .child(div().flex_1().min_w_0().child(name))
+            .child(div().w(width).flex_none().child(control)),
+        None => row.flex_col().gap(px(10.)).child(name).child(div().w_full().child(control)),
+    }
 }
 
 /// An open routine editor draws its own box; a closed one is only a button and gets one here.
@@ -641,8 +663,8 @@ impl Render for SetupView {
             step + 1
         );
         let body = match step {
-            0 => self.profile(cx),
-            1 => self.assistant(cx),
+            0 => self.profile(None, cx),
+            1 => self.assistant(None, cx),
             _ => self.confirm(cx),
         };
         let back = if step > 0 {
