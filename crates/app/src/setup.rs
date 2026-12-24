@@ -242,7 +242,8 @@ impl SetupView {
                     );
                 }
                 for _ in group.len()..columns {
-                    row = row.child(div().flex_1());
+                    // Bordered like a real one, so every column keeps the same width.
+                    row = row.child(div().flex_1().border_2().border_color(gpui_kit::transparent_black()));
                 }
                 view = view.child(row);
             }
@@ -278,6 +279,11 @@ impl SetupView {
         } else {
             // The previous field is no longer visible.
             self.focus.focus(window, cx);
+        }
+        if step == 3 {
+            for editor in [&self.task_schedule, &self.schedule] {
+                editor.update(cx, |editor, cx| editor.list(cx));
+            }
         }
         if step == 1 && self.detection.is_none() {
             self.detect(cx);
@@ -565,18 +571,19 @@ fn setting(rows: Rows, name: Div, control: impl IntoElement) -> Div {
         Some(width) => row
             .items_start()
             .gap(px(32.))
-            .child(div().flex_1().min_w_0().child(name))
+            // The name's first line sits level with the middle of a 32 px control.
+            .child(div().flex_1().min_w_0().pt(px(5.)).child(name))
             .child(div().w(width).flex_none().child(control)),
         None => row.flex_col().gap(px(10.)).child(name).child(div().w_full().child(control)),
     }
 }
 
-/// An open routine editor draws its own box; a closed one is only a button and gets one here.
+/// An open routine editor draws its own box; a closed one is a plain list and gets one here.
 fn boxed(editor: &gpui_kit::Entity<crate::schedule::Editor>, cx: &gpui_kit::App) -> Div {
     let frame = if editor.read(cx).is_open() {
         div().w_full()
     } else {
-        card(cx).pt(px(10.)).pb(px(2.))
+        card(cx).pt(px(14.)).pb(px(4.))
     };
     frame.child(editor.clone())
 }

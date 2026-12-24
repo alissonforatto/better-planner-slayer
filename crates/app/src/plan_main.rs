@@ -49,7 +49,7 @@ impl PlanView {
                     && plan
                         .entries
                         .get(index)
-                        .is_some_and(|entry| editor.can_reuse(entry, index, plan.entries.len(), width, scale))
+                        .is_some_and(|entry| editor.can_reuse(entry, index, plan.entries.len(), width, scale, p.style))
                 {
                     row.clone()
                         .cached(gpui_kit::StyleRefinement::default().w_full().h(bounds.size.height))

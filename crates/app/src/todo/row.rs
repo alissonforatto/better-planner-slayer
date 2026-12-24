@@ -2,7 +2,7 @@ use super::*;
 use planner_core::i18n::tr;
 
 impl TodoView {
-    pub(super) fn render_item(&self, index: usize, entry: &Entry, cx: &mut Context<Self>) -> Option<AnyElement> {
+    pub(super) fn render_item(&self, index: usize, entry: &Entry, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let p = Palette::of(cx);
         let row = self.rows.get(&entry.id)?;
         let (id, key) = (entry.id, entry.id.as_u64());
@@ -16,7 +16,8 @@ impl TodoView {
             Status::Done | Status::Unset => None,
         };
         let title_view = if url.is_empty() {
-            div().min_w_0().child(title.clone()).into_any_element()
+            // As tall as a linked title, whose focus ring takes 2 px on each side.
+            div().min_w_0().py(px(2.)).child(title.clone()).into_any_element()
         } else {
             let open = url.clone();
             pressable(
@@ -39,7 +40,7 @@ impl TodoView {
             .gap(px(12.))
             .py(px(12.))
             .child(
-                div().pt(px(2.)).child(
+                div().pt(px(4.)).child(
                     Checkbox::new(("todo-done", key))
                         .checked(done)
                         .accessibility_label(planner_core::trf!(
@@ -127,12 +128,16 @@ impl TodoView {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .when(checked, |this| this.line_through().text_color(p.muted))
+                            // Reads as a checklist line; the frame appears on hover and while typing.
                             .child(
-                                Input::new(&field.title.state)
-                                    .bg(p.field)
-                                    .aria_label(planner_core::trf!("Subtarefa {}", "Subtask {}", n + 1))
-                                    .text_size(px(13.)),
+                                quiet(field.title.is_focused(window, cx), cx).ml(px(-6.)).child(
+                                    Input::new(&field.title.state)
+                                        .appearance(false)
+                                        .h(px(28.))
+                                        .aria_label(planner_core::trf!("Subtarefa {}", "Subtask {}", n + 1))
+                                        .text_size(px(13.))
+                                        .when(checked, |this| this.text_color(p.subtle)),
+                                ),
                             ),
                     )
                     .child(
@@ -195,7 +200,7 @@ impl TodoView {
                                 .w_full()
                                 .flex()
                                 .flex_col()
-                                .gap(px(4.))
+                                .gap(px(2.))
                                 .when(!subtasks.is_empty(), |this| {
                                     this.child(div().text_size(px(12.)).font_weight(FontWeight::MEDIUM).text_color(p.muted).child(
                                         planner_core::trf!(

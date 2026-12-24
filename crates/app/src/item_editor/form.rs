@@ -112,7 +112,9 @@ impl ItemEditor {
             .gap(px(8.))
             .child(icon("link", 16.).text_color(p.subtle))
             .child(
+                // Pulled toward the icon by the field's own inner padding.
                 quiet(inputs.url.is_focused(window, cx), cx)
+                    .ml(px(-6.))
                     .id(("item-url", key))
                     .test_support()
                     .flex_1()
@@ -138,7 +140,13 @@ impl ItemEditor {
                         this.doc
                             .update(cx, |doc, cx| set_item(doc, cx, id, |item| item.carry_over = checked));
                     }))
-                    .child(div().text_size(px(12.)).text_color(p.muted).child("carry-over")),
+                    .child(
+                        div()
+                            .text_size(px(12.))
+                            .line_height(px(18.))
+                            .text_color(p.muted)
+                            .child("carry-over"),
+                    ),
             );
 
         let mut chips = div()
@@ -356,7 +364,7 @@ impl ItemEditor {
             .child(head.row_start(1).col_start(1))
             .children(title_issues.map(|list| list.pl(indent)))
             .child(link)
-            .children(url_issues.map(|list| list.pl(px(if indented { 56. } else { 24. }))))
+            .children(url_issues.map(|list| list.pl(px(if indented { 60. } else { 28. }))))
             .child(grid)
             .children(note)
             .child(controls)
