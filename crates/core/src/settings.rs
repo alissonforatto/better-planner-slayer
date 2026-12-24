@@ -50,6 +50,11 @@ pub enum ThemeChoice {
     Solarized,
     Candy,
     Blueprint,
+    Slayer,
+    Gruvbox,
+    TokyoNight,
+    RosePine,
+    Newsprint,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

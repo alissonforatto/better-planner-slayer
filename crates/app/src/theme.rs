@@ -210,6 +210,11 @@ pub const THEMES: &[(ThemeChoice, &str, &str)] = &[
     (ThemeChoice::Solarized, "Solarized Light", "theme-solarized"),
     (ThemeChoice::Candy, "Candy Pop", "theme-candy"),
     (ThemeChoice::Blueprint, "Blueprint", "theme-blueprint"),
+    (ThemeChoice::Slayer, "Slayer", "theme-slayer"),
+    (ThemeChoice::Gruvbox, "Gruvbox", "theme-gruvbox"),
+    (ThemeChoice::TokyoNight, "Tokyo Night", "theme-tokyonight"),
+    (ThemeChoice::RosePine, "Rosé Pine Dawn", "theme-rosepine"),
+    (ThemeChoice::Newsprint, "Jornal", "theme-newsprint"),
 ];
 
 pub fn palette(choice: ThemeChoice, system: WindowAppearance) -> Palette {
@@ -266,8 +271,38 @@ pub fn palette(choice: ThemeChoice, system: WindowAppearance) -> Palette {
                 0xeff6ff, 0xdbeafe, 0xffffff, 0xcfe2fc, 0x112d59, 0x405d85, 0x9fbce5, 0x174bc5, 0x103998, 0xc9dfff,
             ],
         ),
+        Slayer => (
+            2.,
+            [
+                0x0c0a0b, 0x181314, 0x100d0e, 0x2b2022, 0xf3ebe0, 0xbcaca5, 0x45302f, 0xff5a52, 0xff8a82, 0x45191b,
+            ],
+        ),
+        Gruvbox => (
+            4.,
+            [
+                0x1d2021, 0x282828, 0x1f2122, 0x3c3836, 0xebdbb2, 0xbdae93, 0x504945, 0xfe8019, 0xffa04d, 0x4b2f18,
+            ],
+        ),
+        TokyoNight => (
+            8.,
+            [
+                0x16161e, 0x1f2335, 0x1a1b26, 0x2f354f, 0xc8d3f5, 0xa3add2, 0x3b4261, 0x7aa2f7, 0x9bbaff, 0x28376a,
+            ],
+        ),
+        RosePine => (
+            10.,
+            [
+                0xfaf4ed, 0xfffaf3, 0xfffdf9, 0xf2e9e1, 0x464261, 0x67627f, 0xdfd4ce, 0x74549a, 0x604482, 0xece2f3,
+            ],
+        ),
+        Newsprint => (
+            0.,
+            [
+                0xebe8e1, 0xf7f5f0, 0xffffff, 0xe2dfd6, 0x161513, 0x55514a, 0xbdb8ac, 0x1d1c1a, 0x45423c, 0xdedacf,
+            ],
+        ),
     };
-    let dark = matches!(choice, Dracula | Nord | Cyberpunk | Matrix);
+    let dark = matches!(choice, Dracula | Nord | Cyberpunk | Matrix | Slayer | Gruvbox | TokyoNight);
     let base = if dark { Palette::dark() } else { Palette::light() };
     Palette {
         style: choice,
@@ -294,6 +329,12 @@ pub fn palette(choice: ThemeChoice, system: WindowAppearance) -> Palette {
         neutral: tone(muted, hover, line),
         // Tinted light surfaces need a darker amber than white does to stay readable.
         warn: if dark { base.warn } else { tone(0x8a5a06, 0xfefce8, 0xfde68a) },
+        // Slayer's own accent is red, so errors move to orange to stay distinct.
+        danger: if choice == Slayer {
+            tone(0xff9f5a, 0x3d2513, 0x6b4322)
+        } else {
+            base.danger
+        },
         ..base
     }
 }

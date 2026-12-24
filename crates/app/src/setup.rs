@@ -202,6 +202,7 @@ impl SetupView {
                         ThemeChoice::System => tr("Sistema", "System"),
                         ThemeChoice::Light => tr("Claro", "Light"),
                         ThemeChoice::Dark => tr("Escuro", "Dark"),
+                        ThemeChoice::Newsprint => tr("Jornal", "Newsprint"),
                         _ => title,
                     };
                     let mut sample = crate::theme::palette(choice, window.appearance());

@@ -167,11 +167,13 @@ impl Workspace {
                 .font_weight(FontWeight::SEMIBOLD)
                 .whitespace_nowrap()
                 .when(on, |this| match p.style {
-                    ThemeChoice::Solarized | ThemeChoice::Nord => this.text_color(p.accent).relative().child(
+                    ThemeChoice::Solarized | ThemeChoice::Nord | ThemeChoice::Newsprint => this.text_color(p.accent).relative().child(
                         // The button's own border is the focus ring on all four sides, so the underline is drawn apart.
                         div().absolute().left(px(4.)).right(px(4.)).bottom_0().h(px(2.)).bg(p.accent),
                     ),
-                    ThemeChoice::Matrix | ThemeChoice::Cyberpunk | ThemeChoice::Candy => this.bg(p.accent).text_color(p.accent_fg),
+                    ThemeChoice::Matrix | ThemeChoice::Cyberpunk | ThemeChoice::Candy | ThemeChoice::Slayer => {
+                        this.bg(p.accent).text_color(p.accent_fg)
+                    }
                     ThemeChoice::Blueprint => this.border_color(p.accent).text_color(p.accent),
                     _ => this.bg(p.accented.soft).text_color(p.accented.fg),
                 })

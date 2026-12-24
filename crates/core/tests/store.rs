@@ -185,6 +185,11 @@ fn settings_and_state_round_trip() {
         ThemeChoice::Solarized,
         ThemeChoice::Candy,
         ThemeChoice::Blueprint,
+        ThemeChoice::Slayer,
+        ThemeChoice::Gruvbox,
+        ThemeChoice::TokyoNight,
+        ThemeChoice::RosePine,
+        ThemeChoice::Newsprint,
     ] {
         use planner_core::settings::Sidebar;
         for sidebar in [Sidebar::Theme, Sidebar::Left, Sidebar::Right] {
