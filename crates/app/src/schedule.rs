@@ -2,7 +2,7 @@
 use crate::document::Document;
 use crate::fields::{Field, digits, line};
 use crate::theme::Palette;
-use crate::widgets::{Kind, button, icon_button, label};
+use crate::widgets::{Kind, button, card, icon_button, label, text_button};
 use gpui_kit::component::input::{Input, InputMode};
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Entity, FontWeight, Window, div, px};
@@ -19,6 +19,26 @@ fn weekday_labels() -> [&'static str; 7] {
         tr("Sáb", "Sat"),
         tr("Dom", "Sun"),
     ]
+}
+
+/// When a routine repeats, in a few words.
+fn repeats(item: &Template) -> String {
+    let days = |separator| {
+        let names = weekday_labels().into_iter().zip(item.days).filter(|(_, on)| *on);
+        names.map(|(name, _)| name).collect::<Vec<_>>().join(separator)
+    };
+    let ordinal = match item.frequency {
+        Frequency::Weekly if item.days == [true; 7] => return tr("Todos os dias", "Every day").into(),
+        Frequency::Weekly if item.days == WORKDAYS => return tr("Seg a Sex", "Mon to Fri").into(),
+        Frequency::Weekly => return days(", "),
+        Frequency::First => tr("1ª", "1st"),
+        Frequency::Second => tr("2ª", "2nd"),
+        Frequency::Third => tr("3ª", "3rd"),
+        Frequency::Fourth => tr("4ª", "4th"),
+        Frequency::Fifth => tr("5ª", "5th"),
+        Frequency::Last => tr("Última", "Last"),
+    };
+    planner_core::trf!("{ordinal} {} do mês", "{ordinal} {} of the month", days(", "))
 }
 
 struct Row {
@@ -56,6 +76,8 @@ pub struct Editor {
     rows: Vec<Row>,
     next_key: usize,
     error: Option<String>,
+    /// The saved routine, read when the settings page shows it. The plan only has a button to open the editor.
+    listed: Option<Schedule>,
 }
 
 impl Editor {
@@ -76,7 +98,16 @@ impl Editor {
             rows: vec![],
             next_key: 0,
             error: None,
+            listed: None,
         }
+    }
+    /// Reads the saved routine to list it while the editor is closed.
+    pub fn list(&mut self, cx: &mut Context<Self>) {
+        match self.doc.read(cx).store().load_routine(self.routine) {
+            Ok(schedule) => self.listed = Some(schedule),
+            Err(e) => self.error = Some(e.to_string()),
+        }
+        cx.notify();
     }
     fn add(&mut self, item: &Template, window: &mut Window, cx: &mut Context<Self>) {
         let tasks = self.routine == Routine::Tasks;
@@ -123,6 +154,9 @@ impl Editor {
         self.original = None;
         self.rows.clear();
         self.error = None;
+        if self.listed.is_some() {
+            self.list(cx);
+        }
         cx.notify();
     }
     fn draft(&self, cx: &App) -> Schedule {
@@ -350,6 +384,73 @@ impl Render for Editor {
             .clone()
             .map(|text| div().text_size(px(13.)).text_color(p.danger.fg).child(text));
         let base = div().w_full().flex().flex_col().gap(px(8.)).mb(px(8.));
+        if self.original.is_none()
+            && let Some(saved) = &self.listed
+        {
+            let edit = text_button(
+                if tasks { "task-weekly-open" } else { "weekly-open" },
+                None,
+                tr("Editar", "Edit"),
+                Kind::Secondary,
+                cx,
+            )
+            .accessibility_label(planner_core::trf!("Editar: {heading}", "Edit: {heading}"))
+            .h(px(28.))
+            .on_click(cx.listener(|this, _, window, cx| this.open(window, cx)));
+            let empty = saved.0.is_empty().then(|| {
+                div()
+                    .py(px(10.))
+                    .border_t_1()
+                    .border_color(p.line)
+                    .text_size(px(13.))
+                    .text_color(p.muted)
+                    .child(if tasks {
+                        tr("Nenhuma tarefa recorrente.", "No recurring tasks.")
+                    } else {
+                        tr("Nenhuma reunião recorrente.", "No recurring meetings.")
+                    })
+            });
+            let items = saved.0.iter().map(|item| {
+                div()
+                    .py(px(10.))
+                    .flex()
+                    .items_center()
+                    .gap(px(12.))
+                    .border_t_1()
+                    .border_color(p.line)
+                    .text_size(px(13.))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .font_weight(FontWeight::MEDIUM)
+                            .child(item.name.clone()),
+                    )
+                    .child(div().flex_none().text_color(p.muted).child(format!(
+                        "{} · {}",
+                        repeats(item),
+                        planner_core::clock::fmt_minutes(item.minutes)
+                    )))
+            });
+            return div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .child(
+                    div()
+                        .pb(px(10.))
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(8.))
+                        .child(div().text_size(px(15.)).font_weight(FontWeight::SEMIBOLD).child(heading))
+                        .child(edit),
+                )
+                .children(empty)
+                .children(items.collect::<Vec<_>>())
+                .children(error);
+        }
         if self.original.is_none() {
             return base
                 .child(
@@ -357,6 +458,7 @@ impl Render for Editor {
                         button(if tasks { "task-weekly-open" } else { "weekly-open" }, heading, Kind::Ghost, cx)
                             .h(px(28.))
                             .px(px(6.))
+                            .ml(px(-6.))
                             .text_color(p.accented.fg)
                             .child(label(Some(if tasks { "tab-todo" } else { "tab-plan" }), heading))
                             .on_click(cx.listener(|this, _, window, cx| this.open(window, cx))),
@@ -374,17 +476,18 @@ impl Render for Editor {
             }
         });
         let date = doc.date().strftime(tr("%d/%m", "%m/%d")).to_string();
-        let mut panel = base
-            .bg(p.surface)
-            .rounded(px(p.panel_radius()))
-            .border_1()
-            .border_color(p.line)
-            .p(px(12.))
+        // The longest label on one line, in either language.
+        let term = px(if language() == Language::En { 128. } else { 74. });
+        let mut panel = card(cx)
+            .flex()
+            .flex_col()
+            .mb(px(8.))
+            .py(px(14.))
             .gap(px(12.))
             .child(
                 div()
                     .font_weight(FontWeight::SEMIBOLD)
-                    .text_size(px(16.))
+                    .text_size(px(15.))
                     .child(heading),
             )
             .child(div().text_size(px(13.)).text_color(p.muted).child(
@@ -408,6 +511,7 @@ impl Render for Editor {
                                 div().min_w_0().flex_1().child(
                                     Input::new(&row.name.state)
                                         .bg(p.field)
+                                        .text_size(px(13.))
                                         .aria_label(planner_core::trf!("Nome da recorrência {n}", "Name of recurrence {n}")),
                                 ),
                             )
@@ -415,6 +519,7 @@ impl Render for Editor {
                                 div().w(px(68.)).child(
                                     Input::new(&row.minutes.state)
                                         .bg(p.field)
+                                        .text_size(px(13.))
                                         .aria_label(planner_core::trf!("Minutos da recorrência {n}", "Minutes for recurrence {n}")),
                                 ),
                             )
@@ -440,17 +545,26 @@ impl Render for Editor {
                                 .iter()
                                 .zip([tr("Fim do dia", "End-of-day outcome"), tr("Validação", "Validation"), "Link"])
                         {
-                            panel = panel.child(
-                                div()
-                                    .w_full()
-                                    .flex()
-                                    .gap(px(8.))
-                                    .items_center()
-                                    .child(div().w(px(74.)).text_color(p.muted).text_size(px(13.)).child(title))
-                                    .child(div().min_w_0().flex_1().child(Input::new(&field.state).bg(p.field).aria_label(
-                                        planner_core::trf!("{title} da tarefa recorrente {n}", "{title} for recurring task {n}"),
-                                    ))),
-                            );
+                            panel =
+                                panel.child(
+                                    div()
+                                        .w_full()
+                                        .flex()
+                                        .gap(px(8.))
+                                        .items_center()
+                                        .child(div().flex_none().w(term).text_color(p.muted).text_size(px(13.)).child(title))
+                                        .child(
+                                            div().min_w_0().flex_1().child(
+                                                Input::new(&field.state)
+                                                    .bg(p.field)
+                                                    .text_size(px(13.))
+                                                    .aria_label(planner_core::trf!(
+                                                        "{title} da tarefa recorrente {n}",
+                                                        "{title} for recurring task {n}"
+                                                    )),
+                                            ),
+                                        ),
+                                );
                         }
                         panel
                     }),
@@ -465,6 +579,7 @@ impl Render for Editor {
                         Kind::Ghost,
                         cx,
                     )
+                    .ml(px(-12.))
                     .child(label(Some("plus"), tr("Adicionar recorrência", "Add recurrence")))
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.add(

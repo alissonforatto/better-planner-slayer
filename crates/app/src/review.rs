@@ -23,8 +23,8 @@ use crate::panels::{copy_footer, reveal};
 use crate::slack;
 use crate::theme::Palette;
 use crate::widgets::{
-    Kind, Panes, aside_section, badge, button, card, card_gap, check_icon, icon, label, number_chip, page_heading, panes, pressable,
-    section, status_tone,
+    Kind, Panes, aside_section, badge, breakpoint, button, card, card_gap, check_icon, content_width, icon, label, number_chip,
+    page_heading, panes, pressable, section, status_tone,
 };
 use crate::workspace::{Tab, Workspace};
 
@@ -217,8 +217,10 @@ impl ReviewView {
         }
     }
 
-    fn render_item(&self, index: usize, entry: &Entry, cx: &mut Context<Self>) -> Option<AnyElement> {
+    fn render_item(&self, index: usize, entry: &Entry, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let p = Palette::of(cx);
+        // In line with the title, as in the plan's rows.
+        let indent = px(if content_width(window) >= breakpoint::SM { 32. } else { 0. });
         let row = self.rows.get(&entry.id)?;
         let (id, key, n) = (entry.id, entry.id.as_u64(), index + 1);
         let done = entry.review.status == Status::Done;
@@ -284,7 +286,7 @@ impl ReviewView {
                             div()
                                 .flex_1()
                                 .min_w_0()
-                                .text_size(px(17.))
+                                .text_size(px(15.))
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .child(entry.item.title.clone()),
                         )
@@ -297,15 +299,23 @@ impl ReviewView {
                             )
                         }),
                 )
-                .child(div().mt(px(4.)).text_size(px(13.)).text_color(p.muted).child(planner_core::trf!(
-                    "Fim do dia planejado: {}",
-                    "Planned end-of-day outcome: {}",
-                    if end_state.is_empty() { "—" } else { end_state }
-                )))
-                .child(div().mt(px(12.)).flex().flex_wrap().gap(px(6.)).children(chips))
+                .child(
+                    div()
+                        .mt(px(4.))
+                        .pl(indent)
+                        .text_size(px(13.))
+                        .text_color(p.muted)
+                        .child(planner_core::trf!(
+                            "Fim do dia planejado: {}",
+                            "Planned end-of-day outcome: {}",
+                            if end_state.is_empty() { "—" } else { end_state }
+                        )),
+                )
+                .child(div().mt(px(12.)).pl(indent).flex().flex_wrap().gap(px(6.)).children(chips))
                 .child(
                     div()
                         .mt(px(12.))
+                        .pl(indent)
                         .flex()
                         .flex_col()
                         .gap(px(12.))
@@ -344,7 +354,7 @@ impl ReviewView {
         let set = plan.titled().filter(|(_, e)| e.review.status != Status::Unset).count();
         let items: Vec<_> = plan
             .titled()
-            .filter_map(|(index, entry)| self.render_item(index, entry, cx))
+            .filter_map(|(index, entry)| self.render_item(index, entry, window, cx))
             .collect();
         let closing = |name: &'static str, hint: &'static str, id: &'static str, field: &Field<TextareaMode>| {
             div()

@@ -13,14 +13,15 @@ use planner_core::checks::{self, Check, Severity};
 use planner_core::clock::fmt_minutes;
 use planner_core::i18n::{Language, language, tr};
 use planner_core::plan::{Entry, Item, RowId};
+use planner_core::settings::ThemeChoice;
 
 use crate::document::Document;
 use crate::fields::{Field, area, digits, line};
 use crate::keys::{MoveItemDown, MoveItemUp};
 use crate::theme::Palette;
 use crate::widgets::{
-    CARD_INSET, Kind, badge, button, card, card_gap, check_icon, columns, icon, icon_button, label, number_chip, pressable, status_tone,
-    with_shortcut,
+    CARD_INSET, Kind, badge, button, card, card_gap, check_icon, columns, icon, icon_button, label, number_chip, pressable, quiet,
+    status_tone, with_shortcut,
 };
 use crate::workspace::Workspace;
 
@@ -73,6 +74,8 @@ struct CompactRow {
     count: usize,
     width: f32,
     scale: f32,
+    /// Themes differ in typeface and padding, so a height measured under one is wrong under another.
+    style: ThemeChoice,
 }
 
 pub struct ItemEditor {
@@ -215,7 +218,7 @@ impl ItemEditor {
         })
     }
 
-    pub fn can_reuse(&self, entry: &Entry, index: usize, count: usize, width: f32, scale: f32) -> bool {
+    pub fn can_reuse(&self, entry: &Entry, index: usize, count: usize, width: f32, scale: f32, style: ThemeChoice) -> bool {
         !self.expanded
             && self.language == language()
             && self.compact.as_ref().is_some_and(|last| {
@@ -224,6 +227,7 @@ impl ItemEditor {
                     && last.count == count
                     && last.width == width
                     && last.scale == scale
+                    && last.style == style
                     && last.item == entry.item
             })
     }
@@ -433,11 +437,18 @@ impl ItemEditor {
                     )
                     .child(div().occlude().child(self.controls(index, count, cx))),
             );
+        // Wide enough for the longer label on one line, in either language and typeface.
+        let term_width = match (language(), p.font == crate::theme::MONO) {
+            (Language::En, false) => 116.,
+            (Language::En, true) => 136.,
+            (_, false) => 68.,
+            (_, true) => 80.,
+        };
         let summary = |term: &'static str, text: &str| {
             div()
                 .flex()
                 .gap(px(8.))
-                .child(div().flex_none().w(px(68.)).text_color(p.subtle).child(term))
+                .child(div().flex_none().w(px(term_width)).text_color(p.subtle).child(term))
                 .child(div().flex_1().min_w_0().truncate().child(text.replace('\n', " ")))
         };
         // The cover takes every click the title link and the controls do not.
@@ -508,13 +519,15 @@ impl Render for ItemEditor {
         } else {
             let width = columns(window).main;
             let scale = window.scale_factor();
-            if !self.can_reuse(entry, index, count, width, scale) {
+            let style = Palette::of(cx).style;
+            if !self.can_reuse(entry, index, count, width, scale, style) {
                 self.compact = Some(Box::new(CompactRow {
                     item: entry.item.clone(),
                     index,
                     count,
                     width,
                     scale,
+                    style,
                 }));
             }
         }
@@ -546,17 +559,6 @@ impl Render for ItemEditor {
             .child(card(cx).child(body))
             .into_any_element()
     }
-}
-
-/// The frame of a field that looks like plain text until it is pointed at or typed in.
-fn quiet(focused: bool, cx: &gpui_kit::App) -> Div {
-    let p = Palette::of(cx);
-    div()
-        .rounded(px(6.))
-        .border_1()
-        .border_color(gpui_kit::transparent_black())
-        .when(focused, |this| this.border_color(p.focus))
-        .when(!focused, |this| this.hover(|style| style.border_color(p.line_strong)))
 }
 
 fn set_item(doc: &mut Document, cx: &mut Context<Document>, id: RowId, change: impl FnOnce(&mut Item)) {

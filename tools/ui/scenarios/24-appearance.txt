@@ -35,6 +35,41 @@ key escape
 wait 300
 screenshot blueprint.png
 key secondary-,
+click id:settings-appearance
+click id:theme-slayer
+file .plannerslayer-native.json "theme":\s*"slayer"
+key escape
+wait 300
+screenshot slayer.png
+key secondary-,
+click id:settings-appearance
+click id:theme-gruvbox
+file .plannerslayer-native.json "theme":\s*"gruvbox"
+key escape
+wait 300
+screenshot gruvbox.png
+key secondary-,
+click id:settings-appearance
+click id:theme-tokyonight
+file .plannerslayer-native.json "theme":\s*"tokyonight"
+key escape
+wait 300
+screenshot tokyonight.png
+key secondary-,
+click id:settings-appearance
+click id:theme-rosepine
+file .plannerslayer-native.json "theme":\s*"rosepine"
+key escape
+wait 300
+screenshot rosepine.png
+key secondary-,
+click id:settings-appearance
+click id:theme-newsprint
+file .plannerslayer-native.json "theme":\s*"newsprint"
+key escape
+wait 300
+screenshot newsprint.png
+key secondary-,
 click id:settings-ai
 wait 1600
 screenshot ai.png

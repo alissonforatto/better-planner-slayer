@@ -51,9 +51,14 @@ impl Workspace {
         let width = crate::widgets::content_width(window);
         let spacious = width >= breakpoint::XXL;
         // The wordmark gives way to the tabs just above the two-column breakpoint.
-        let wordmark = !(breakpoint::LG..breakpoint::XL).contains(&width);
         let one_row = width >= breakpoint::LG;
-        let split = width < breakpoint::MD;
+        // What the brand, the date and the save state can share on one line, beside the window's own buttons.
+        let free = match window.window_decorations() {
+            Decorations::Client { .. } if !cfg!(target_os = "macos") => width - WINDOW_BUTTONS,
+            _ => width,
+        };
+        let split = free < 460.;
+        let wordmark = split || (free >= breakpoint::SM && !(breakpoint::LG..breakpoint::XL).contains(&width));
 
         let brand = div()
             .flex()
@@ -162,8 +167,13 @@ impl Workspace {
                 .font_weight(FontWeight::SEMIBOLD)
                 .whitespace_nowrap()
                 .when(on, |this| match p.style {
-                    ThemeChoice::Solarized | ThemeChoice::Nord => this.border_b_2().border_color(p.accent).text_color(p.accent),
-                    ThemeChoice::Matrix | ThemeChoice::Cyberpunk | ThemeChoice::Candy => this.bg(p.accent).text_color(p.accent_fg),
+                    ThemeChoice::Solarized | ThemeChoice::Nord | ThemeChoice::Newsprint => this.text_color(p.accent).relative().child(
+                        // The button's own border is the focus ring on all four sides, so the underline is drawn apart.
+                        div().absolute().left(px(4.)).right(px(4.)).bottom_0().h(px(2.)).bg(p.accent),
+                    ),
+                    ThemeChoice::Matrix | ThemeChoice::Cyberpunk | ThemeChoice::Candy | ThemeChoice::Slayer => {
+                        this.bg(p.accent).text_color(p.accent_fg)
+                    }
                     ThemeChoice::Blueprint => this.border_color(p.accent).text_color(p.accent),
                     _ => this.bg(p.accented.soft).text_color(p.accented.fg),
                 })

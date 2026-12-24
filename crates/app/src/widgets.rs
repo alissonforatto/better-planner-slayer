@@ -18,7 +18,6 @@ use crate::theme::{Palette, Tone};
 /// Tailwind default breakpoints in logical pixels of usable window width.
 pub mod breakpoint {
     pub const SM: f32 = 640.;
-    pub const MD: f32 = 768.;
     pub const LG: f32 = 1024.;
     pub const XL: f32 = 1280.;
     pub const XXL: f32 = 1536.;
@@ -185,6 +184,7 @@ pub fn panes(panes: Panes, window: &Window, cx: &App) -> AnyElement {
                         .bg(p.surface)
                         .border_1()
                         .border_color(if p.compact() { p.line_strong } else { p.line })
+                        .when(p.raised(), |v| v.shadow_xs())
                         .overflow_hidden()
                         .child(
                             div()
@@ -240,7 +240,7 @@ pub fn button(id: impl Into<ElementId>, name: impl Into<SharedString>, kind: Kin
     let clear = transparent_black();
     let (bg, border, fg, hover_bg, hover_fg) = match kind {
         Kind::Primary => (p.accent, p.accent, p.accent_fg, p.accent_hover, p.accent_fg),
-        Kind::Secondary => (p.ground, p.line, p.fg, p.hover, p.fg),
+        Kind::Secondary => (p.surface, p.control_line, p.fg, p.hover, p.fg),
         Kind::Ghost => (clear, clear, p.muted, p.hover, p.fg),
         Kind::Danger => (clear, clear, p.subtle, p.danger.soft, p.danger.fg),
         Kind::Selected => (p.accented.soft, p.accent, p.accented.fg, p.accented.soft, p.accented.fg),
@@ -446,6 +446,18 @@ pub fn card(cx: &App) -> Div {
         .border_1()
         .border_color(p.line)
         .bg(p.surface)
+        .when(p.raised(), |v| v.shadow_xs())
+}
+
+/// The frame of a field that looks like plain text until it is pointed at or typed in.
+pub fn quiet(focused: bool, cx: &App) -> Div {
+    let p = Palette::of(cx);
+    div()
+        .rounded(px(p.radius))
+        .border_1()
+        .border_color(transparent_black())
+        .when(focused, |this| this.border_color(p.focus))
+        .when(!focused, |this| this.hover(|style| style.border_color(p.line_strong)))
 }
 
 /// The space between two cards.
